@@ -12,7 +12,7 @@ npx cdk deploy --require-approval never
 
 ## GitHub Actions
 
-Set the repository variable `CDK_PARAM_FILE` to the path you want CI to use
+Set the organization variable `CDK_PARAM_FILE` to the path you want CI to use
 (`params/production.json` by default).
 
 > Keep secrets out of the repo. For production, use a private parameter file
