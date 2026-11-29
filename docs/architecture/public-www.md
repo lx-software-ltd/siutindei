@@ -305,7 +305,9 @@ Source: [`apps/public_www`](../../apps/public_www).
   `connect-src` extended at build time when those env vars are set
   (`scripts/inject-csp-meta.mjs`). `deploy-public-www-staging.yml` and
   `promote-public-www.yml` pass `NEXT_PUBLIC_GTM_ID` /
-  `NEXT_PUBLIC_GTM_ALLOWED_HOSTS` from the GitHub Environment. Only the
+  `NEXT_PUBLIC_GTM_ALLOWED_HOSTS`, `NEXT_PUBLIC_META_PIXEL_ID`, and
+  `NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS` into the pre-build and build
+  steps. The pixel names are repository variables. Only the
   GTM container public ID (`GTM-…`) belongs in those vars — GA4 `G-` and
   Google Ads `AW-` IDs stay in the GTM container, not git.
 - **Analytics consent:** GTM and the Meta Pixel are consent-gated. The init
