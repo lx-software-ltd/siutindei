@@ -466,8 +466,9 @@ warnings were surfacing on the Code Scanning tool-status page).
 Personal names, phone numbers, personal inboxes, street addresses, bank
 account numbers, and business-registration numbers stay out of source and
 docs. The `pii-denylist` action and the `check-pii` pre-commit hook
-compare normalized text to SHA-256 digests in
-`scripts/pii-denylist.sha256` (digests only; a hit is a path and line).
+compare normalized text to the SHA-256 organisation list in
+`lx-software-ltd/actions` (digests only; a hit is a path and line).
+Extra digests, if any, go in `scripts/pii-denylist.sha256`.
 Role mailboxes (`hello@`, `support@`, `no-reply@`) remain. Pre-commit
 runs the hook. The Test workflow and Security Scanning run the action. Git author
 trailers are outside the check. The scanned suffixes are `.py`, `.ts`, `.tsx`,
