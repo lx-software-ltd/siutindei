@@ -139,6 +139,7 @@ function layOutCardRow(scrollLeft: number): HTMLElement {
 describe('SearchMapSplitLayout', () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('shows the list, the phone card row, and a capped summary card for the selected pin', () => {
@@ -239,6 +240,58 @@ describe('SearchMapSplitLayout', () => {
     expect(query).toContain('(max-width: 767px)');
     expect(query).toContain('(min-height: 501px)');
     expect(query).toContain('(orientation: portrait)');
+  });
+
+  function scrollingList(): { list: HTMLElement; row: HTMLElement; scrollTo: ReturnType<typeof vi.fn> } {
+    const list = document.querySelector<HTMLElement>('.search-map-split-layout__list');
+    const row = list?.querySelector<HTMLElement>('[data-activity-id="act-2"]');
+    if (!list || !row) {
+      throw new Error('list row missing');
+    }
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 320 });
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 900 });
+    Object.defineProperty(list, 'scrollTop', { configurable: true, writable: true, value: 40 });
+    list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+    row.getBoundingClientRect = () => ({ top: 340 }) as DOMRect;
+    row.scrollIntoView = vi.fn();
+    const scrollTo = vi.fn();
+    list.scrollTo = scrollTo;
+    list.style.paddingTop = '16px';
+    return { list, row, scrollTo };
+  }
+
+  it('scrolls the pin row under the list padding, and only once', () => {
+    const { copy } = renderLayout();
+    const { row, scrollTo } = scrollingList();
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 264, behavior: 'smooth' });
+    expect(row.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('leaves the page still when the list is not a scroll box', () => {
+    const { copy } = renderLayout();
+    const { list, row, scrollTo } = scrollingList();
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 320 });
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(row.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('does not jump a row when the row itself is chosen', () => {
+    const onSelect = vi.fn();
+    const { copy } = renderLayout({ onSelect });
+    const { scrollTo } = scrollingList();
+
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    fireEvent.click(within(list).getByRole('button', { name: /Harbour music/ }));
+
+    expect(onSelect).toHaveBeenCalledWith('act-2');
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('selects a pin on the map so the cards can open that activity', () => {
