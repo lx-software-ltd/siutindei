@@ -9,6 +9,7 @@ the plan turns out to be wrong.
 
 | File | What it covers |
 | --- | --- |
+| [`activity-tile-logo-overlay.md`](activity-tile-logo-overlay.md) | Activity tile photo with a logo overlay, and a pin from existing media |
 | [`agent-harness.md`](agent-harness.md) | Agent harness |
 | [`catalog-versioning.md`](catalog-versioning.md) | Catalog versioning |
 | [`cloudflare-edge-protection.md`](cloudflare-edge-protection.md) | Cloudflare edge protection for the public website |
