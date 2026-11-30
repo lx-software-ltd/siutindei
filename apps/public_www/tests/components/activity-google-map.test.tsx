@@ -188,6 +188,7 @@ describe('ActivityGoogleMap', () => {
         selectedId="act-1"
         onSelect={onSelect}
         ariaLabel="Activity map"
+        manyActivitiesLabel="{name}. {count} activities here. Tap again for the next."
       />,
     );
 
@@ -195,7 +196,7 @@ describe('ActivityGoogleMap', () => {
       expect(markerOptions).toHaveLength(1);
     });
     expect(markerOptions[0]).toMatchObject({
-      title: 'Studio',
+      title: 'Studio. 2 activities here. Tap again for the next.',
       icon: { url: expect.stringContaining('/images/markers/early-years-selected.svg') },
     });
     expect(markerLabels).toEqual([]);
@@ -228,8 +229,8 @@ describe('ActivityGoogleMap', () => {
       const icon = options.icon as google.maps.Icon;
       return icon.anchor;
     });
-    expect(anchors[0]).toMatchObject({ x: 31, y: 55 });
-    expect(anchors[1]).toMatchObject({ x: 7, y: 40 });
+    expect(anchors[0]).toMatchObject({ x: 28, y: 55 });
+    expect(anchors[1]).toMatchObject({ x: 10, y: 40 });
   });
 
   it('creates the map on first mount before listings arrive', async () => {

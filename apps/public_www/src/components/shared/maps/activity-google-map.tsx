@@ -12,7 +12,7 @@ import {
 import { loadGoogleMapsScript } from '@/lib/google-maps/load-script';
 import { getGoogleMapsConfig } from '@/lib/google-maps/config';
 import {
-  fanShiftPx,
+  fanShifts,
   groupMarkers,
   markerIconSrc,
   nextIdInGroup,
@@ -20,6 +20,7 @@ import {
 } from '@/lib/google-maps/marker-groups';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import type { ActivityListing } from '@/lib/activities/types';
+import { formatTemplate } from '@/lib/format-template';
 
 interface ActivityGoogleMapProps {
   readonly locale: Locale;
@@ -28,6 +29,11 @@ interface ActivityGoogleMapProps {
   readonly onSelect: (activityId: string) => void;
   readonly className?: string;
   readonly ariaLabel: string;
+  /**
+   * Title when one pin holds several activities. `{name}` is the
+   * organisation and `{count}` is how many activities share the pin.
+   */
+  readonly manyActivitiesLabel?: string;
   /**
    * A media query for layouts where the map fills a page that does not
    * scroll. One finger moves the map there. Elsewhere Google Maps decides,
@@ -115,12 +121,17 @@ function markerTitle(
   group: MarkerGroup,
   listings: readonly ActivityListing[],
   locale: Locale,
+  manyActivitiesLabel: string,
 ): string {
   const listing = listings.find((entry) => entry.activity.id === group.ids[0]);
   if (!listing) {
     return '';
   }
-  return listingOrgName(locale, listing) || listingTitle(locale, listing);
+  const name = listingOrgName(locale, listing) || listingTitle(locale, listing);
+  if (group.ids.length < 2 || manyActivitiesLabel === '') {
+    return name;
+  }
+  return formatTemplate(manyActivitiesLabel, { name, count: group.ids.length });
 }
 
 function coordinatesFor(
@@ -143,41 +154,27 @@ function applyAppearance(placed: PlacedMarker, selectedId: string | null): void 
   placed.marker.setZIndex(appearance.zIndex);
 }
 
-function shiftsFor(groups: readonly MarkerGroup[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const group of groups) {
-    counts.set(group.placeKey, (counts.get(group.placeKey) ?? 0) + 1);
-  }
-  const seen = new Map<string, number>();
-  const shifts = new Map<string, number>();
-  for (const group of groups) {
-    const index = seen.get(group.placeKey) ?? 0;
-    seen.set(group.placeKey, index + 1);
-    shifts.set(group.key, fanShiftPx(index, counts.get(group.placeKey) ?? 1));
-  }
-  return shifts;
-}
-
 function syncMarkers(options: {
   readonly map: google.maps.Map;
   readonly listings: readonly ActivityListing[];
   readonly locale: Locale;
+  readonly manyActivitiesLabel: string;
   readonly selectedId: () => string | null;
   readonly onSelect: (activityId: string) => void;
   readonly markers: Map<string, PlacedMarker>;
 }): void {
-  const { map, listings, locale, selectedId, onSelect, markers } = options;
+  const { map, listings, locale, manyActivitiesLabel, selectedId, onSelect, markers } = options;
   const coordinates = coordinatesFor(listings);
   const bounds = new google.maps.LatLngBounds();
   const seen = new Set<string>();
   const groups = groupMarkers(listings);
-  const shifts = shiftsFor(groups);
+  const shifts = fanShifts(groups);
 
   for (const group of groups) {
     const position = new google.maps.LatLng(group.lat, group.lng);
     bounds.extend(position);
     seen.add(group.key);
-    const title = markerTitle(group, listings, locale);
+    const title = markerTitle(group, listings, locale, manyActivitiesLabel);
     const shiftPx = shifts.get(group.key) ?? 0;
     const existing = markers.get(group.key);
     if (existing) {
@@ -230,6 +227,7 @@ export function ActivityGoogleMap({
   onSelect,
   className = '',
   ariaLabel,
+  manyActivitiesLabel = '',
   oneFingerPanQuery,
 }: ActivityGoogleMapProps) {
   const containerId = useId().replace(/:/g, '');
@@ -238,6 +236,7 @@ export function ActivityGoogleMap({
   const markersRef = useRef<Map<string, PlacedMarker>>(new Map());
   const listingsRef = useRef(listings);
   const localeRef = useRef(locale);
+  const manyActivitiesLabelRef = useRef(manyActivitiesLabel);
   const selectedIdRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
   const oneFingerPanQueryRef = useRef(oneFingerPanQuery);
@@ -248,6 +247,9 @@ export function ActivityGoogleMap({
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
+  useEffect(() => {
+    manyActivitiesLabelRef.current = manyActivitiesLabel;
+  }, [manyActivitiesLabel]);
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
@@ -305,6 +307,7 @@ export function ActivityGoogleMap({
           map,
           listings: listingsRef.current,
           locale: localeRef.current,
+          manyActivitiesLabel: manyActivitiesLabelRef.current,
           selectedId: () => selectedIdRef.current,
           onSelect: (activityId) => onSelectRef.current(activityId),
           markers: markersRef.current,
@@ -357,11 +360,12 @@ export function ActivityGoogleMap({
       map,
       listings,
       locale,
+      manyActivitiesLabel,
       selectedId: () => selectedIdRef.current,
       onSelect: (activityId) => onSelectRef.current(activityId),
       markers: markersRef.current,
     });
-  }, [listingIds, listings, locale]);
+  }, [listingIds, listings, locale, manyActivitiesLabel]);
 
   useEffect(() => {
     const map = mapRef.current;

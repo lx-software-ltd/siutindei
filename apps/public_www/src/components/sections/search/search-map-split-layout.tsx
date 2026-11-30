@@ -90,6 +90,7 @@ function MapPaneBody({
           onSelect={onSelect}
           className="h-full w-full"
           ariaLabel={copy.mapAriaLabel}
+          manyActivitiesLabel={copy.mapPinManyLabel}
           oneFingerPanQuery={PHONE_MAP_QUERY}
         />
       ) : null}
@@ -125,9 +126,25 @@ function LoadMoreButton({
 
 const CARD_SETTLE_MS = 120;
 
-/** Puts the highlighted row at the top of the list the person is looking at. */
+function listPaddingTop(list: HTMLElement): number {
+  if (typeof getComputedStyle !== 'function') {
+    return 0;
+  }
+  const padding = Number.parseFloat(getComputedStyle(list).paddingTop);
+  return Number.isFinite(padding) ? padding : 0;
+}
+
+/**
+ * Moves the row to the top of the list's own scroll box, just under its
+ * padding. A list that is not a scroll box is left alone, so a pin tap
+ * does not scroll the page.
+ */
 function scrollListRowToTop(list: HTMLElement, activityId: string): void {
-  if (list.clientHeight === 0) {
+  if (
+    list.clientHeight === 0 ||
+    list.scrollHeight <= list.clientHeight + 1 ||
+    typeof list.scrollTo !== 'function'
+  ) {
     return;
   }
   const row = list.querySelector<HTMLElement>(
@@ -136,19 +153,15 @@ function scrollListRowToTop(list: HTMLElement, activityId: string): void {
   if (!row) {
     return;
   }
-  const listScrolls = list.scrollHeight > list.clientHeight + 1;
-  if (listScrolls && typeof list.scrollTo === 'function') {
-    const top =
-      list.scrollTop +
-      row.getBoundingClientRect().top -
-      list.getBoundingClientRect().top;
-    if (Math.abs(top - list.scrollTop) < 1) {
-      return;
-    }
-    list.scrollTo({ top, behavior: 'smooth' });
+  const top =
+    list.scrollTop +
+    row.getBoundingClientRect().top -
+    list.getBoundingClientRect().top -
+    listPaddingTop(list);
+  if (Math.abs(top - list.scrollTop) < 1) {
     return;
   }
-  row.scrollIntoView({ block: 'start', inline: 'nearest' });
+  list.scrollTo({ top, behavior: 'smooth' });
 }
 
 function centredCardId(track: HTMLElement): string | null {
@@ -302,14 +315,7 @@ export function SearchMapSplitLayout({
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
 
-  useEffect(() => {
-    if (!selectedId || !listRef.current) {
-      return;
-    }
-    scrollListRowToTop(listRef.current, selectedId);
-  }, [selectedId]);
-
-  function selectActivity(activityId: string) {
+  function selectFromPin(activityId: string) {
     onSelect(activityId);
     if (listRef.current) {
       scrollListRowToTop(listRef.current, activityId);
@@ -356,7 +362,7 @@ export function SearchMapSplitLayout({
                 listing={listing}
                 isSelected={selectedId === listing.activity.id}
                 labels={labels}
-                onSelect={() => selectActivity(listing.activity.id)}
+                onSelect={() => onSelect(listing.activity.id)}
                 className="h-full"
               />
             </li>
@@ -417,7 +423,7 @@ export function SearchMapSplitLayout({
           copy={copy}
           listings={listings}
           selectedId={selectedId}
-          onSelect={selectActivity}
+          onSelect={selectFromPin}
           isLoading={isLoading}
           mappableCount={mappableCount}
         />
@@ -426,7 +432,7 @@ export function SearchMapSplitLayout({
             locale={locale}
             listings={listings}
             selectedId={selectedId}
-            onSelect={selectActivity}
+            onSelect={onSelect}
             labels={labels}
             loadMore={loadMore}
             loadMoreLabel={copy.loadMoreLabel}

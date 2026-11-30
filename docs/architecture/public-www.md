@@ -142,14 +142,18 @@ Source: [`apps/public_www`](../../apps/public_www).
   the first results fetch) so the Maps script can load in parallel. Script
   load waits until `importLibrary` / `Map` exist; `script.onload` alone is
   not enough because `loading=async` can fire before `window.google.maps` is
-  assigned. Pins mark organisations: activities of one organisation at the
-  same place share a pin, drawn with that activity icon on a light-grey
-  circle. A second organisation at the same place gets its own pin, shifted
-  so the two stay visible. Below the `lg` breakpoint the map is full-width with pins for
-  the filtered results and a selected-activity summary card at the bottom.
-  Tapping a pin selects that organisation's activity and, from `lg`, scrolls
-  its row to the top of the list. Tapping the card opens the activity
-  detail page. On phones the map fills the screen under the header and the
+  assigned. Pins mark organisations. Activities of one organisation within
+  about ten metres share a pin. The icon is the most common activity icon
+  there, on a light-grey circle, and a selected pin keeps a wide yellow
+  rim. Nearby organisations each get a pin, spread a short distance in
+  organisation-id order so they stay near the place. A pin that holds
+  several activities says so, and that another tap moves to the next one.
+  Below the `lg` breakpoint the map is full-width, with pins for the
+  filtered results and a selected-activity summary card at the bottom.
+  Tapping a pin selects that organisation's activity. When the list is its
+  own scroll box, that row moves to the top, under the list padding.
+  Tapping a row selects it and leaves the scroll position alone. Tapping
+  the card opens the activity detail page. On phones the map fills the screen under the header and the
   filter row: the page does not scroll, the footer is hidden, and one
   finger pans the map (`gestureHandling: 'greedy'`, since Google Maps asks
   for two fingers only on a page that scrolls). A row of cards sits over
