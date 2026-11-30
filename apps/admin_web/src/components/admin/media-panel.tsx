@@ -25,7 +25,7 @@ import { AdminInputCard } from '../ui/admin-input-card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { StatusBanner } from '../status-banner';
-import { MediaGrid } from './media/media-grid';
+import { MediaGrid, mediaTileImageClassName } from './media/media-grid';
 import {
   initialMediaPanelState,
   isManagedMediaUrl,
@@ -541,7 +541,7 @@ export function MediaPanel({ mode = 'admin' }: MediaPanelProps) {
                           <img
                             src={url}
                             alt={`Organization media ${index + 1}`}
-                            className='h-32 w-full object-cover sm:h-28'
+                            className={mediaTileImageClassName}
                             loading='lazy'
                           />
                           {historicalMedia.logo === url ? (
