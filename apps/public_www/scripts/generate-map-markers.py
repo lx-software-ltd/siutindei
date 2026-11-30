@@ -11,7 +11,6 @@ anywhere; output lands in public/images/markers/.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,52 +164,56 @@ def path_bounds(path_data: str, bounds: Bounds) -> None:
             last_cx = last_cy = None
 
 
-def artwork_bounds(svg_path: Path) -> Bounds:
-    root = ET.parse(svg_path).getroot()
-    bounds = Bounds()
+TAG = re.compile(r"<([A-Za-z][\w:-]*)\b([^<>]*)/?>")
+ATTR = re.compile(r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 
-    def visit(element: ET.Element, stroke: float) -> None:
-        own = element.attrib.get("stroke-width")
-        if own:
-            stroke = float(own)
-        if element.attrib.get("opacity") == "0.12":
-            return
-        tag = element.tag.rsplit("}", 1)[-1]
+
+def tag_attrs(raw: str) -> dict[str, str]:
+    return {
+        match.group(1): match.group(2) if match.group(2) is not None else match.group(3)
+        for match in ATTR.finditer(raw)
+    }
+
+
+def artwork_bounds(svg_path: Path) -> Bounds:
+    """Measure shapes in a category SVG.
+
+    The files are our own artwork. Attributes are read as text, so the
+    parser does not resolve XML entities.
+    """
+    bounds = Bounds()
+    for match in TAG.finditer(svg_path.read_text(encoding="utf-8")):
+        tag = match.group(1).rsplit(":", 1)[-1]
+        attrib = tag_attrs(match.group(2))
+        if attrib.get("opacity") == "0.12":
+            continue
         if tag == "circle":
-            cx = float(element.attrib["cx"])
-            cy = float(element.attrib["cy"])
-            radius = float(element.attrib["r"])
+            cx = float(attrib["cx"])
+            cy = float(attrib["cy"])
+            radius = float(attrib["r"])
             bounds.add(cx - radius, cy - radius)
             bounds.add(cx + radius, cy + radius)
         elif tag == "ellipse":
-            cx = float(element.attrib["cx"])
-            cy = float(element.attrib["cy"])
-            rx = float(element.attrib["rx"])
-            ry = float(element.attrib["ry"])
+            cx = float(attrib["cx"])
+            cy = float(attrib["cy"])
+            rx = float(attrib["rx"])
+            ry = float(attrib["ry"])
             bounds.add(cx - rx, cy - ry)
             bounds.add(cx + rx, cy + ry)
         elif tag == "rect":
-            x = float(element.attrib.get("x", "0"))
-            y = float(element.attrib.get("y", "0"))
+            x = float(attrib.get("x", "0"))
+            y = float(attrib.get("y", "0"))
             bounds.add(x, y)
-            bounds.add(
-                x + float(element.attrib["width"]), y + float(element.attrib["height"])
-            )
+            bounds.add(x + float(attrib["width"]), y + float(attrib["height"]))
         elif tag in {"polygon", "polyline"}:
-            numbers = [
-                float(value) for value in re.findall(NUMBER, element.attrib["points"])
-            ]
+            numbers = [float(value) for value in re.findall(NUMBER, attrib["points"])]
             for px, py in zip(numbers[0::2], numbers[1::2]):
                 bounds.add(px, py)
         elif tag == "path":
-            path_bounds(element.attrib.get("d", ""), bounds)
+            path_bounds(attrib.get("d", ""), bounds)
         elif tag == "line":
-            bounds.add(float(element.attrib["x1"]), float(element.attrib["y1"]))
-            bounds.add(float(element.attrib["x2"]), float(element.attrib["y2"]))
-        for child in element:
-            visit(child, stroke)
-
-    visit(root, 0)
+            bounds.add(float(attrib["x1"]), float(attrib["y1"]))
+            bounds.add(float(attrib["x2"]), float(attrib["y2"]))
     # Strokes sit outside the fill. A couple of units keeps them inside the plate.
     bounds.pad(2)
     return bounds
