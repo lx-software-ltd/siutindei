@@ -8,7 +8,12 @@ from typing import Any
 
 from app.api.admin_validators import _validate_logo_media_url
 from app.exceptions import ValidationError
-from app.services.enrichment.constants import MAX_IMAGE_BYTES
+from app.services.hosted_media import (
+    has_transparent_pixel as _has_alpha,
+)
+from app.services.hosted_media import read_hosted_bytes, read_limited
+
+_read_limited = read_limited
 
 _LOGO_MESSAGE = "logo must be a PNG or WebP with a transparent background"
 _FORMATS = frozenset({"PNG", "WEBP"})
@@ -81,35 +86,11 @@ def _require_alpha(data: bytes) -> None:
         raise ValidationError(_LOGO_MESSAGE, field="logo_media_url")
 
 
-def _has_alpha(image: Any) -> bool:
-    """True when a pixel is transparent, not merely when an alpha band exists."""
-    if "A" in image.getbands():
-        low, _high = image.getchannel("A").getextrema()
-        return int(low) < 255
-    info = getattr(image, "info", {})
-    return bool(isinstance(info, dict) and "transparency" in info)
-
-
 def _read_hosted_logo(url: str) -> bytes:
-    from app.api.admin_media import _extract_media_key
-    from app.api.admin_request import _require_env
-    from app.services.aws_clients import get_s3_client
-
+    """Read a hosted logo. A URL outside the bucket uses the logo message."""
     try:
-        key = _extract_media_key(url)
+        return read_hosted_bytes(url)
     except ValidationError as exc:
+        if exc.field == "logo_media_url":
+            raise
         raise ValidationError(_LOGO_MESSAGE, field="logo_media_url") from exc
-    bucket = _require_env("ORGANIZATION_MEDIA_BUCKET")
-    response = get_s3_client().get_object(Bucket=bucket, Key=key)
-    length = int(response.get("ContentLength") or 0)
-    return _read_limited(response["Body"], length)
-
-
-def _read_limited(body: Any, length: int) -> bytes:
-    """Stop at the image cap. Presigned uploads themselves have no size limit."""
-    if length > MAX_IMAGE_BYTES:
-        raise ValidationError("logo could not be read", field="logo_media_url")
-    data = body.read(MAX_IMAGE_BYTES + 1)
-    if len(data) > MAX_IMAGE_BYTES:
-        raise ValidationError("logo could not be read", field="logo_media_url")
-    return bytes(data)

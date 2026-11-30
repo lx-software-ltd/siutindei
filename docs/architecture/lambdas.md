@@ -432,8 +432,12 @@ their primary responsibilities.
 - Function: SiutindeiMigrationFunction
 - Handler: backend/lambda/migrations/handler.py
 - Trigger: CloudFormation custom resource during deploy
-- Purpose: run Alembic migrations and optional seed SQL
+- Purpose: run Alembic migrations and optional seed SQL. The logo
+  matte reads and writes organisation images when the media bucket is set.
 - DB access: direct cluster endpoint with password auth
+- Timeout: 15 minutes. Memory: 1024 MB.
+- Environment includes `ORGANIZATION_MEDIA_BUCKET` and
+  `ORGANIZATION_MEDIA_BASE_URL` so the matte can replace a logo.
 
 ### Admin bootstrap
 - Function: AdminBootstrapFunction

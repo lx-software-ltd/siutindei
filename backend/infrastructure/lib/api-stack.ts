@@ -1799,7 +1799,10 @@ export class ApiStack extends cdk.Stack {
     // Migration function
     const migrationFunction = createPythonFunction("SiutindeiMigrationFunction", {
       handler: "lambda/migrations/handler.lambda_handler",
-      timeout: cdk.Duration.minutes(5),
+      // 0072 reads every stored logo and writes a PNG when it removes a
+      // flat background. Five minutes is not enough for the catalogue.
+      timeout: cdk.Duration.minutes(15),
+      memorySize: 1024,
       securityGroups: [migrationSecurityGroup],
       extraCopyPaths: ["db"],
       environment: {
@@ -1815,12 +1818,16 @@ export class ApiStack extends cdk.Stack {
         COGNITO_USER_POOL_ID: userPool.userPoolId,
         FALLBACK_MANAGER_EMAIL: fallbackManagerEmail.valueAsString,
         ACTIVE_COUNTRY_CODES: activeCountryCodes.valueAsString,
+        ORGANIZATION_MEDIA_BUCKET: organizationImagesBucket.bucketName,
+        ORGANIZATION_MEDIA_BASE_URL:
+          `https://${organizationImagesBucket.bucketRegionalDomainName}`,
       },
     });
     database.grantSecretRead(migrationFunction);
     database.grantAppUserSecretRead(migrationFunction);
     database.grantAdminUserSecretRead(migrationFunction);
     database.grantConnect(migrationFunction, "postgres");
+    organizationImagesBucket.grantReadWrite(migrationFunction);
     migrationFunction.node.addDependency(database.cluster);
     // Grant permission to manage Cognito users (needed for manager migration and seed data)
     awsProxyFunction.grantInvoke(migrationFunction);
