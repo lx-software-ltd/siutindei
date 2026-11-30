@@ -185,7 +185,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   saved search. The bars name the open place, and the map link uses it.
   A link to a closed region is rewritten to that starting choice. When
   the scope names no neighbourhood, the wizard can still continue.
-  The home popular heading names up to three places. On that same
+  The home popular heading names up to three places. That row takes
+  at most twelve listings from the discovery sort and keeps one
+  organisation out of any four consecutive tiles. It ends early when
+  the fetched page has too few organisations to keep that gap. On that same
   homepage, a scope that names some but not all neighbourhoods shows
   street-name plates in the top-right corner, in the order the
   variable is written: a neighbourhood token is one plate, a region
