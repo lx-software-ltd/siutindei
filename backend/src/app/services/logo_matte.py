@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any, Literal
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from botocore.exceptions import ClientError
 from sqlalchemy import select
@@ -29,7 +29,7 @@ logger = get_logger(__name__)
 _THRESH = 48
 MatteKind = Literal["already", "cleared", "kept"]
 ReadLogo = Callable[[str], bytes]
-WriteLogo = Callable[[UUID, bytes], str]
+WriteLogo = Callable[[str, bytes], str]
 
 
 @dataclass(frozen=True)
@@ -140,7 +140,7 @@ def backfill_hosted_logos() -> MatteCounts:
 
 def _matte_one(
     session: Session,
-    org_id: UUID,
+    org_id: str,
     read_logo: ReadLogo,
     write_logo: WriteLogo,
 ) -> str:
@@ -262,7 +262,7 @@ def _read_hosted_logo(url: str) -> bytes:
     return read_logo(url)
 
 
-def _write_png(org_id: UUID, png: bytes) -> str:
+def _write_png(org_id: str, png: bytes) -> str:
     from app.api.admin_media import _media_base_url
     from app.services.aws_clients import get_s3_client
 
