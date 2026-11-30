@@ -599,6 +599,7 @@ export function MediaPanel({ mode = 'admin' }: MediaPanelProps) {
                     <Button
                       type='button'
                       variant='secondary'
+                      className='shrink-0 whitespace-nowrap'
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isSaving}
                       loading={isProcessingMedia}
@@ -607,9 +608,7 @@ export function MediaPanel({ mode = 'admin' }: MediaPanelProps) {
                       Choose files
                     </Button>
                     <p className='text-xs text-ink-500 sm:self-center'>
-                      Upload files or add URLs. Drag or use arrows to reorder.
-                      Saving sorts the list alphabetically. A logo must be a
-                      PNG or WebP with a transparent pixel.
+                      A logo must be a PNG or WebP with a transparent pixel.
                     </p>
                   </div>
                   {mediaUrls.length > 0 ? (
