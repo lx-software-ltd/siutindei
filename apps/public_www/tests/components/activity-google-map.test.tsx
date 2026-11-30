@@ -175,10 +175,11 @@ describe('ActivityGoogleMap', () => {
     expect(icon).toMatchObject({
       url: expect.stringContaining('/images/markers/early-years-selected.svg'),
     });
-    expect(markerLabels).toEqual([null]);
+    expect(markerOptions[0]?.title).toBe('Studio');
+    expect(markerLabels).toEqual([]);
   });
 
-  it('shares one counted pin between activities at the same place', async () => {
+  it('shares one organisation pin between its activities at the same place', async () => {
     const onSelect = vi.fn();
     render(
       <ActivityGoogleMap
@@ -187,7 +188,7 @@ describe('ActivityGoogleMap', () => {
         selectedId="act-1"
         onSelect={onSelect}
         ariaLabel="Activity map"
-        groupLabel="{count} activities here"
+        manyActivitiesLabel="{name}. {count} activities here. Tap again for the next."
       />,
     );
 
@@ -195,13 +196,41 @@ describe('ActivityGoogleMap', () => {
       expect(markerOptions).toHaveLength(1);
     });
     expect(markerOptions[0]).toMatchObject({
-      title: '2 activities here',
-      icon: { url: expect.stringContaining('/images/markers/group-selected.svg') },
+      title: 'Studio. 2 activities here. Tap again for the next.',
+      icon: { url: expect.stringContaining('/images/markers/early-years-selected.svg') },
     });
-    expect(markerLabels[0]).toMatchObject({ text: '2' });
+    expect(markerLabels).toEqual([]);
 
     markerClicks[0]();
     expect(onSelect).toHaveBeenCalledWith('act-2');
+  });
+
+  it('gives each organisation at one place its own pin', async () => {
+    const first = buildListing('act-1');
+    const second = {
+      ...buildListing('act-2'),
+      organization: { ...first.organization, id: 'org-2', name: 'Harbour hall' },
+    };
+    render(
+      <ActivityGoogleMap
+        locale="en"
+        listings={[first, second]}
+        selectedId="act-1"
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(markerOptions).toHaveLength(2);
+    });
+    expect(markerOptions.map((options) => options.title)).toEqual(['Studio', 'Harbour hall']);
+    const anchors = markerOptions.map((options) => {
+      const icon = options.icon as google.maps.Icon;
+      return icon.anchor;
+    });
+    expect(anchors[0]).toMatchObject({ x: 28, y: 55 });
+    expect(anchors[1]).toMatchObject({ x: 10, y: 40 });
   });
 
   it('creates the map on first mount before listings arrive', async () => {

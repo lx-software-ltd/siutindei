@@ -90,7 +90,7 @@ function MapPaneBody({
           onSelect={onSelect}
           className="h-full w-full"
           ariaLabel={copy.mapAriaLabel}
-          groupLabel={copy.mapPinGroupLabel}
+          manyActivitiesLabel={copy.mapPinManyLabel}
           oneFingerPanQuery={PHONE_MAP_QUERY}
         />
       ) : null}
@@ -125,6 +125,44 @@ function LoadMoreButton({
 }
 
 const CARD_SETTLE_MS = 120;
+
+function listPaddingTop(list: HTMLElement): number {
+  if (typeof getComputedStyle !== 'function') {
+    return 0;
+  }
+  const padding = Number.parseFloat(getComputedStyle(list).paddingTop);
+  return Number.isFinite(padding) ? padding : 0;
+}
+
+/**
+ * Moves the row to the top of the list's own scroll box, just under its
+ * padding. A list that is not a scroll box is left alone, so a pin tap
+ * does not scroll the page.
+ */
+function scrollListRowToTop(list: HTMLElement, activityId: string): void {
+  if (
+    list.clientHeight === 0 ||
+    list.scrollHeight <= list.clientHeight + 1 ||
+    typeof list.scrollTo !== 'function'
+  ) {
+    return;
+  }
+  const row = list.querySelector<HTMLElement>(
+    `[data-activity-id="${CSS.escape(activityId)}"]`,
+  );
+  if (!row) {
+    return;
+  }
+  const top =
+    list.scrollTop +
+    row.getBoundingClientRect().top -
+    list.getBoundingClientRect().top -
+    listPaddingTop(list);
+  if (Math.abs(top - list.scrollTop) < 1) {
+    return;
+  }
+  list.scrollTo({ top, behavior: 'smooth' });
+}
 
 function centredCardId(track: HTMLElement): string | null {
   const centre = track.scrollLeft + track.clientWidth / 2;
@@ -264,6 +302,7 @@ export function SearchMapSplitLayout({
   layerToggle,
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const listRef = useRef<HTMLElement>(null);
   const mappableCount = listingsWithCoordinates(listings).length;
   const mapsEnabled = isGoogleMapsEnabled();
   const selectedListing =
@@ -275,6 +314,13 @@ export function SearchMapSplitLayout({
     locationsCount: copy.locationsCountLabel,
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
+
+  function selectFromPin(activityId: string) {
+    onSelect(activityId);
+    if (listRef.current) {
+      scrollListRowToTop(listRef.current, activityId);
+    }
+  }
 
   if (!mapsEnabled) {
     return (
@@ -294,6 +340,7 @@ export function SearchMapSplitLayout({
   return (
     <div className={layoutClassName}>
       <section
+        ref={listRef}
         aria-label={copy.resultsLabel}
         className="search-map-split-layout__list border-brand-100 px-4 py-4 sm:px-6 lg:px-4"
       >
@@ -308,7 +355,7 @@ export function SearchMapSplitLayout({
         ) : null}
         <ul className="search-map-split-layout__list-items gap-3">
           {listings.map((listing) => (
-            <li key={listing.activity.id}>
+            <li key={listing.activity.id} data-activity-id={listing.activity.id}>
               <SearchMapListItem
                 kind="select"
                 locale={locale}
@@ -376,7 +423,7 @@ export function SearchMapSplitLayout({
           copy={copy}
           listings={listings}
           selectedId={selectedId}
-          onSelect={onSelect}
+          onSelect={selectFromPin}
           isLoading={isLoading}
           mappableCount={mappableCount}
         />

@@ -288,7 +288,7 @@
     "viewToggleLabel": "Show results as",
     "previousLabel": "Previous",
     "nextLabel": "Next",
-    "mapPinGroupLabel": "{count} activities here"
+    "mapPinManyLabel": "{name}. {count} activities here. Tap again for the next."
   },
   "activityDetail": {
     "loadingLabel": "Loading activity...",
