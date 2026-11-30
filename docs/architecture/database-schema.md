@@ -46,9 +46,11 @@ Columns:
   listing was taken from.
 - `media_urls` (text[], default empty array)
 - `logo_media_url` (text, optional)
-- `logo_transparent` (boolean, default false) — true only after a
-  person saves a PNG or WebP that has a transparent pixel. Public
-  tiles draw the logo over a photo only then.
+- `logo_transparent` (boolean, default false) — true after a person
+  saves a PNG or WebP that has a transparent pixel, or after the
+  stored-logo matte flags a file that already has one or replaces a
+  flat edge colour with a transparent PNG. Public tiles draw the logo
+  over a photo only then.
 - `place_id` (text, optional) — Google Places id
 - `status` (text, default `operational`) — `operational`,
   `closed_temporarily`, `closed_permanently`, or `hidden`

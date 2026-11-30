@@ -220,7 +220,7 @@ Each Lambda function created by `PythonLambda` construct includes:
 |---------------------|---------|--------|---------|-----|-------------|
 | `SiutindeiSearchFunction` | `lambda/search/handler.lambda_handler` | 1024 MB | 30s | Yes | - |
 | `SiutindeiAdminFunction` | `lambda/admin/handler.lambda_handler` | 1024 MB | 120s | Yes | HTTP uses the `live` alias (2 provisioned executions). Category-suggestion SQS stays on `$LATEST` |
-| `SiutindeiMigrationFunction` | `lambda/migrations/handler.lambda_handler` | 512 MB | 5 min | Yes | `db` |
+| `SiutindeiMigrationFunction` | `lambda/migrations/handler.lambda_handler` | 1024 MB | 15 min | Yes | `db` |
 | `HealthCheckFunction` | `lambda/health/handler.lambda_handler` | 256 MB | 10s | Yes | - |
 
 ### Auth Functions
@@ -288,7 +288,7 @@ For each function above, the following resources are created:
 | `PartnerApiKeyAuthorizerFunction` | Read app DB secret, connect to RDS Proxy as `siutindei_app` |
 | `SiutindeiAdminFunction` | Read DB secret, connect to RDS Proxy as `siutindei_admin`, invoke `AwsApiProxyFunction`, read the OpenRouter secret, send to and consume the category suggestion queue, SNS publish to manager request topic, SES send email, S3 read/write for org media and admin import/export |
 | `AwsApiProxyFunction` | Cognito admin operations (`ListUsers`, `AdminGetUser`, `AdminDeleteUser`, `AdminCreateUser`, `AdminSetUserPassword`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup`, `AdminListGroupsForUser`, `ListUsersInGroup`, `AdminUserGlobalSignOut`, `AdminUpdateUserAttributes`); `s3:PutObject` on `organizations/*/enrichment/*` |
-| `SiutindeiMigrationFunction` | Read DB secret, direct connect to Aurora as `postgres`, Cognito user management, CloudFormation invoke permission |
+| `SiutindeiMigrationFunction` | Read DB secret, direct connect to Aurora as `postgres`, Cognito user management, CloudFormation invoke permission, S3 read/write on organisation images |
 | `HealthCheckFunction` | Read DB secret, connect to RDS Proxy as `siutindei_app` |
 | `AuthCreateChallengeFunction` | SES `SendEmail`, `SendRawEmail` for the configured email address |
 | `AdminBootstrapFunction` | Cognito `AdminCreateUser`, `AdminUpdateUserAttributes`, `AdminSetUserPassword`, `AdminAddUserToGroup`, CloudFormation invoke permission |

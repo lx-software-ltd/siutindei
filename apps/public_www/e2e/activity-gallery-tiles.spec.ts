@@ -91,7 +91,7 @@ const IMAGES: Record<string, Buffer> = {
   [PORTRAIT]: png(300, 600, [180, 40, 40]),
   [WIDE]: png(800, 300, [40, 80, 180]),
   [SQUARE]: png(400, 400, [40, 140, 80]),
-  [LOGO]: pngAlpha(160, 160, [220, 40, 40, 255]),
+  [LOGO]: pngAlpha(80, 160, [220, 40, 40, 255]),
 };
 
 async function servePictures(page: Page): Promise<void> {
@@ -221,7 +221,7 @@ test('a listing tile stays the same size for a portrait photo and a wide photo',
   expect(Math.abs(desktopWide.height - desktopPortrait.height)).toBeLessThanOrEqual(2);
 });
 
-test('a listing tile covers the photo and overlays the logo in the bottom-right quarter', async ({
+test('a listing tile covers the photo and overlays the logo in the bottom-right quarter, aligned right', async ({
   page,
 }) => {
   await servePictures(page);
@@ -257,6 +257,7 @@ test('a listing tile covers the photo and overlays the logo in the bottom-right 
   await expect(logo).toHaveClass(/bottom-0/);
   await expect(logo).toHaveClass(/right-0/);
   await expect(logo).toHaveClass(/object-contain/);
+  await expect(logo).toHaveClass(/object-right/);
   await expect(logo).not.toHaveClass(/bg-white/);
 
   const frameBox = await frame.boundingBox();

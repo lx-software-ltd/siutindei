@@ -21,12 +21,13 @@ interface ListingTileImageProps {
 }
 
 const OVERLAY_CLASS =
-  'pointer-events-none absolute bottom-0 right-0 h-1/2 w-1/2 object-contain p-1';
+  'pointer-events-none absolute bottom-0 right-0 h-1/2 w-1/2 object-contain object-right p-1';
 
 /**
  * One photo covering the tile. A logo a person saved with a transparent
- * pixel sits in the bottom-right quarter, with no plate. Other logos
- * stay off the photo. A logo-only tile contains the logo.
+ * pixel sits in the bottom-right quarter, aligned to the right of that
+ * box, with no plate. Other logos stay off the photo. A logo-only tile
+ * contains the logo.
  */
 export function ListingTileImage({
   listing,
