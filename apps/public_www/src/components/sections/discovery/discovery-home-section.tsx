@@ -30,7 +30,10 @@ import {
   placeLabelForFilters,
   type SearchFiltersState,
 } from '@/lib/activities/search-params';
-import { sortListingsForDiscovery } from '@/lib/activities/listing-utils';
+import {
+  sortListingsForDiscovery,
+  spreadListingsByOrganization,
+} from '@/lib/activities/listing-utils';
 import {
   getRecentSearchServerSnapshot,
   getRecentSearchSnapshot,
@@ -249,7 +252,10 @@ export function DiscoveryHomeSection({
       listings.filter((listing) => viewedIds.includes(listing.activity.id)).slice(0, 12),
     [listings, viewedIds],
   );
-  const popularListings = useMemo(() => listings.slice(0, 12), [listings]);
+  const popularListings = useMemo(
+    () => spreadListingsByOrganization(listings),
+    [listings],
+  );
   const regionGroups = useMemo(() => {
     const groups = new Map<string, ActivityListing[]>();
     for (const listing of listings) {
