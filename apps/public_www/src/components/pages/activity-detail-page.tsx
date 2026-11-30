@@ -320,6 +320,7 @@ export function ActivityDetailPage({
             title={title}
             imageUrls={imageUrls}
             isLogo={listingImageIsLogo(listing)}
+            logoUrl={listing.organization.logoMediaUrl}
             fallbackIconSrc={iconSrcForListing(listing.activity)}
             copy={copy}
           />
