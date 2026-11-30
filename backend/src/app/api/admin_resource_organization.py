@@ -30,7 +30,7 @@ from app.api.admin_validators import (
     _validate_string_length,
     _validate_translations_map,
 )
-from app.api.logo_alpha import store_logo
+from app.api.logo_alpha import assign_logo, store_logo
 from app.db.models import Organization
 from app.db.repositories import OrganizationRepository
 from app.exceptions import ValidationError
@@ -176,6 +176,8 @@ def _update_organization_for_manager(
     repo: OrganizationRepository,
     entity: Organization,
     body: dict[str, Any],
+    *,
+    check_logo: bool = True,
 ) -> Organization:
     """Update an organization for a manager (limited fields)."""
     body.pop("parent_verified", None)
@@ -206,32 +208,9 @@ def _update_organization_for_manager(
             "description_translations",
             MAX_DESCRIPTION_LENGTH,
         )
-    updated_media_urls: list[str] | None = None
-    if "media_urls" in body:
-        updated_media_urls = _parse_media_urls(body["media_urls"])
-        if updated_media_urls:
-            updated_media_urls = _validate_media_urls(updated_media_urls)
-        entity.media_urls = updated_media_urls
-    media_urls_for_logo = (
-        updated_media_urls
-        if updated_media_urls is not None
-        else list(entity.media_urls or [])
-    )
-    if "logo_media_url" in body:
-        entity.logo_media_url = store_logo(
-            entity.logo_media_url,
-            body.get("logo_media_url"),
-            media_urls_for_logo,
-        )
-    elif (
-        updated_media_urls is not None
-        and entity.logo_media_url
-        and entity.logo_media_url not in media_urls_for_logo
-    ):
-        entity.logo_media_url = None
+    _apply_organization_media(repo, entity, body, check_logo=check_logo)
     _apply_organization_contact_fields(entity, body)
     _apply_organization_listing_fields(repo, entity, body)
-    clear_stale_activity_tiles(repo.session, entity)
     return entity
 
 
@@ -239,6 +218,8 @@ def _create_organization(
     repo: OrganizationRepository,
     body: dict[str, Any],
     default_manager_id: str | None = None,
+    *,
+    check_logo: bool = False,
 ) -> Organization:
     """Create an organization."""
     name = _validate_string_length(
@@ -272,6 +253,7 @@ def _create_organization(
         None,
         body.get("logo_media_url"),
         media_urls,
+        check_alpha=check_logo,
     )
     contact_fields = _parse_organization_contact_fields(body)
     place_id = parse_place_id(body.get("place_id"))
@@ -293,6 +275,7 @@ def _create_organization(
         manager_id=manager_id,
         media_urls=media_urls,
         logo_media_url=logo_media_url,
+        logo_transparent=bool(logo_media_url) and check_logo,
         place_id=place_id,
         status=status,
         status_source=status_source,
@@ -329,6 +312,8 @@ def _update_organization(
     repo: OrganizationRepository,
     entity: Organization,
     body: dict[str, Any],
+    *,
+    check_logo: bool = False,
 ) -> Organization:
     """Update an organization."""
     if "name" in body:
@@ -359,6 +344,23 @@ def _update_organization(
         entity.manager_id = _validate_manager_id(body["manager_id"], required=True)  # type: ignore[assignment]
     if "parent_verified" in body or "parent_verified_at" in body:
         _apply_parent_verified(entity, body)
+    _apply_organization_media(repo, entity, body, check_logo=check_logo)
+    _apply_organization_contact_fields(entity, body)
+    _apply_organization_listing_fields(repo, entity, body)
+    from app.services.data_quality.names import record_imported_name
+
+    record_imported_name(repo.session, entity, body, "organization")
+    return entity
+
+
+def _apply_organization_media(
+    repo: OrganizationRepository,
+    entity: Organization,
+    body: dict[str, Any],
+    *,
+    check_logo: bool,
+) -> None:
+    """Save media and a logo, and drop pins that those changes invalidate."""
     updated_media_urls: list[str] | None = None
     if "media_urls" in body:
         updated_media_urls = _parse_media_urls(body["media_urls"])
@@ -371,10 +373,11 @@ def _update_organization(
         else list(entity.media_urls or [])
     )
     if "logo_media_url" in body:
-        entity.logo_media_url = store_logo(
-            entity.logo_media_url,
+        assign_logo(
+            entity,
             body.get("logo_media_url"),
             media_urls_for_logo,
+            check_alpha=check_logo,
         )
     elif (
         updated_media_urls is not None
@@ -382,13 +385,9 @@ def _update_organization(
         and entity.logo_media_url not in media_urls_for_logo
     ):
         entity.logo_media_url = None
-    _apply_organization_contact_fields(entity, body)
-    _apply_organization_listing_fields(repo, entity, body)
-    clear_stale_activity_tiles(repo.session, entity)
-    from app.services.data_quality.names import record_imported_name
-
-    record_imported_name(repo.session, entity, body, "organization")
-    return entity
+        entity.logo_transparent = False
+    if "media_urls" in body or "logo_media_url" in body:
+        clear_stale_activity_tiles(repo.session, entity)
 
 
 def _apply_organization_listing_fields(

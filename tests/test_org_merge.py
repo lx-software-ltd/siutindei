@@ -211,6 +211,41 @@ def test_merge_rejects_a_name_owned_by_a_third_organization(db_session) -> None:
         )
 
 
+def test_merge_clears_a_pin_whose_photo_was_copied(
+    db_session,
+    sample_activity_category,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    survivor = _org(db_session, "Harbour Club")
+    source = _org(db_session, "Harbour Club Limited")
+    photo = f"https://cdn.example/organizations/{source.id}/pool.jpg"
+
+    def rewrite(url: str | None, source_id: str, survivor_id: str):
+        if not url:
+            return "", None
+        return url.replace(str(source_id), str(survivor_id)), None
+
+    monkeypatch.setattr("app.services.org_merge.copy_merged_media", rewrite)
+    source.media_urls = [photo]
+    activity = Activity(
+        org_id=source.id,
+        category_id=sample_activity_category.id,
+        name="Harbour Sailing",
+        description="Sailing",
+        age_range=Range(0, 18, bounds="[]"),
+        tile_media_url=photo,
+    )
+    db_session.add(activity)
+    db_session.flush()
+    merge_organizations(db_session, survivor.id, [source.id])
+    row = db_session.scalars(
+        select(Activity).where(Activity.org_id == survivor.id)
+    ).one()
+    copied = photo.replace(str(source.id), str(survivor.id))
+    assert copied in (survivor.media_urls or [])
+    assert row.tile_media_url is None
+
+
 def test_merge_folds_matching_activity_names(
     db_session,
     sample_activity_category,

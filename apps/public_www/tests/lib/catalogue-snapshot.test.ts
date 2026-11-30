@@ -24,6 +24,7 @@ import {
   offeredTopicIds,
 } from '@/lib/activities/catalogue-snapshot';
 import { homeWizardChoices, topicsToShow } from '@/lib/home-wizard/choices';
+import { buildListing } from '../helpers/listing-fixture';
 
 interface FixtureRow {
   activity: { id: string; category_id: string; category_root_id?: string; kind?: string };
@@ -273,6 +274,23 @@ describe('catalogue snapshot', () => {
     expect(card.organization.description).toBeNull();
     expect(card.organization.contact).toBeNull();
     expect(card.organization.mediaUrls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('uses the pinned photo when a full listing becomes a card', () => {
+    const card = cardListing(
+      buildListing({
+        activity: { tileMediaUrl: 'https://images.example.com/pool.jpg' },
+        organization: {
+          mediaUrls: [
+            'https://images.example.com/logo.png',
+            'https://images.example.com/other.jpg',
+            'https://images.example.com/pool.jpg',
+          ],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+        },
+      }),
+    );
+    expect(card.organization.mediaUrls).toEqual(['https://images.example.com/pool.jpg']);
   });
 
   it('reports the newest organisation update', () => {

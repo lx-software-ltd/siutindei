@@ -227,12 +227,19 @@ test('a listing tile covers the photo and overlays the logo in the bottom-right 
   await servePictures(page);
   await page.route('**/fixtures/activity_search_staging.json', async (route) => {
     const json = (await (await route.fetch()).json()) as {
-      items: Array<{ organization?: { media_urls?: string[]; logo_media_url?: string | null } }>;
+      items: Array<{
+        organization?: {
+          media_urls?: string[];
+          logo_media_url?: string | null;
+          logo_transparent?: boolean;
+        };
+      }>;
     };
     for (const item of json.items) {
       if (item.organization) {
         item.organization.media_urls = [LOGO, WIDE];
         item.organization.logo_media_url = LOGO;
+        item.organization.logo_transparent = true;
       }
     }
     await route.fulfill({ json });

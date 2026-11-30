@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import { useQuery } from '@tanstack/react-query';
 
 import { getAdminQueryClient } from '../../lib/admin-query-client';
@@ -43,6 +45,14 @@ export function ActivityTilePin({
   const logo = query.data?.logo_media_url ?? null;
   const photos = (query.data?.media_urls ?? []).filter((url) => url && url !== logo);
   const selected = photos.includes(value) ? value : '';
+  const photoKey = photos.join('\n');
+
+  useEffect(() => {
+    if (disabled || !query.isSuccess || !value || photos.includes(value)) {
+      return;
+    }
+    onChange('');
+  }, [disabled, onChange, photoKey, photos, query.isSuccess, value]);
 
   return (
     <div className='space-y-2'>

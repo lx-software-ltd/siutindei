@@ -50,6 +50,7 @@ export interface ActivityWireListing {
     category_root_id?: string | null;
     category_name?: string | null;
     category_name_translations?: Record<string, string>;
+    tile_media_url?: string | null;
   };
   organization: {
     id: string;
@@ -59,6 +60,7 @@ export interface ActivityWireListing {
     description_translations?: Record<string, string>;
     media_urls?: string[];
     logo_media_url?: string | null;
+    logo_transparent?: boolean | null;
     status?: string | null;
     description_source?: string | null;
     place_id?: string | null;
@@ -206,6 +208,7 @@ export function mapActivityListing(
       categoryRootId: item.activity.category_root_id ?? item.activity.category_id ?? null,
       categoryName: blankToNull(item.activity.category_name),
       categoryNameTranslations: mapTranslationMap(item.activity.category_name_translations),
+      tileMediaUrl: item.activity.tile_media_url ?? null,
     },
     organization: {
       id: item.organization.id,
@@ -216,9 +219,14 @@ export function mapActivityListing(
         ? {}
         : mapTranslationMap(item.organization.description_translations),
       mediaUrls: card
-        ? cardMediaUrls(mediaUrls, item.organization.logo_media_url)
+        ? cardMediaUrls(
+            mediaUrls,
+            item.organization.logo_media_url,
+            item.activity.tile_media_url,
+          )
         : mediaUrls,
       logoMediaUrl: item.organization.logo_media_url ?? null,
+      logoTransparent: item.organization.logo_transparent === true,
       status: item.organization.status ?? null,
       descriptionSource: item.organization.description_source ?? null,
       placeId: card ? null : item.organization.place_id ?? null,

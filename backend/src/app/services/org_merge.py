@@ -260,6 +260,9 @@ def _apply(session, survivor, sources, plan, merged_by: str | None) -> None:
     for source in sources:
         session.delete(source)
     session.flush()
+    from app.api.activity_tile import clear_stale_activity_tiles
+
+    clear_stale_activity_tiles(session, survivor)
     from app.services.catalog_version_match import annotate_merged_tombstones
 
     for source in sources:

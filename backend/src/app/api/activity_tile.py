@@ -16,8 +16,15 @@ def validate_tile_media_url(
     session: Session,
     org_id: UUID | str,
     raw: object,
+    *,
+    drop_missing: bool = False,
 ) -> str | None:
-    """A pin is empty, or one media URL that is not the logo."""
+    """A pin is empty, or one media URL that is not the logo.
+
+    An update drops a pin that is no longer a photo in this organisation,
+    so a stale value cannot block the rest of the save. Create still
+    rejects that value.
+    """
     if raw is None:
         return None
     if not isinstance(raw, str):
@@ -32,14 +39,17 @@ def validate_tile_media_url(
     if organization is None:
         raise ValidationError("org_id not found", field="org_id")
     media = list(organization.media_urls or [])
-    if url not in media:
+    logo = organization.logo_media_url
+    if url not in media or (logo and url == logo):
+        if drop_missing:
+            return None
+        if logo and url == logo:
+            raise ValidationError(
+                "tile_media_url cannot be the logo",
+                field="tile_media_url",
+            )
         raise ValidationError(
             "tile_media_url must match one of the organization's media",
-            field="tile_media_url",
-        )
-    if organization.logo_media_url and url == organization.logo_media_url:
-        raise ValidationError(
-            "tile_media_url cannot be the logo",
             field="tile_media_url",
         )
     return url
@@ -59,3 +69,6 @@ def clear_stale_activity_tiles(session: Session, organization: Organization) -> 
     if allowed:
         statement = statement.where(Activity.tile_media_url.not_in(allowed))
     session.execute(statement.values(tile_media_url=None))
+    for obj in list(session.identity_map.values()):
+        if isinstance(obj, Activity) and obj.org_id == organization.id:
+            session.expire(obj, ["tile_media_url"])

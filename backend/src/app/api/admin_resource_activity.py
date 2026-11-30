@@ -214,7 +214,12 @@ def _update_activity(
         _assert_locations_for_org(repo.session, entity.org_id, location_ids)
         _replace_activity_locations(repo.session, entity, location_ids)
     if "tile_media_url" in body:
-        entity.tile_media_url = _tile_from_body(repo.session, entity.org_id, body)
+        entity.tile_media_url = _tile_from_body(
+            repo.session,
+            entity.org_id,
+            body,
+            drop_missing=True,
+        )
     from app.services.data_quality.names import record_imported_name
 
     record_imported_name(repo.session, entity, body, "activity")
@@ -240,11 +245,18 @@ def _tile_from_body(
     session: Session,
     org_id: UUID | str,
     body: dict[str, Any],
+    *,
+    drop_missing: bool = False,
 ) -> str | None:
     """Read a pin. A body that omits the key leaves the stored pin alone."""
     if "tile_media_url" not in body:
         return None
-    return validate_tile_media_url(session, org_id, body.get("tile_media_url"))
+    return validate_tile_media_url(
+        session,
+        org_id,
+        body.get("tile_media_url"),
+        drop_missing=drop_missing,
+    )
 
 
 def _source_category_name(value: Any) -> str | None:

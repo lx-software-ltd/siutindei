@@ -264,6 +264,8 @@ def _to_schema(
     media_urls = list(organization.get("media_urls") or [])
     entries = list(schedule.get("weekly_entries") or [])
     if card:
+        # The shipped staging fixture has no per-activity pin. A row that
+        # includes tile_media_url is honoured; the others use the first photo.
         media_urls = choose_card_media_urls(
             media_urls,
             organization.get("logo_media_url"),
@@ -285,6 +287,7 @@ def _to_schema(
             category_id=activity.get("category_id"),
             kind=activity.get("kind") or "class",
             facts={} if card else dict(activity.get("facts") or {}),
+            tile_media_url=None if card else activity.get("tile_media_url"),
             category_root_id=activity.get("category_root_id"),
             category_name=activity.get("category_name"),
             category_name_translations=activity.get("category_name_translations") or {},
@@ -299,6 +302,7 @@ def _to_schema(
             ),
             media_urls=media_urls,
             logo_media_url=organization.get("logo_media_url"),
+            logo_transparent=bool(organization.get("logo_transparent")),
             status=organization.get("status"),
             description_source=organization.get("description_source"),
             place_id=organization.get("place_id") if detail else None,

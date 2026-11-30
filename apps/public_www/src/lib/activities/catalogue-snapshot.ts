@@ -323,6 +323,7 @@ export function cardListing(listing: ActivityListing): ActivityListing {
       mediaUrls: cardMediaUrls(
         listing.organization.mediaUrls,
         listing.organization.logoMediaUrl,
+        listing.activity.tileMediaUrl,
       ),
       placeId: null,
       contact: null,

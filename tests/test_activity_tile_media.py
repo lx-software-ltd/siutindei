@@ -8,7 +8,7 @@ import pytest
 from app.api.activity_tile import validate_tile_media_url
 from app.api.admin_resource_activity import _create_activity, _update_activity
 from app.api.admin_resource_organization import _update_organization
-from app.api.logo_alpha import require_transparent_logo
+from app.api.logo_alpha import _read_limited, require_transparent_logo
 from app.api.schemas import (
     ActivitySearchResponseSchema,
     choose_card_media_urls,
@@ -31,6 +31,8 @@ NEW_LOGO = "https://cdn.example/mark.webp"
 def _image(fmt: str, mode: str) -> bytes:
     if mode == "P":
         image = Image.new("P", (8, 8), 1)
+    elif mode == "solid":
+        image = Image.new("RGBA", (8, 8), (255, 255, 255, 255))
     elif "A" in mode:
         image = Image.new(mode, (8, 8), (255, 255, 255, 0))
     else:
@@ -106,6 +108,43 @@ def test_null_clears_a_pin_and_omitting_it_keeps_it(
     assert sample_activity.tile_media_url is None
 
 
+def test_an_outdated_pin_is_cleared_instead_of_blocking_the_save(
+    db_session,
+    sample_activity,
+    sample_organization,
+) -> None:
+    sample_organization.media_urls = [LOGO]
+    sample_organization.logo_media_url = LOGO
+    sample_activity.tile_media_url = PHOTO
+    db_session.flush()
+
+    _update_activity(
+        ActivityRepository(db_session),
+        sample_activity,
+        {"description": "Still editable", "tile_media_url": PHOTO},
+    )
+    assert sample_activity.description == "Still editable"
+    assert sample_activity.tile_media_url is None
+
+
+def test_saving_a_name_leaves_pins_alone(
+    db_session,
+    sample_activity,
+    sample_organization,
+) -> None:
+    sample_organization.media_urls = [PHOTO, LOGO]
+    sample_organization.logo_media_url = LOGO
+    sample_activity.tile_media_url = PHOTO
+    db_session.flush()
+    _update_organization(
+        OrganizationRepository(db_session),
+        sample_organization,
+        {"name": "Renamed Harbour Studio"},
+    )
+    db_session.refresh(sample_activity)
+    assert sample_activity.tile_media_url == PHOTO
+
+
 def test_dropping_a_media_url_clears_pins_that_used_it(
     db_session,
     sample_activity,
@@ -148,21 +187,49 @@ def test_a_new_logo_must_be_transparent_and_an_unchanged_logo_is_kept(
         repo,
         sample_organization,
         {"media_urls": [PHOTO, LOGO], "logo_media_url": LOGO},
+        check_logo=True,
     )
     assert seen == []
+    assert sample_organization.logo_transparent is False
 
     _update_organization(
         repo,
         sample_organization,
         {"media_urls": [PHOTO, NEW_LOGO], "logo_media_url": NEW_LOGO},
+        check_logo=True,
     )
     assert seen == [NEW_LOGO]
+    assert sample_organization.logo_transparent is True
+
+
+def test_an_import_stores_a_jpeg_logo_without_reading_it(
+    db_session,
+    sample_organization,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(url: str) -> None:
+        raise AssertionError(url)
+
+    monkeypatch.setattr("app.api.logo_alpha.require_transparent_logo", refuse)
+    sample_organization.media_urls = [PHOTO]
+    db_session.flush()
+    _update_organization(
+        OrganizationRepository(db_session),
+        sample_organization,
+        {
+            "media_urls": [PHOTO, "https://cdn.example/logo.jpg"],
+            "logo_media_url": "https://cdn.example/logo.jpg",
+        },
+    )
+    assert sample_organization.logo_media_url == "https://cdn.example/logo.jpg"
+    assert sample_organization.logo_transparent is False
 
 
 @pytest.mark.parametrize(
     ("fmt", "mode", "ok"),
     [
         ("PNG", "RGBA", True),
+        ("PNG", "solid", False),
         ("PNG", "RGB", False),
         ("WEBP", "RGBA", True),
         ("JPEG", "RGB", False),
@@ -200,6 +267,36 @@ def test_enrichment_can_still_store_a_jpeg_logo(
     assert sample_organization.logo_media_url == "https://cdn.example/logo.jpg"
 
 
+def test_enrichment_clears_a_pin_that_becomes_the_logo(
+    db_session,
+    sample_activity,
+    sample_organization,
+) -> None:
+    settings = load_settings(db_session)
+    settings.copy_media = False
+    sample_organization.media_urls = [PHOTO]
+    sample_activity.tile_media_url = PHOTO
+    db_session.flush()
+    apply_media(
+        db_session,
+        sample_organization,
+        {"source_url": PHOTO, "logo": True},
+        copy_image=None,
+    )
+    db_session.refresh(sample_activity)
+    assert sample_organization.logo_media_url == PHOTO
+    assert sample_activity.tile_media_url is None
+
+
+def test_a_logo_read_stops_at_the_image_cap() -> None:
+    class Body:
+        def read(self, count: int) -> bytes:
+            return b"x" * count
+
+    with pytest.raises(ValidationError, match="could not be read"):
+        _read_limited(Body(), 5_000_001)
+
+
 def test_card_search_returns_the_pin_and_keeps_the_logo(
     db_session,
     sample_activity,
@@ -226,8 +323,11 @@ def test_card_search_returns_the_pin_and_keeps_the_logo(
     card = item("card")
     assert card["organization"]["media_urls"] == [PHOTO]
     assert card["organization"]["logo_media_url"] == LOGO
+    assert "tile_media_url" not in card["activity"]
+    assert "logo_transparent" not in card["organization"]
     full = item("full")
     assert full["organization"]["media_urls"] == [LOGO, OTHER, PHOTO]
+    assert full["activity"]["tile_media_url"] == PHOTO
 
     sample_activity.tile_media_url = None
     db_session.flush()

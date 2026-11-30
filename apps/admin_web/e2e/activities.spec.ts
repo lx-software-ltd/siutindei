@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 
-import { test, expect, mockOrganizations } from './fixtures/test-fixtures';
+import { test, expect, mockActivities, mockOrganizations } from './fixtures/test-fixtures';
 
 test.describe('Activities Panel', () => {
   test.beforeEach(async ({ adminPage }) => {
@@ -377,6 +377,66 @@ test.describe('Activities Panel - Form Validation', () => {
     );
     await adminPage.getByRole('button', { name: 'Update' }).click();
     expect((await saved).postDataJSON()).toMatchObject({ tile_media_url: photo });
+  });
+
+  test('drops a pin that is no longer in media', async ({ adminPage }) => {
+    const photo = 'https://images.example/pool.jpg';
+    const logo = 'https://images.example/logo.png';
+    const gone = 'https://images.example/gone.jpg';
+    await adminPage.route('**/api/mock/**/admin/organizations/org-1', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...mockOrganizations[0],
+          media_urls: [logo, photo],
+          logo_media_url: logo,
+        }),
+      });
+    });
+    await adminPage.route('**/api/mock/**/admin/activities?*', async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [{ ...mockActivities[0], tile_media_url: gone }],
+          next_cursor: null,
+        }),
+      });
+    });
+    await adminPage.route('**/api/mock/**/admin/activities/activity-1', async (route) => {
+      if (route.request().method() !== 'PUT') {
+        await route.fallback();
+        return;
+      }
+      const body = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'activity-1',
+          ...body,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+    });
+    await adminPage.reload();
+    await adminPage.getByRole('row', { name: /Swimming Class/ }).first().click();
+    await expect(adminPage.getByRole('radio', { name: 'Automatic' })).toBeChecked();
+    const saved = adminPage.waitForRequest(
+      (request) =>
+        request.method() === 'PUT' && request.url().includes('/activities/activity-1')
+    );
+    await adminPage.getByRole('button', { name: 'Update' }).click();
+    expect((await saved).postDataJSON()).toMatchObject({ tile_media_url: null });
   });
 
   test('should use number input for age fields', async ({ adminPage }) => {

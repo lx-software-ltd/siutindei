@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import {
   listingImageIsLogo,
   listingImageUrl,
@@ -22,9 +24,9 @@ const OVERLAY_CLASS =
   'pointer-events-none absolute bottom-0 right-0 h-1/2 w-1/2 object-contain p-1';
 
 /**
- * One photo covering the tile, with the organisation logo in the
- * bottom-right quarter. A logo-only tile contains the logo. The overlay
- * has no plate, so a transparent logo sits on the photo.
+ * One photo covering the tile. A logo a person saved with a transparent
+ * pixel sits in the bottom-right quarter, with no plate. Other logos
+ * stay off the photo. A logo-only tile contains the logo.
  */
 export function ListingTileImage({
   listing,
@@ -38,11 +40,15 @@ export function ListingTileImage({
   onError,
 }: ListingTileImageProps) {
   const imageUrl = listingImageUrl(listing);
+  const logo = listing.organization.logoMediaUrl;
+  const [hiddenLogo, setHiddenLogo] = useState<string | null>(null);
   if (!imageUrl) {
     return null;
   }
   const isLogo = listingImageIsLogo(listing);
-  const logo = listing.organization.logoMediaUrl;
+  const showLogo = Boolean(
+    !isLogo && logo && listing.organization.logoTransparent && hiddenLogo !== logo,
+  );
   return (
     <>
       <img
@@ -56,7 +62,7 @@ export function ListingTileImage({
         onError={onError}
         className={isLogo ? logoOnlyClassName : photoClassName}
       />
-      {!isLogo && logo ? (
+      {showLogo && logo ? (
         <img
           src={logo}
           alt=""
@@ -66,6 +72,7 @@ export function ListingTileImage({
           decoding="async"
           aria-hidden="true"
           className={OVERLAY_CLASS}
+          onError={() => setHiddenLogo(logo)}
         />
       ) : null}
     </>

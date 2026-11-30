@@ -58,6 +58,7 @@ describe('SearchMapListItem', () => {
           organization: {
             mediaUrls: ['https://images.example.com/wide.jpg'],
             logoMediaUrl: 'https://images.example.com/logo.png',
+            logoTransparent: true,
           },
         })}
         labels={labels}

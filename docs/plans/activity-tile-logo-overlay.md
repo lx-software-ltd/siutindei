@@ -134,6 +134,32 @@ Revert the clients and the API, then drop `tile_media_url`. Pins are
 lost. Logos already stored stay, including ones saved under the alpha
 rule.
 
+## Corrections before merge
+
+- An activity save treats a pin that is no longer a photo in that
+  organisation's media as cleared. Create still rejects a pin that is
+  not a photo. The picker drops a stored URL that is not in the
+  current photo list, including when the organisation on the form
+  changes. Merge and enrichment clear pins in the same save as the
+  media change. A historical version stays read-only.
+- The alpha check runs only when a person saves the organisation in
+  the admin or manager API. Imports, review actions, and import
+  proposals keep the previous logo check and do not read the file.
+- A PNG or WebP counts only when a pixel is actually transparent.
+  An RGBA file that is fully opaque is refused.
+- `organizations.logo_transparent` is false until a person saves a
+  logo that passes that check. Tiles draw the logo over a photo only
+  then. Existing logos and enrichment logos stay beside the photo
+  instead of covering a quarter of it. A logo-only tile still
+  contains the logo.
+- Full search includes `tile_media_url`. Static catalogue cards use
+  that pin. The staging fixture has no pins and no transparency
+  flags; the store reads the keys and leaves them empty.
+- Pin clearing runs only when the save changes media or the logo.
+  The overlay hides itself when the logo URL fails. A logo read stops
+  at the same 5 MB cap as other images. Automatic means the first URL
+  in the media list, and that list is stored in alphabetical order.
+
 ## Open questions
 
 - The detail gallery does not get the overlay. Say if the main

@@ -699,7 +699,7 @@ export function ActivitiesPanel({ mode }: ActivitiesPanelProps) {
           span={2}
           label='Tile photo'
           versionKey='tile_media_url'
-          hint='Pick a photo already in media. Automatic uses the first photo. The logo is drawn on top.'
+          hint='Automatic uses the first photo in the media list. That list is stored in alphabetical order. A logo is drawn on the photo only after it is saved with a transparent pixel.'
         >
           <ActivityTilePin
             mode={mode}
