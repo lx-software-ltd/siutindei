@@ -31,3 +31,4 @@ the plan turns out to be wrong.
 | [`2026-11-10-search-area-scope.md`](2026-11-10-search-area-scope.md) | Limit public search to selected Hong Kong areas |
 | [`2026-11-25-code-scanning-alerts.md`](2026-11-25-code-scanning-alerts.md) | Clear the open Semgrep and CodeQL alerts |
 | [`2026-11-27-dependabot-batch.md`](2026-11-27-dependabot-batch.md) | Open one pull request for routine Dependabot updates |
+| [`popular-organization-spread.md`](popular-organization-spread.md) | Space popular tiles so one organisation does not fill four in a row |

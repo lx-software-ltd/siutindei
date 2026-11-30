@@ -23,11 +23,13 @@ function buildListing(
   id = 'act-1',
   areaId = KOWLOON_AREA_ID,
   regionAreaId: string | null = areaId,
+  organizationId = 'org-1',
+  activityName = 'Kowloon art',
 ): ActivityListing {
   return {
     activity: {
       id,
-      name: 'Kowloon art',
+      name: activityName,
       description: null,
       nameTranslations: {},
       descriptionTranslations: {},
@@ -41,8 +43,8 @@ function buildListing(
       categoryNameTranslations: {},
     },
     organization: {
-      id: 'org-1',
-      name: 'Studio',
+      id: organizationId,
+      name: organizationId === 'org-1' ? 'Studio' : organizationId,
       description: null,
       nameTranslations: {},
       mediaUrls: [],
@@ -369,5 +371,43 @@ describe('DiscoveryHomeSection', () => {
     expect(
       screen.queryByRole('link', { name: content.discovery.popularTitle }),
     ).not.toBeInTheDocument();
+  });
+
+  it('spaces popular tiles so one organisation stays out of any four in a row', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const organizations = ['org-a', 'org-b', 'org-c', 'org-d'];
+    const items = organizations.flatMap((organizationId) =>
+      [1, 2, 3].map((copy) =>
+        buildListing(
+          `${organizationId}-${copy}`,
+          KOWLOON_AREA_ID,
+          KOWLOON_AREA_ID,
+          organizationId,
+          `${organizationId} class ${copy}`,
+        ),
+      ),
+    );
+    vi.mocked(fetchActivitySearch).mockResolvedValue({
+      items,
+      nextCursor: null,
+    });
+
+    renderDiscovery();
+
+    const titles = await screen.findAllByRole('link', { name: /class/ });
+    expect(titles.map((title) => title.textContent)).toEqual([
+      'org-a class 1',
+      'org-b class 1',
+      'org-c class 1',
+      'org-d class 1',
+      'org-a class 2',
+      'org-b class 2',
+      'org-c class 2',
+      'org-d class 2',
+      'org-a class 3',
+      'org-b class 3',
+      'org-c class 3',
+      'org-d class 3',
+    ]);
   });
 });

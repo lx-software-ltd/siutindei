@@ -192,6 +192,51 @@ export function sortListingsForDiscovery(
   });
 }
 
+/** Tiles in the home popular carousel. */
+export const POPULAR_CAROUSEL_LIMIT = 12;
+
+/**
+ * Consecutive popular tiles that must come from different organisations.
+ * The same organisation may return on the tile after this window.
+ */
+export const POPULAR_ORGANIZATION_WINDOW = 4;
+
+/**
+ * Pick up to `limit` listings so one organisation stays out of any
+ * `windowSize` consecutive tiles. The given order is the rank, and
+ * listings of one organisation keep that order. The result stops short
+ * of `limit` when another tile would repeat an organisation inside the
+ * window.
+ */
+export function spreadListingsByOrganization(
+  listings: readonly ActivityListing[],
+  limit = POPULAR_CAROUSEL_LIMIT,
+  windowSize = POPULAR_ORGANIZATION_WINDOW,
+): readonly ActivityListing[] {
+  const capped = Math.max(0, limit);
+  if (capped === 0 || listings.length === 0) {
+    return [];
+  }
+  const gap = Math.max(0, windowSize - 1);
+  const remaining = [...listings];
+  const chosen: ActivityListing[] = [];
+  while (chosen.length < capped && remaining.length > 0) {
+    const blocked =
+      gap === 0
+        ? new Set<string>()
+        : new Set(chosen.slice(-gap).map((listing) => listing.organization.id));
+    const pickAt = remaining.findIndex(
+      (listing) => !blocked.has(listing.organization.id),
+    );
+    if (pickAt < 0) {
+      break;
+    }
+    const [next] = remaining.splice(pickAt, 1);
+    chosen.push(next);
+  }
+  return chosen;
+}
+
 export function groupListingsByRegion(
   listings: readonly ActivityListing[],
 ): Map<string, readonly ActivityListing[]> {
