@@ -4,6 +4,10 @@ import type { DragEvent } from 'react';
 
 import { Button } from '../../ui/button';
 
+/** The picture sits whole inside the fixed tile. Cover would crop a wide logo. */
+export const mediaTileImageClassName =
+  'h-32 w-full bg-brand-50 object-contain sm:h-28';
+
 interface MediaGridProps {
   mediaUrls: string[];
   logoMediaUrl: string | null;
@@ -51,7 +55,7 @@ export function MediaGrid({
             <img
               src={url}
               alt={`Organization media ${index + 1}`}
-              className='h-32 w-full object-cover sm:h-28'
+              className={mediaTileImageClassName}
               loading='lazy'
             />
             <div className='flex items-center justify-between gap-2 px-3 py-2 text-xs'>
