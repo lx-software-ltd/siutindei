@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import importlib.util
 from io import BytesIO
+from pathlib import Path
 
 from app.exceptions import ValidationError
-from app.services.logo_matte import backfill_logo_mattes, matte_logo
+from app.services.logo_matte import (
+    MatteCounts,
+    backfill_logo_mattes,
+    matte_logo,
+    write_png,
+)
 from PIL import Image
+from sqlalchemy import text
 
 
 def _jpeg(image: Image.Image) -> bytes:
@@ -161,3 +169,88 @@ def test_backfill_flags_a_transparent_logo_and_replaces_a_flat_one(
     assert counts.kept == 1
     assert sample_organization.logo_transparent is False
     assert sample_organization.logo_media_url == "https://cdn.example/remote.jpg"
+
+
+def test_a_broken_or_huge_image_is_kept(monkeypatch) -> None:
+    assert matte_logo(b"\xff\xd8\xff").kind == "kept"
+    monkeypatch.setattr("app.services.logo_matte._MAX_PIXELS", 4)
+    image = Image.new("RGB", (8, 8), (255, 255, 255))
+    image.putpixel((4, 4), (0, 0, 0))
+    assert matte_logo(_jpeg(image)).kind == "kept"
+    monkeypatch.setattr("app.services.logo_matte._MAX_PIXELS", 16_000_000)
+    assert matte_logo(_jpeg(image)).kind == "cleared"
+
+
+def test_a_cleared_logo_uses_the_shared_media_key(monkeypatch) -> None:
+    monkeypatch.setenv("ORGANIZATION_MEDIA_BUCKET", "media")
+    monkeypatch.setenv("ORGANIZATION_MEDIA_BASE_URL", "https://media.example")
+    stored: dict[str, object] = {}
+
+    class Client:
+        def put_object(self, **kwargs: object) -> None:
+            stored.update(kwargs)
+
+    monkeypatch.setattr(
+        "app.services.hosted_media.build_media_key",
+        lambda org_id, name: f"organizations/{org_id}/fixed-{name}",
+    )
+    monkeypatch.setattr(
+        "app.services.aws_clients.get_s3_client",
+        lambda: Client(),
+    )
+
+    url = write_png("org-1", b"png")
+
+    assert stored["Key"] == "organizations/org-1/fixed-logo.png"
+    assert url == "https://media.example/organizations/org-1/fixed-logo.png"
+
+
+def test_the_revision_skips_without_a_media_bucket(monkeypatch) -> None:
+    monkeypatch.delenv("ORGANIZATION_MEDIA_BUCKET", raising=False)
+    monkeypatch.delenv("ORGANIZATION_MEDIA_BASE_URL", raising=False)
+
+    def refuse(*_args: object, **_kwargs: object) -> MatteCounts:
+        raise AssertionError("backfill")
+
+    monkeypatch.setattr("app.services.logo_matte.backfill_logo_mattes", refuse)
+    _revision().upgrade()
+
+
+def test_the_revision_uses_the_open_migration_connection(
+    db_session,
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("ORGANIZATION_MEDIA_BUCKET", "media")
+    monkeypatch.setenv("ORGANIZATION_MEDIA_BASE_URL", "https://media.example")
+    bind = db_session.connection()
+    seen: dict[str, object] = {}
+
+    def backfill(session, *, read_logo, write_logo) -> MatteCounts:
+        seen["bind"] = session.get_bind()
+        seen["read"] = read_logo.__name__
+        seen["write"] = write_logo.__name__
+        return MatteCounts()
+
+    monkeypatch.setattr("app.services.logo_matte.backfill_logo_mattes", backfill)
+    from alembic import op
+
+    monkeypatch.setattr(op, "get_bind", lambda: bind)
+    _revision().upgrade()
+    assert seen == {
+        "bind": bind,
+        "read": "read_hosted_logo",
+        "write": "write_png",
+    }
+    db_session.execute(text("SELECT 1"))
+
+
+def _revision():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "backend/db/alembic/versions/0072_logo_matte.py"
+    )
+    spec = importlib.util.spec_from_file_location("revision_0072_logo_matte", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module

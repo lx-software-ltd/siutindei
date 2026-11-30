@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-import os
-import re
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import urlparse
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from app.api.admin_request import _parse_body, _parse_uuid, _require_env
 from app.exceptions import ValidationError
 from app.services.aws_clients import get_s3_client
+from app.services.hosted_media import (
+    build_media_key as _build_media_key,
+)
+from app.services.hosted_media import (
+    extract_media_key as _extract_media_key,
+)
+from app.services.hosted_media import (
+    media_base_url as _media_base_url,
+)
 from app.utils import json_response
 
 
@@ -113,49 +119,6 @@ def _handle_media_delete(
     client.delete_object(Bucket=bucket, Key=key)
 
     return json_response(204, {}, event=event)
-
-
-def _build_media_key(organization_id: str, file_name: str) -> str:
-    """Build an S3 object key for a media file."""
-    cleaned = _sanitize_media_filename(file_name)
-    base, extension = os.path.splitext(cleaned)
-    trimmed_base = base[:40].strip("_") or "image"
-    suffix = extension.lower() if extension else ""
-    unique = uuid4().hex
-    return f"organizations/{organization_id}/{unique}-{trimmed_base}{suffix}"
-
-
-def _sanitize_media_filename(file_name: str) -> str:
-    """Normalize user-supplied filenames."""
-    trimmed = file_name.strip() or "image"
-    return re.sub(r"[^A-Za-z0-9._-]", "_", trimmed)
-
-
-def _media_base_url() -> str:
-    """Return the base URL for organization media."""
-    return _require_env("ORGANIZATION_MEDIA_BASE_URL").rstrip("/")
-
-
-def _extract_media_key(media_url: str) -> str:
-    """Extract an object key from a media URL."""
-    base_url = _media_base_url()
-    parsed_url = urlparse(media_url)
-    base_parsed = urlparse(base_url)
-
-    if parsed_url.netloc != base_parsed.netloc:
-        raise ValidationError(
-            "media_url is not hosted in the images bucket",
-            field="media_url",
-        )
-
-    key = parsed_url.path.lstrip("/")
-    if not key:
-        raise ValidationError(
-            "media_url must include an object key",
-            field="media_url",
-        )
-
-    return key
 
 
 def _validate_media_key(organization_id: str, object_key: str) -> None:

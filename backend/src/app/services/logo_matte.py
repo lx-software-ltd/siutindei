@@ -12,21 +12,25 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
 from typing import Any, Literal
-from uuid import uuid4
 
 from botocore.exceptions import ClientError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.activity_tile import clear_stale_activity_tiles
-from app.api.logo_alpha import _has_alpha
 from app.db.models import Organization
 from app.exceptions import ValidationError
+from app.services.hosted_media import has_transparent_pixel
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
 _THRESH = 48
+# RGBA is 4 bytes. The migration Lambda has 1024 MB. A file under the
+# 5 MB byte cap can still declare tens of millions of pixels, and the
+# transpose plus the converted copy would then exceed that memory.
+# 16 million pixels is about 64 MB per buffer.
+_MAX_PIXELS = 16_000_000
 MatteKind = Literal["already", "cleared", "kept"]
 ReadLogo = Callable[[str], bytes]
 WriteLogo = Callable[[str, bytes], str]
@@ -48,16 +52,28 @@ class MatteCounts:
 
 def matte_logo(data: bytes) -> Matte:
     """Return a transparent PNG, or say the file is already done or unsafe."""
-    from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
+    from PIL import Image
 
+    try:
+        return _matte_open(data)
+    except (OSError, Image.DecompressionBombError):
+        logger.warning("Stored logo could not be decoded")
+        return Matte("kept")
+
+
+def _matte_open(data: bytes) -> Matte:
+    from PIL import Image, ImageDraw, ImageOps
+
+    previous = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = _MAX_PIXELS
     try:
         with Image.open(BytesIO(data)) as image:
             image.load()
-            if _has_alpha(image):
+            if has_transparent_pixel(image):
                 return Matte("already")
             rgba = ImageOps.exif_transpose(image).convert("RGBA")
-    except UnidentifiedImageError:
-        return Matte("kept")
+    finally:
+        Image.MAX_IMAGE_PIXELS = previous
     background = _edge_background(rgba)
     if background is None:
         return Matte("kept")
@@ -94,6 +110,7 @@ def backfill_logo_mattes(
             .order_by(Organization.id)
         )
     )
+    logger.info("Matting stored logos", extra={"logos": len(org_ids)})
     marked = cleared = kept = failed = 0
     for org_id in org_ids:
         outcome = _matte_one(session, org_id, read_logo, write_logo)
@@ -106,26 +123,7 @@ def backfill_logo_mattes(
         else:
             failed += 1
         session.commit()
-    return MatteCounts(marked, cleared, kept, failed)
-
-
-def backfill_hosted_logos() -> MatteCounts:
-    """Read the media bucket and matte every stored logo."""
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import Session as OrmSession
-
-    from app.db.connection import get_database_url
-
-    engine = create_engine(get_database_url())
-    try:
-        with OrmSession(engine) as session:
-            counts = backfill_logo_mattes(
-                session,
-                read_logo=_read_hosted_logo,
-                write_logo=_write_png,
-            )
-    finally:
-        engine.dispose()
+    counts = MatteCounts(marked, cleared, kept, failed)
     logger.info(
         "Stored logos matted",
         extra={
@@ -256,22 +254,24 @@ def _denied(exc: ClientError) -> bool:
     return code in {"AccessDenied", "403", "Unauthorized"}
 
 
-def _read_hosted_logo(url: str) -> bytes:
-    from app.api.logo_alpha import _read_hosted_logo as read_logo
+def read_hosted_logo(url: str) -> bytes:
+    """Read one stored logo from the media bucket."""
+    from app.services.hosted_media import read_hosted_bytes
 
-    return read_logo(url)
+    return read_hosted_bytes(url)
 
 
-def _write_png(org_id: str, png: bytes) -> str:
-    from app.api.admin_media import _media_base_url
+def write_png(org_id: str, png: bytes) -> str:
+    """Store a cleared logo under the shared media key format."""
     from app.services.aws_clients import get_s3_client
+    from app.services.hosted_media import build_media_key, media_base_url
 
     bucket = os.environ["ORGANIZATION_MEDIA_BUCKET"]
-    key = f"organizations/{org_id}/{uuid4().hex}-logo.png"
+    key = build_media_key(org_id, "logo.png")
     get_s3_client().put_object(
         Bucket=bucket,
         Key=key,
         Body=png,
         ContentType="image/png",
     )
-    return f"{_media_base_url()}/{key}"
+    return f"{media_base_url()}/{key}"
