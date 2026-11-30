@@ -126,6 +126,25 @@ describe('ListingCard', () => {
       'inset-0',
       'object-contain',
     );
+    logo.unmount();
+
+    const crest = renderCard(
+      buildListing({
+        organization: {
+          mediaUrls: [
+            'https://images.example.com/logo.png',
+            'https://images.example.com/wide.jpg',
+          ],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+        },
+      }),
+    );
+    expect(crest.container.querySelector('img[src="https://images.example.com/logo.png"]')).toHaveClass(
+      'object-contain',
+    );
+    expect(
+      crest.container.querySelector('img[src="https://images.example.com/logo.png"]'),
+    ).not.toHaveClass('object-cover');
   });
 
   it('falls back to the category art when the photo fails', () => {

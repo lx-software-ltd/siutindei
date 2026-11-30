@@ -11,8 +11,29 @@ interface ActivityGalleryProps {
   readonly title: string;
   readonly imageUrls: readonly string[];
   readonly isLogo: boolean;
+  /** When set, only this URL is contained. Other frames stay covered. */
+  readonly logoUrl?: string | null;
   readonly fallbackIconSrc: string;
   readonly copy: ActivityDetailCopy;
+}
+
+const LOGO_FRAME_CLASS = 'absolute inset-0 h-full w-full bg-white object-contain p-8';
+const PHOTO_FRAME_CLASS = 'absolute inset-0 h-full w-full object-cover';
+
+function frameContainsLogo(
+  url: string,
+  isLogo: boolean,
+  logoUrl: string | null | undefined,
+): boolean {
+  return logoUrl ? url === logoUrl : isLogo;
+}
+
+function frameClassName(
+  url: string,
+  isLogo: boolean,
+  logoUrl: string | null | undefined,
+): string {
+  return frameContainsLogo(url, isLogo, logoUrl) ? LOGO_FRAME_CLASS : PHOTO_FRAME_CLASS;
 }
 
 const MOSAIC_SMALL_TILES = 4;
@@ -40,6 +61,7 @@ export function ActivityGallery({
   title,
   imageUrls,
   isLogo,
+  logoUrl = null,
   fallbackIconSrc,
   copy,
 }: ActivityGalleryProps) {
@@ -72,10 +94,10 @@ export function ActivityGallery({
     );
   }
 
-  const imageClassName = isLogo
-    ? 'absolute inset-0 h-full w-full bg-white object-contain p-8'
-    : 'absolute inset-0 h-full w-full object-cover';
   const smallTiles = photos.slice(1, 1 + MOSAIC_SMALL_TILES);
+  const logoOnly =
+    photos.length > 0 &&
+    photos.every((url) => frameContainsLogo(url, isLogo, logoUrl));
   const counter = formatTemplate(copy.photoCounterLabel, {
     current: Math.min(current + 1, photos.length),
     total: photos.length,
@@ -99,7 +121,7 @@ export function ActivityGallery({
               loading={index === 0 ? 'eager' : 'lazy'}
               {...(index === 0 ? { fetchPriority: 'high' as const } : {})}
               onError={() => markFailed(url)}
-              className={imageClassName}
+              className={frameClassName(url, isLogo, logoUrl)}
             />
           </div>
         ))}
@@ -129,7 +151,7 @@ export function ActivityGallery({
             height={LISTING_IMAGE_HEIGHT}
             decoding="async"
             onError={() => markFailed(photos[0])}
-            className={imageClassName}
+            className={frameClassName(photos[0], isLogo, logoUrl)}
           />
         </button>
         {smallTiles.map((url, index) => (
@@ -147,7 +169,7 @@ export function ActivityGallery({
               loading="lazy"
               decoding="async"
               onError={() => markFailed(url)}
-              className="absolute inset-0 h-full w-full object-cover"
+              className={frameClassName(url, isLogo, logoUrl)}
             />
           </button>
         ))}
@@ -174,8 +196,8 @@ export function ActivityGallery({
                 loading="lazy"
                 decoding="async"
                 className={
-                  isLogo
-                    ? 'absolute inset-0 h-full w-full bg-white object-contain p-8'
+                  logoOnly
+                    ? LOGO_FRAME_CLASS
                     : 'absolute inset-0 h-full w-full object-contain'
                 }
               />

@@ -35,20 +35,19 @@ export function listingImageUrls(listing: ActivityListing): readonly string[] {
   return listing.organization.logoMediaUrl ? [listing.organization.logoMediaUrl] : [];
 }
 
-/** True when the only picture is the logo, which is shown contained. */
-export function listingImageIsLogo(listing: ActivityListing): boolean {
-  return (
-    listing.organization.mediaUrls.filter(Boolean).length === 0 &&
-    Boolean(listing.organization.logoMediaUrl)
-  );
-}
-
 export function listingImageUrl(listing: ActivityListing): string | null {
   const orgMedia = listing.organization.mediaUrls[0];
   if (orgMedia) {
     return orgMedia;
   }
   return listing.organization.logoMediaUrl;
+}
+
+/** True when the picture a card shows is the logo, so the tile contains it. */
+export function listingImageIsLogo(listing: ActivityListing): boolean {
+  const shown = listingImageUrl(listing);
+  const logo = listing.organization.logoMediaUrl;
+  return Boolean(shown && logo && shown === logo);
 }
 
 export function formatScheduleSnippet(
