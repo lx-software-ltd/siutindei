@@ -65,7 +65,7 @@ describe('SearchMapListItem', () => {
       />,
     );
     const overlay = both.container.querySelector('img[src="https://images.example.com/logo.png"]');
-    expect(overlay).toHaveClass('bottom-0', 'right-0', 'h-1/2', 'w-1/2');
+    expect(overlay).toHaveClass('bottom-0', 'right-0', 'h-1/2', 'w-1/2', 'object-contain', 'object-right');
     expect(overlay).not.toHaveClass('bg-white');
   });
 });
