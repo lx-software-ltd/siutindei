@@ -6892,6 +6892,14 @@ components:
           $ref: '#/components/schemas/ListingFacts'
         location_ids:
           $ref: '#/components/schemas/ActivityLocationIds'
+        tile_media_url:
+          type: string
+          nullable: true
+          description: >
+            Photo already in the organisation's media. It cannot be the
+            logo. Null or an empty string clears the pin, and the public
+            tile then uses the first other photo. Omit on update to leave
+            the stored pin.
 
     ActivityUpdate:
       type: object
@@ -6943,6 +6951,14 @@ components:
           $ref: '#/components/schemas/ListingFacts'
         location_ids:
           $ref: '#/components/schemas/ActivityLocationIds'
+        tile_media_url:
+          type: string
+          nullable: true
+          description: >
+            Photo already in the organisation's media. It cannot be the
+            logo. Null or an empty string clears the pin, and the public
+            tile then uses the first other photo. Omit to leave the
+            stored pin.
 
     Activity:
       type: object
@@ -7000,6 +7016,12 @@ components:
           $ref: '#/components/schemas/ListingKind'
         facts:
           $ref: '#/components/schemas/ListingFacts'
+        tile_media_url:
+          type: string
+          nullable: true
+          description: >
+            Pinned tile photo. One of the organisation's media URLs,
+            and not the logo. Null uses the first other photo.
         created_at:
           type: string
           format: date-time

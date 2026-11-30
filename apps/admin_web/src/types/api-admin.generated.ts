@@ -8854,6 +8854,8 @@ export interface components {
             kind?: components["schemas"]["ListingKind"];
             facts?: components["schemas"]["ListingFacts"];
             location_ids?: components["schemas"]["ActivityLocationIds"];
+            /** @description Photo already in the organisation's media. It cannot be the logo. Null or an empty string clears the pin, and the public tile then uses the first other photo. Omit on update to leave the stored pin. */
+            tile_media_url?: string | null;
         };
         ActivityUpdate: {
             /**
@@ -8882,6 +8884,8 @@ export interface components {
             kind?: components["schemas"]["ListingKind"];
             facts?: components["schemas"]["ListingFacts"];
             location_ids?: components["schemas"]["ActivityLocationIds"];
+            /** @description Photo already in the organisation's media. It cannot be the logo. Null or an empty string clears the pin, and the public tile then uses the first other photo. Omit to leave the stored pin. */
+            tile_media_url?: string | null;
         };
         Activity: {
             /** Format: uuid */
@@ -8902,6 +8906,8 @@ export interface components {
             age_max: number;
             kind: components["schemas"]["ListingKind"];
             facts: components["schemas"]["ListingFacts"];
+            /** @description Pinned tile photo. One of the organisation's media URLs, and not the logo. Null uses the first other photo. */
+            tile_media_url?: string | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */

@@ -61,6 +61,7 @@ ALLOWED_ACTIVITY_FIELDS = {
     "category_name",
     "source_url",
     "source_note",
+    "tile_media_url",
     "vetting_note",
     "name_zh",
     "description_zh",

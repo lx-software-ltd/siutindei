@@ -18,11 +18,11 @@ import {
 import {
   formatScheduleSnippet,
   isTemporarilyClosed,
-  listingImageIsLogo,
   listingImageUrl,
   listingOrgName,
   listingTitle,
 } from '@/lib/activities/listing-utils';
+import { ListingTileImage } from '@/components/sections/listings/listing-tile-image';
 import { regionIdForListing } from '@/lib/activities/map-search-url';
 import { formatListingPriceSummary } from '@/lib/activities/price-format';
 import { nextSessionLabel } from '@/lib/activities/schedule-dates';
@@ -126,7 +126,6 @@ export function ListingCard({
   const isGrid = layout === 'grid';
   const href = useActivityHref(locale, listing.activity.id);
   const imageUrl = imageFailed ? null : listingImageUrl(listing);
-  const isLogo = listingImageIsLogo(listing);
   const title = listingTitle(locale, listing);
   const orgName = listingOrgName(locale, listing);
   const regionId = regionIdForListing(listing);
@@ -155,20 +154,16 @@ export function ListingCard({
     >
       <div className={photoClassName}>
         {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={isLogo ? orgName : title}
+          <ListingTileImage
+            listing={listing}
+            title={title}
             width={LISTING_IMAGE_WIDTH}
             height={LISTING_IMAGE_HEIGHT}
             loading={imageLoading}
-            decoding="async"
-            {...(imageFetchPriority ? { fetchPriority: imageFetchPriority } : {})}
+            fetchPriority={imageFetchPriority}
+            logoOnlyClassName="absolute inset-0 h-full w-full bg-white object-contain p-4"
+            photoClassName="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
             onError={() => setImageFailed(true)}
-            className={
-              isLogo
-                ? 'absolute inset-0 h-full w-full bg-white object-contain p-4'
-                : 'absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105'
-            }
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-2 text-center text-xs text-ink-500">

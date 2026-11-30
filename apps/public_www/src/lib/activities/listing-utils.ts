@@ -35,12 +35,37 @@ export function listingImageUrls(listing: ActivityListing): readonly string[] {
   return listing.organization.logoMediaUrl ? [listing.organization.logoMediaUrl] : [];
 }
 
+/** The tile photo: the pin, else the first non-logo URL in alphabetical order. */
+export function listingPhotoUrl(listing: ActivityListing): string | null {
+  return (
+    cardMediaUrls(
+      listing.organization.mediaUrls,
+      listing.organization.logoMediaUrl,
+      listing.activity.tileMediaUrl,
+    )[0] ?? null
+  );
+}
+
+/** One card image: the photo, or the logo when the organisation has no photo. */
 export function listingImageUrl(listing: ActivityListing): string | null {
-  const orgMedia = listing.organization.mediaUrls[0];
-  if (orgMedia) {
-    return orgMedia;
+  return listingPhotoUrl(listing) ?? listing.organization.logoMediaUrl;
+}
+
+/**
+ * Card payloads keep one photo and drop the logo from the photo list.
+ * Media URLs are stored in alphabetical order, so the unpinned photo is
+ * the first URL alphabetically.
+ */
+export function cardMediaUrls(
+  mediaUrls: readonly string[],
+  logoMediaUrl: string | null | undefined,
+  tileMediaUrl?: string | null,
+): readonly string[] {
+  const photos = mediaUrls.filter((url) => url && url !== logoMediaUrl);
+  if (tileMediaUrl && photos.includes(tileMediaUrl)) {
+    return [tileMediaUrl];
   }
-  return listing.organization.logoMediaUrl;
+  return photos[0] ? [photos[0]] : [];
 }
 
 /** True when the picture a card shows is the logo, so the tile contains it. */

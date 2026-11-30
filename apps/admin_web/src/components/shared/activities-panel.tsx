@@ -69,6 +69,7 @@ import {
 } from '../admin/version-history';
 import { Button } from '../ui/button';
 import { WorkspaceScopeGate } from '../admin/workspace-empty';
+import { ActivityTilePin } from './activity-tile-pin';
 
 const PAGE_NAME = formatAdminPageName('Activities');
 
@@ -85,6 +86,7 @@ interface ActivityFormState {
   source_note: string;
   kind: ListingKind;
   facts: ListingFacts;
+  tile_media_url: string;
 }
 
 const emptyForm: ActivityFormState = {
@@ -100,6 +102,7 @@ const emptyForm: ActivityFormState = {
   source_note: '',
   kind: DEFAULT_LISTING_KIND,
   facts: {},
+  tile_media_url: '',
 };
 
 const FACT_STATES: { label: string; value: boolean | undefined }[] = [
@@ -123,6 +126,7 @@ function itemToForm(item: Activity): ActivityFormState {
     source_note: item.source_note ?? '',
     kind,
     facts: factsForKind(kind, item.facts),
+    tile_media_url: item.tile_media_url ?? '',
   };
 }
 
@@ -357,6 +361,7 @@ export function ActivitiesPanel({ mode }: ActivitiesPanelProps) {
       ),
       age_min: ages.ageMin,
       age_max: ages.ageMax,
+      tile_media_url: form.tile_media_url.trim() || null,
       ...(isAdmin
         ? {
             source_url: form.source_url.trim() || null,
@@ -687,6 +692,22 @@ export function ActivitiesPanel({ mode }: ActivitiesPanelProps) {
             }
             aria-invalid={
               showAgeMaxError || showAgeRangeError || undefined
+            }
+          />
+        </VersionField>
+        <VersionField
+          span={2}
+          label='Tile photo'
+          versionKey='tile_media_url'
+          hint='Automatic uses the first photo in the media list. That list is stored in alphabetical order. A logo is drawn on the photo only after it is saved with a transparent pixel.'
+        >
+          <ActivityTilePin
+            mode={mode}
+            orgId={editorForm.org_id}
+            value={editorForm.tile_media_url}
+            disabled={locked}
+            onChange={(url) =>
+              panel.setFormState((prev) => ({ ...prev, tile_media_url: url }))
             }
           />
         </VersionField>
