@@ -49,6 +49,23 @@ test.describe('Media Panel', () => {
     ).toBeVisible();
     await expect(adminPage.getByText('Organization Version 2')).toBeVisible();
     await expect(adminPage.getByRole('heading', { name: 'Media' })).toBeVisible();
+    const chooseFiles = adminPage.getByRole('button', { name: 'Choose files' });
+    await expect(chooseFiles).toBeVisible();
+    const chooseLines = await chooseFiles.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    });
+    expect(chooseLines).toBe(1);
+    await expect(
+      adminPage.getByText('A logo must be a PNG or WebP with a transparent pixel.')
+    ).toBeVisible();
+    await expect(adminPage.getByText(/Drag or use arrows to reorder/)).toHaveCount(0);
+    if (existsSync('/opt/cursor/artifacts')) {
+      await chooseFiles.locator('xpath=..').screenshot({
+        path: '/opt/cursor/artifacts/admin-media-choose-files.png',
+      });
+    }
     await expect(adminPage.getByRole('button', { name: 'History' })).toHaveCount(0);
     const mediaHeading = adminPage.getByRole('heading', { name: 'Media' });
     const versionControl = adminPage.getByRole('button', { name: 'Version 2 · Latest' });
