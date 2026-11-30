@@ -46,6 +46,9 @@ Columns:
   listing was taken from.
 - `media_urls` (text[], default empty array)
 - `logo_media_url` (text, optional)
+- `logo_transparent` (boolean, default false) — true only after a
+  person saves a PNG or WebP that has a transparent pixel. Public
+  tiles draw the logo over a photo only then.
 - `place_id` (text, optional) — Google Places id
 - `status` (text, default `operational`) — `operational`,
   `closed_temporarily`, `closed_permanently`, or `hidden`
@@ -719,6 +722,10 @@ Columns:
   missing, and an absent key that nobody checked. The allowed keys
   depend on `kind` (`app.services.listing_kinds.FACT_KEYS`); changing
   the kind drops keys the new kind does not allow. Admin-write only.
+- `tile_media_url` (text, optional) — photo pinned on the public tile.
+  It must be one of the organisation's `media_urls` and must not be
+  the logo. Null uses the first media URL that is not the logo.
+  Removing that URL, or marking it as the logo, clears the pin.
 - `created_at` (timestamptz, default `now()`)
 - `updated_at` (timestamptz, default `now()`)
 - `version` (integer, default 1)

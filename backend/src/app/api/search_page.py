@@ -22,6 +22,7 @@ from app.api.schemas import (
     PricingSchema,
     ScheduleEntrySchema,
     ScheduleSchema,
+    choose_card_media_urls,
 )
 from app.db.age_bounds import inclusive_age_bounds
 from app.db.incomplete_search import (
@@ -224,7 +225,11 @@ def map_row_to_result(
     )
     media_urls = list(organization.media_urls or [])
     if card:
-        media_urls = media_urls[:1]
+        media_urls = choose_card_media_urls(
+            media_urls,
+            organization.logo_media_url,
+            activity.tile_media_url,
+        )
 
     return ActivitySearchResultSchema(
         activity=ActivitySchema(
@@ -240,6 +245,7 @@ def map_row_to_result(
             category_id=str(activity.category_id),
             kind=activity.kind or "class",
             facts={} if card else dict(activity.facts or {}),
+            tile_media_url=None if card else activity.tile_media_url,
             category_root_id=None if category is None else category.root_id,
             category_name=None if category is None else category.name,
             category_name_translations=(
@@ -256,6 +262,7 @@ def map_row_to_result(
             description_translations=org_desc_translations,
             media_urls=media_urls,
             logo_media_url=organization.logo_media_url,
+            logo_transparent=bool(organization.logo_transparent),
             status=organization.status,
             description_source=organization.description_source,
             place_id=organization.place_id if include_place_id else None,

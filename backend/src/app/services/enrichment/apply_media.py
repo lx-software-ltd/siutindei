@@ -61,6 +61,9 @@ def apply_media(
     else:
         stored = _validate_url(source, "media_urls")
     _append_media(org, stored, logo=bool(proposed.get("logo")))
+    from app.api.activity_tile import clear_stale_activity_tiles
+
+    clear_stale_activity_tiles(session, org)
 
 
 def _stored_leaflet_url(org_id: str, proposed: dict[str, Any]) -> str | None:

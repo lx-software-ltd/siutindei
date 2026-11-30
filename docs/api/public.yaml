@@ -584,11 +584,27 @@ components:
           type: array
           items:
             type: string
+          description: |
+            Photos. `view=card` sends one URL: the activity's pinned
+            photo when that URL is still in this list and is not the
+            logo, otherwise the first URL that is not the logo. The
+            list is empty when the only image is the logo; clients
+            then use `logo_media_url`. Other views send the full list
+            in stored order.
         logo_media_url:
           type: string
           format: uri
           nullable: true
-          description: Optional logo media URL.
+          description: |
+            Organisation logo. A logo-only tile contains it. A tile with
+            a photo draws it over the bottom-right quarter only when
+            `logo_transparent` is true.
+        logo_transparent:
+          type: boolean
+          description: |
+            True after a person saves a PNG or WebP that has a transparent
+            pixel. Omitted when false. Existing logos and logos stored by
+            enrichment stay false, so they are not drawn over photos.
         status:
           type: string
           nullable: true
@@ -823,6 +839,15 @@ components:
             Parent-checked facts. `true` means a parent saw it, `false`
             that a parent saw it is missing, and an absent key that nobody
             checked. The keys depend on `kind`. `view=card` omits the field.
+        tile_media_url:
+          type: string
+          format: uri
+          nullable: true
+          description: |
+            Photo pinned for this activity. Omitted when empty, and
+            omitted from `view=card` because that view's `media_urls`
+            is already this photo or the first other photo. Full results
+            keep every media URL, and catalogue cards use this pin.
         category_root_id:
           type: string
           format: uuid

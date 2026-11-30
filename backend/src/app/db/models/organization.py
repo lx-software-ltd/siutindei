@@ -85,6 +85,13 @@ class Organization(Base):
         Text(),
         nullable=True,
     )
+    logo_transparent: Mapped[bool] = mapped_column(
+        Boolean(),
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+        comment="True after a person saves a PNG or WebP with a transparent pixel",
+    )
     place_id: Mapped[str | None] = mapped_column(Text(), nullable=True)
     status: Mapped[str] = mapped_column(
         Text(),

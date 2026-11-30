@@ -63,6 +63,7 @@ class OrganizationSchema(BaseModel):
     description_translations: dict[str, str]
     media_urls: list[str]
     logo_media_url: str | None
+    logo_transparent: bool = False
     status: str | None = None
     description_source: str | None = None
     place_id: str | None = None
@@ -104,6 +105,7 @@ class ActivitySchema(BaseModel):
     category_id: str | None
     kind: str = "class"
     facts: dict[str, bool] = Field(default_factory=dict)
+    tile_media_url: str | None = None
     category_root_id: str | None = None
     category_name: str | None = None
     category_name_translations: dict[str, str] = Field(default_factory=dict)
@@ -214,11 +216,25 @@ def dump_search_response(
     if payload.get("total") is None:
         payload.pop("total", None)
     _omit_null_amount_max(payload)
+    _omit_unset_tile_fields(payload)
     if view != "card":
         return payload
     for item in payload.get("items", []):
         _apply_card_view(item)
     return payload
+
+
+def _omit_unset_tile_fields(payload: dict) -> None:
+    """Leave out a pin and a transparency flag that do not change the tile."""
+    for item in payload.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        activity = item.get("activity")
+        if isinstance(activity, dict) and not activity.get("tile_media_url"):
+            activity.pop("tile_media_url", None)
+        organization = item.get("organization")
+        if isinstance(organization, dict) and not organization.get("logo_transparent"):
+            organization.pop("logo_transparent", None)
 
 
 def _omit_null_amount_max(payload: dict) -> None:
@@ -242,6 +258,24 @@ def _drop_duplicate_english_name(section: dict, name_key: str = "name") -> None:
         section[translations_key] = trimmed
 
 
+def choose_card_media_urls(
+    media_urls: list[str] | None,
+    logo_media_url: str | None,
+    tile_media_url: str | None = None,
+) -> list[str]:
+    """One tile photo: the pin, else the first stored image that is not the logo.
+
+    Media URLs are saved in alphabetical order, so the first photo is the
+    first URL alphabetically.
+    """
+    photos = [url for url in (media_urls or []) if url and url != logo_media_url]
+    if tile_media_url and tile_media_url in photos:
+        return [tile_media_url]
+    if photos:
+        return [photos[0]]
+    return []
+
+
 def _apply_card_view(item: dict) -> None:
     for section, field in _CARD_OMITTED_FIELDS:
         section_payload = item.get(section)
@@ -262,8 +296,17 @@ def _apply_card_view(item: dict) -> None:
             _drop_duplicate_english_name(section_payload)
     organization = item.get("organization")
     if isinstance(organization, dict):
-        media_urls = organization.get("media_urls") or []
-        organization["media_urls"] = list(media_urls)[:1]
+        activity_payload = item.get("activity")
+        tile = None
+        if isinstance(activity_payload, dict):
+            tile = activity_payload.get("tile_media_url")
+        organization["media_urls"] = choose_card_media_urls(
+            list(organization.get("media_urls") or []),
+            organization.get("logo_media_url"),
+            tile if isinstance(tile, str) else None,
+        )
+        if isinstance(activity_payload, dict):
+            activity_payload.pop("tile_media_url", None)
     schedule = item.get("schedule")
     if isinstance(schedule, dict):
         entries = schedule.get("weekly_entries") or []

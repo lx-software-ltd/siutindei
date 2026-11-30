@@ -128,6 +128,20 @@ describe('ListingCard', () => {
     );
     logo.unmount();
 
+    const plainLogo = renderCard(
+      buildListing({
+        organization: {
+          mediaUrls: ['https://images.example.com/wide.jpg'],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+        },
+      }),
+    );
+    expect(
+      plainLogo.container.querySelector('img[src="https://images.example.com/wide.jpg"]'),
+    ).toHaveClass('object-cover');
+    expect(plainLogo.container.querySelector('img[src="https://images.example.com/logo.png"]')).toBeNull();
+    plainLogo.unmount();
+
     const crest = renderCard(
       buildListing({
         organization: {
@@ -136,15 +150,50 @@ describe('ListingCard', () => {
             'https://images.example.com/wide.jpg',
           ],
           logoMediaUrl: 'https://images.example.com/logo.png',
+          logoTransparent: true,
         },
       }),
     );
-    expect(crest.container.querySelector('img[src="https://images.example.com/logo.png"]')).toHaveClass(
-      'object-contain',
+    expect(crest.container.querySelector('img[src="https://images.example.com/wide.jpg"]')).toHaveClass(
+      'object-cover',
+    );
+    const overlay = crest.container.querySelector('img[src="https://images.example.com/logo.png"]');
+    expect(overlay).toHaveClass('absolute', 'bottom-0', 'right-0', 'h-1/2', 'w-1/2', 'object-contain');
+    expect(overlay).not.toHaveClass('bg-white');
+    crest.unmount();
+
+    const photoAndLogo = renderCard(
+      buildListing({
+        organization: {
+          mediaUrls: ['https://images.example.com/wide.jpg'],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+          logoTransparent: true,
+        },
+      }),
     );
     expect(
-      crest.container.querySelector('img[src="https://images.example.com/logo.png"]'),
-    ).not.toHaveClass('object-cover');
+      photoAndLogo.container.querySelector('img[src="https://images.example.com/wide.jpg"]'),
+    ).toHaveClass('object-cover');
+    expect(
+      photoAndLogo.container.querySelector('img[src="https://images.example.com/logo.png"]'),
+    ).not.toHaveClass('bg-white');
+  });
+
+  it('hides a broken logo and keeps the photo', () => {
+    const { container } = renderCard(
+      buildListing({
+        organization: {
+          mediaUrls: ['https://images.example.com/wide.jpg'],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+          logoTransparent: true,
+        },
+      }),
+    );
+    const logo = container.querySelector('img[src="https://images.example.com/logo.png"]');
+    expect(logo).not.toBeNull();
+    fireEvent.error(logo as Element);
+    expect(container.querySelector('img[src="https://images.example.com/logo.png"]')).toBeNull();
+    expect(container.querySelector('img[src="https://images.example.com/wide.jpg"]')).not.toBeNull();
   });
 
   it('falls back to the category art when the photo fails', () => {

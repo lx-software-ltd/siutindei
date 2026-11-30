@@ -10,6 +10,7 @@ import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
 import { KIND_PAGES, kindPageForKind } from './kind-pages';
 import { TOPIC_KINDS, topicForListing } from './listing-facts';
+import { cardMediaUrls } from './listing-utils';
 import { mapActivityListing, type ActivityWireListing } from './map-listing';
 import { compareByNextSession, hongKongToday } from './schedule-dates';
 import type { ActivityListing, ListingKind } from './types';
@@ -319,7 +320,11 @@ export function cardListing(listing: ActivityListing): ActivityListing {
       ...listing.organization,
       description: null,
       descriptionTranslations: {},
-      mediaUrls: listing.organization.mediaUrls.slice(0, 1),
+      mediaUrls: cardMediaUrls(
+        listing.organization.mediaUrls,
+        listing.organization.logoMediaUrl,
+        listing.activity.tileMediaUrl,
+      ),
       placeId: null,
       contact: null,
       reviews: [],

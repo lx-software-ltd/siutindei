@@ -231,6 +231,7 @@ def _crud_post(
             repo,
             body,
             default_manager_id=_get_user_sub(event),
+            check_logo=True,
         )
     else:
         entity = config.create_handler(repo, body)
@@ -279,7 +280,10 @@ def _crud_put(
     else:
         update_handler = config.update_handler
 
-    updated = update_handler(repo, entity, body)
+    if config.name == "organizations":
+        updated = update_handler(repo, entity, body, check_logo=True)
+    else:
+        updated = update_handler(repo, entity, body)
     repo.update(updated)
     if config.after_write is not None:
         config.after_write(session, updated)

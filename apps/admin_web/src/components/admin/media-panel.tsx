@@ -608,7 +608,8 @@ export function MediaPanel({ mode = 'admin' }: MediaPanelProps) {
                     </Button>
                     <p className='text-xs text-ink-500 sm:self-center'>
                       Upload files or add URLs. Drag or use arrows to reorder.
-                      Select a logo, then save to apply changes.
+                      Saving sorts the list alphabetically. A logo must be a
+                      PNG or WebP with a transparent pixel.
                     </p>
                   </div>
                   {mediaUrls.length > 0 ? (

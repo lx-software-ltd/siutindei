@@ -48,5 +48,24 @@ describe('SearchMapListItem', () => {
       'inset-0',
       'object-contain',
     );
+    logo.unmount();
+
+    const both = render(
+      <SearchMapListItem
+        kind="summary"
+        locale="en"
+        listing={buildListing({
+          organization: {
+            mediaUrls: ['https://images.example.com/wide.jpg'],
+            logoMediaUrl: 'https://images.example.com/logo.png',
+            logoTransparent: true,
+          },
+        })}
+        labels={labels}
+      />,
+    );
+    const overlay = both.container.querySelector('img[src="https://images.example.com/logo.png"]');
+    expect(overlay).toHaveClass('bottom-0', 'right-0', 'h-1/2', 'w-1/2');
+    expect(overlay).not.toHaveClass('bg-white');
   });
 });

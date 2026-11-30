@@ -25,6 +25,8 @@ export interface SearchActivity {
   readonly categoryRootId: string | null;
   readonly categoryName: string | null;
   readonly categoryNameTranslations: TranslationMap;
+  /** Pinned tile photo. Empty means the first media URL that is not the logo. */
+  readonly tileMediaUrl?: string | null;
 }
 
 export interface OrganizationContact {
@@ -68,6 +70,8 @@ export interface SearchOrganization {
   readonly descriptionTranslations?: TranslationMap;
   readonly mediaUrls: readonly string[];
   readonly logoMediaUrl: string | null;
+  /** True only after a person saved a logo with a transparent pixel. */
+  readonly logoTransparent?: boolean;
   readonly status?: string | null;
   readonly descriptionSource?: string | null;
   readonly placeId?: string | null;
