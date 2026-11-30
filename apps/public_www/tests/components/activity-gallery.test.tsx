@@ -41,4 +41,32 @@ describe('ActivityGallery', () => {
     expect(opened).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'object-contain');
     expect(opened).not.toHaveClass('max-h-[70vh]');
   });
+
+  it('contains the logo frame and covers the other photos', () => {
+    const logo = 'https://images.example.com/logo.png';
+    const { container } = render(
+      <ActivityGallery
+        title="Dragons"
+        imageUrls={[logo, ...PHOTOS]}
+        isLogo
+        logoUrl={logo}
+        fallbackIconSrc="/images/icons/arts.svg"
+        copy={copy}
+      />,
+    );
+
+    const logos = container.querySelectorAll(`img[src="${logo}"]`);
+    expect(logos.length).toBeGreaterThan(0);
+    for (const img of logos) {
+      expect(img).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'object-contain');
+      expect(img).not.toHaveClass('object-cover');
+    }
+    for (const url of PHOTOS) {
+      const photos = container.querySelectorAll(`img[src="${url}"]`);
+      expect(photos.length).toBeGreaterThan(0);
+      for (const img of photos) {
+        expect(img).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'object-cover');
+      }
+    }
+  });
 });
