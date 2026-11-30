@@ -7,6 +7,7 @@ import type {
   OrganizationContact,
   TranslationMap,
 } from './types';
+import { cardMediaUrls } from './listing-utils';
 
 interface ContactWire {
   website?: string | null;
@@ -214,7 +215,9 @@ export function mapActivityListing(
       descriptionTranslations: card
         ? {}
         : mapTranslationMap(item.organization.description_translations),
-      mediaUrls: card ? mediaUrls.slice(0, 1) : mediaUrls,
+      mediaUrls: card
+        ? cardMediaUrls(mediaUrls, item.organization.logo_media_url)
+        : mediaUrls,
       logoMediaUrl: item.organization.logo_media_url ?? null,
       status: item.organization.status ?? null,
       descriptionSource: item.organization.description_source ?? null,

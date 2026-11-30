@@ -245,6 +245,7 @@ def serialize_export_activity(
         "age_max": age_max,
         "kind": activity.kind,
         "facts": activity.facts or {},
+        "tile_media_url": activity.tile_media_url,
         "pricing": [
             serialize_export_pricing(pricing, location_name_by_id, warnings)
             for pricing in pricing_rows

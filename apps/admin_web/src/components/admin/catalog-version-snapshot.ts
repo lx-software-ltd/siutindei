@@ -180,6 +180,7 @@ export interface ActivitySnapshotForm {
   org_id: string;
   kind: ListingKind;
   facts: ListingFacts;
+  tile_media_url: string;
 }
 
 export function activityFormFromSnapshot<T extends ActivitySnapshotForm>(
@@ -193,6 +194,7 @@ export function activityFormFromSnapshot<T extends ActivitySnapshotForm>(
     'source_note',
     'category_id',
     'org_id',
+    'tile_media_url',
   ]);
   if ('name_translations' in snapshot) {
     next.name_translations = extractTranslations(

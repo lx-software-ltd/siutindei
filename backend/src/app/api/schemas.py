@@ -242,6 +242,20 @@ def _drop_duplicate_english_name(section: dict, name_key: str = "name") -> None:
         section[translations_key] = trimmed
 
 
+def choose_card_media_urls(
+    media_urls: list[str] | None,
+    logo_media_url: str | None,
+    tile_media_url: str | None = None,
+) -> list[str]:
+    """One tile photo: the pin, else the first image that is not the logo."""
+    photos = [url for url in (media_urls or []) if url and url != logo_media_url]
+    if tile_media_url and tile_media_url in photos:
+        return [tile_media_url]
+    if photos:
+        return [photos[0]]
+    return []
+
+
 def _apply_card_view(item: dict) -> None:
     for section, field in _CARD_OMITTED_FIELDS:
         section_payload = item.get(section)
@@ -262,8 +276,15 @@ def _apply_card_view(item: dict) -> None:
             _drop_duplicate_english_name(section_payload)
     organization = item.get("organization")
     if isinstance(organization, dict):
-        media_urls = organization.get("media_urls") or []
-        organization["media_urls"] = list(media_urls)[:1]
+        activity_payload = item.get("activity")
+        tile = None
+        if isinstance(activity_payload, dict):
+            tile = activity_payload.get("tile_media_url")
+        organization["media_urls"] = choose_card_media_urls(
+            list(organization.get("media_urls") or []),
+            organization.get("logo_media_url"),
+            tile if isinstance(tile, str) else None,
+        )
     schedule = item.get("schedule")
     if isinstance(schedule, dict):
         entries = schedule.get("weekly_entries") or []

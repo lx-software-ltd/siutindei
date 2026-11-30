@@ -114,6 +114,7 @@ describe('version snapshots', () => {
     org_id: '',
     kind: 'place',
     facts: { toilets: true },
+    tile_media_url: '',
   };
 
   it('reads kind and facts from an activity snapshot', () => {

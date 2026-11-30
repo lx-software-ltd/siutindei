@@ -584,11 +584,20 @@ components:
           type: array
           items:
             type: string
+          description: |
+            Photos. `view=card` sends one URL: the activity's pinned
+            photo when that URL is still in this list and is not the
+            logo, otherwise the first URL that is not the logo. The
+            list is empty when the only image is the logo; clients
+            then use `logo_media_url`. Other views send the full list
+            in stored order.
         logo_media_url:
           type: string
           format: uri
           nullable: true
-          description: Optional logo media URL.
+          description: |
+            Organisation logo. Listing tiles draw it over the photo,
+            in the bottom-right quarter, when a photo is also present.
         status:
           type: string
           nullable: true

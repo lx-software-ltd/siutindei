@@ -1,10 +1,10 @@
 # Plan: Activity tile photo, logo overlay, and a pinned photo
 
-**Status**: Draft
+**Status**: Done
 **Zone**: red
 
-Implementation waits for approval. The pin is a new column on
-`activities`, and `backend/db/**` is red.
+Approved and implemented. The pin is a nullable column on
+`activities`.
 
 ## Decisions
 

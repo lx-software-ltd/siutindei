@@ -22,6 +22,7 @@ from app.api.schemas import (
     PricingSchema,
     ScheduleEntrySchema,
     ScheduleSchema,
+    choose_card_media_urls,
 )
 from app.db.queries import (
     ActivitySearchFilters,
@@ -263,7 +264,11 @@ def _to_schema(
     media_urls = list(organization.get("media_urls") or [])
     entries = list(schedule.get("weekly_entries") or [])
     if card:
-        media_urls = media_urls[:1]
+        media_urls = choose_card_media_urls(
+            media_urls,
+            organization.get("logo_media_url"),
+            activity.get("tile_media_url"),
+        )
         entries = _sorted_entries(entries)[:1]
 
     return ActivitySearchResultSchema(

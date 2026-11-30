@@ -35,12 +35,24 @@ export function listingImageUrls(listing: ActivityListing): readonly string[] {
   return listing.organization.logoMediaUrl ? [listing.organization.logoMediaUrl] : [];
 }
 
+/** The tile photo: the first media URL that is not the logo. */
+export function listingPhotoUrl(listing: ActivityListing): string | null {
+  const logo = listing.organization.logoMediaUrl;
+  return listing.organization.mediaUrls.find((url) => url && url !== logo) ?? null;
+}
+
+/** One card image: the photo, or the logo when the organisation has no photo. */
 export function listingImageUrl(listing: ActivityListing): string | null {
-  const orgMedia = listing.organization.mediaUrls[0];
-  if (orgMedia) {
-    return orgMedia;
-  }
-  return listing.organization.logoMediaUrl;
+  return listingPhotoUrl(listing) ?? listing.organization.logoMediaUrl;
+}
+
+/** Card payloads keep the photo and drop the logo from the photo list. */
+export function cardMediaUrls(
+  mediaUrls: readonly string[],
+  logoMediaUrl: string | null | undefined,
+): readonly string[] {
+  const photo = mediaUrls.find((url) => url && url !== logoMediaUrl);
+  return photo ? [photo] : [];
 }
 
 /** True when the picture a card shows is the logo, so the tile contains it. */

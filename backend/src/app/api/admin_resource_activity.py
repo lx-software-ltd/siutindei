@@ -9,6 +9,7 @@ from psycopg.types.range import Range
 from sqlalchemy import select
 from sqlalchemy.orm import Session, object_session
 
+from app.api.activity_tile import validate_tile_media_url
 from app.api.admin_imports_catalog import (
     MAX_VETTING_NOTE_LENGTH,
     MAX_WEBSITE_LENGTH,
@@ -116,6 +117,7 @@ def _create_activity(repo: ActivityRepository, body: dict[str, Any]) -> Activity
         age_range=age_range,
         kind=kind,
         facts=facts,
+        tile_media_url=_tile_from_body(repo.session, parsed_org_id, body),
     )
     from app.services.data_quality.names import record_imported_name
 
@@ -211,6 +213,8 @@ def _update_activity(
         location_ids = _parse_location_ids(body["location_ids"])
         _assert_locations_for_org(repo.session, entity.org_id, location_ids)
         _replace_activity_locations(repo.session, entity, location_ids)
+    if "tile_media_url" in body:
+        entity.tile_media_url = _tile_from_body(repo.session, entity.org_id, body)
     from app.services.data_quality.names import record_imported_name
 
     record_imported_name(repo.session, entity, body, "activity")
@@ -230,6 +234,17 @@ def _apply_kind_and_facts(entity: Activity, body: dict[str, Any]) -> None:
     else:
         entity.facts = facts_for_kind(kind, entity.facts)
     entity.kind = kind
+
+
+def _tile_from_body(
+    session: Session,
+    org_id: UUID | str,
+    body: dict[str, Any],
+) -> str | None:
+    """Read a pin. A body that omits the key leaves the stored pin alone."""
+    if "tile_media_url" not in body:
+        return None
+    return validate_tile_media_url(session, org_id, body.get("tile_media_url"))
 
 
 def _source_category_name(value: Any) -> str | None:
@@ -288,6 +303,7 @@ def _serialize_activity(entity: Activity) -> dict[str, Any]:
         "age_max": age_max,
         "kind": entity.kind,
         "facts": entity.facts or {},
+        "tile_media_url": entity.tile_media_url,
         "created_at": entity.created_at,
         "updated_at": entity.updated_at,
         "version": entity.version,

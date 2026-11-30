@@ -89,6 +89,11 @@ class Activity(Base):
         server_default=text("'{}'::jsonb"),
         comment="Parent-checked facts: true seen, false seen missing",
     )
+    tile_media_url: Mapped[str | None] = mapped_column(
+        Text(),
+        nullable=True,
+        comment="Pinned tile photo. One of the organisation media URLs, not the logo.",
+    )
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

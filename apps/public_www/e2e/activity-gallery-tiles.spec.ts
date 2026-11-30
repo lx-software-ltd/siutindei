@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
@@ -48,10 +49,49 @@ function crc32(data: Buffer): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+const LOGO = '/e2e-tile-logo.png';
+
+function pngAlpha(
+  width: number,
+  height: number,
+  rgba: readonly [number, number, number, number],
+): Buffer {
+  const row = Buffer.alloc(1 + width * 4);
+  for (let x = 0; x < width; x += 1) {
+    const mark = x > width / 4 && x < (width * 3) / 4;
+    row[x * 4 + 1] = rgba[0];
+    row[x * 4 + 2] = rgba[1];
+    row[x * 4 + 3] = rgba[2];
+    row[x * 4 + 4] = mark ? rgba[3] : 0;
+  }
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunkPng('IHDR', header),
+    chunkPng('IDAT', deflateSync(raw)),
+    chunkPng('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function chunkPng(tag: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(tag), data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+
 const IMAGES: Record<string, Buffer> = {
   [PORTRAIT]: png(300, 600, [180, 40, 40]),
   [WIDE]: png(800, 300, [40, 80, 180]),
   [SQUARE]: png(400, 400, [40, 140, 80]),
+  [LOGO]: pngAlpha(160, 160, [220, 40, 40, 255]),
 };
 
 async function servePictures(page: Page): Promise<void> {
@@ -179,4 +219,50 @@ test('a listing tile stays the same size for a portrait photo and a wide photo',
   const desktopWide = await tileSize(WIDE);
   expect(Math.abs(desktopWide.width - desktopPortrait.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(desktopWide.height - desktopPortrait.height)).toBeLessThanOrEqual(2);
+});
+
+test('a listing tile covers the photo and overlays the logo in the bottom-right quarter', async ({
+  page,
+}) => {
+  await servePictures(page);
+  await page.route('**/fixtures/activity_search_staging.json', async (route) => {
+    const json = (await (await route.fetch()).json()) as {
+      items: Array<{ organization?: { media_urls?: string[]; logo_media_url?: string | null } }>;
+    };
+    for (const item of json.items) {
+      if (item.organization) {
+        item.organization.media_urls = [LOGO, WIDE];
+        item.organization.logo_media_url = LOGO;
+      }
+    }
+    await route.fulfill({ json });
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/en/search/?view=list');
+  const frame = page.locator('article.listing-card .relative').first();
+  await expect(frame).toBeVisible({ timeout: 30_000 });
+  const photo = frame.locator(`img[src="${WIDE}"]`);
+  const logo = frame.locator(`img[src="${LOGO}"]`);
+  await expect(photo).toBeVisible();
+  await expect(logo).toBeVisible();
+  await expect(photo).toHaveClass(/object-cover/);
+  await expect(logo).toHaveClass(/bottom-0/);
+  await expect(logo).toHaveClass(/right-0/);
+  await expect(logo).toHaveClass(/object-contain/);
+  await expect(logo).not.toHaveClass(/bg-white/);
+
+  const frameBox = await frame.boundingBox();
+  const logoBox = await logo.boundingBox();
+  expect(frameBox).toBeTruthy();
+  expect(logoBox).toBeTruthy();
+  expect(logoBox!.width).toBeLessThanOrEqual(frameBox!.width / 2 + 2);
+  expect(logoBox!.height).toBeLessThanOrEqual(frameBox!.height / 2 + 2);
+  expect(logoBox!.x).toBeGreaterThanOrEqual(frameBox!.x + frameBox!.width / 2 - 2);
+  expect(logoBox!.y).toBeGreaterThanOrEqual(frameBox!.y + frameBox!.height / 2 - 2);
+  if (existsSync('/opt/cursor/artifacts')) {
+    await frame.screenshot({
+      path: '/opt/cursor/artifacts/listing-tile-overlay.png',
+    });
+  }
 });

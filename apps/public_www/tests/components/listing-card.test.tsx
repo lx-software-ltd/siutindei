@@ -139,12 +139,28 @@ describe('ListingCard', () => {
         },
       }),
     );
-    expect(crest.container.querySelector('img[src="https://images.example.com/logo.png"]')).toHaveClass(
-      'object-contain',
+    expect(crest.container.querySelector('img[src="https://images.example.com/wide.jpg"]')).toHaveClass(
+      'object-cover',
+    );
+    const overlay = crest.container.querySelector('img[src="https://images.example.com/logo.png"]');
+    expect(overlay).toHaveClass('absolute', 'bottom-0', 'right-0', 'h-1/2', 'w-1/2', 'object-contain');
+    expect(overlay).not.toHaveClass('bg-white');
+    crest.unmount();
+
+    const photoAndLogo = renderCard(
+      buildListing({
+        organization: {
+          mediaUrls: ['https://images.example.com/wide.jpg'],
+          logoMediaUrl: 'https://images.example.com/logo.png',
+        },
+      }),
     );
     expect(
-      crest.container.querySelector('img[src="https://images.example.com/logo.png"]'),
-    ).not.toHaveClass('object-cover');
+      photoAndLogo.container.querySelector('img[src="https://images.example.com/wide.jpg"]'),
+    ).toHaveClass('object-cover');
+    expect(
+      photoAndLogo.container.querySelector('img[src="https://images.example.com/logo.png"]'),
+    ).not.toHaveClass('bg-white');
   });
 
   it('falls back to the category art when the photo fails', () => {

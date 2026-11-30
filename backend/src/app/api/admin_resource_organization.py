@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from app.api.activity_tile import clear_stale_activity_tiles
 from app.api.admin_imports_catalog import (
     MAX_SOURCE_ID_LENGTH,
     MAX_VETTING_NOTE_LENGTH,
@@ -22,7 +23,6 @@ from app.api.admin_validators import (
     SOCIAL_FIELDS,
     _parse_media_urls,
     _validate_email,
-    _validate_logo_media_url,
     _validate_manager_id,
     _validate_media_urls,
     _validate_phone_fields,
@@ -30,6 +30,7 @@ from app.api.admin_validators import (
     _validate_string_length,
     _validate_translations_map,
 )
+from app.api.logo_alpha import store_logo
 from app.db.models import Organization
 from app.db.repositories import OrganizationRepository
 from app.exceptions import ValidationError
@@ -217,7 +218,8 @@ def _update_organization_for_manager(
         else list(entity.media_urls or [])
     )
     if "logo_media_url" in body:
-        entity.logo_media_url = _validate_logo_media_url(
+        entity.logo_media_url = store_logo(
+            entity.logo_media_url,
             body.get("logo_media_url"),
             media_urls_for_logo,
         )
@@ -229,6 +231,7 @@ def _update_organization_for_manager(
         entity.logo_media_url = None
     _apply_organization_contact_fields(entity, body)
     _apply_organization_listing_fields(repo, entity, body)
+    clear_stale_activity_tiles(repo.session, entity)
     return entity
 
 
@@ -265,7 +268,8 @@ def _create_organization(
     media_urls = _parse_media_urls(body.get("media_urls"))
     if media_urls:
         media_urls = _validate_media_urls(media_urls)
-    logo_media_url = _validate_logo_media_url(
+    logo_media_url = store_logo(
+        None,
         body.get("logo_media_url"),
         media_urls,
     )
@@ -367,7 +371,8 @@ def _update_organization(
         else list(entity.media_urls or [])
     )
     if "logo_media_url" in body:
-        entity.logo_media_url = _validate_logo_media_url(
+        entity.logo_media_url = store_logo(
+            entity.logo_media_url,
             body.get("logo_media_url"),
             media_urls_for_logo,
         )
@@ -379,6 +384,7 @@ def _update_organization(
         entity.logo_media_url = None
     _apply_organization_contact_fields(entity, body)
     _apply_organization_listing_fields(repo, entity, body)
+    clear_stale_activity_tiles(repo.session, entity)
     from app.services.data_quality.names import record_imported_name
 
     record_imported_name(repo.session, entity, body, "organization")
