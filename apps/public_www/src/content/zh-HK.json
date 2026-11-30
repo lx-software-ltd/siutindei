@@ -287,8 +287,7 @@
     "resultsLabel": "搜尋結果",
     "viewToggleLabel": "顯示方式",
     "previousLabel": "上一個",
-    "nextLabel": "下一個",
-    "mapPinGroupLabel": "此處有 {count} 個活動"
+    "nextLabel": "下一個"
   },
   "activityDetail": {
     "loadingLabel": "載入活動中...",

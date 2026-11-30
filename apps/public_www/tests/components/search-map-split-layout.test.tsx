@@ -241,6 +241,26 @@ describe('SearchMapSplitLayout', () => {
     expect(query).toContain('(orientation: portrait)');
   });
 
+  it('scrolls the highlighted organisation to the top of the list when its pin is chosen', () => {
+    const { copy } = renderLayout();
+    const list = document.querySelector<HTMLElement>('.search-map-split-layout__list');
+    const row = list?.querySelector<HTMLElement>('[data-activity-id="act-2"]');
+    if (!list || !row) {
+      throw new Error('list row missing');
+    }
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 320 });
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 900 });
+    Object.defineProperty(list, 'scrollTop', { configurable: true, writable: true, value: 40 });
+    list.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+    row.getBoundingClientRect = () => ({ top: 340 }) as DOMRect;
+    const scrollTo = vi.fn();
+    list.scrollTo = scrollTo;
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 280, behavior: 'smooth' });
+  });
+
   it('selects a pin on the map so the cards can open that activity', () => {
     const onSelect = vi.fn();
     const { copy } = renderLayout({ onSelect });
