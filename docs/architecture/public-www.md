@@ -123,9 +123,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   `public/favicon.ico`). The navbar pairs the mark with the wordmark
   (the mark alone below `sm`) and stays sticky on inner pages. On the home route it stays off-screen
   until the hero search box scrolls out of view, then slides down. The
-  hero and footer use the stacked lockup. Category icons
-  are the kawaii outline-style isometric SVGs in
-  `public/images/categories/`.
+  hero and footer use the stacked lockup. Kind and topic icons
+  reuse the Hong Kong kawaii pictures in `public/images/small-world/`.
+  Sports, music, languages, STEM, and tutoring have drawings in the
+  same palette under `public/images/categories/`.
   Display titles use the brand face Aero BC (`--font-display`,
   `.brand-title`: letter-spacing 0.09em, 52px at desktop) with rounded
   system fallbacks; the licensed webfont file is not committed. The hero

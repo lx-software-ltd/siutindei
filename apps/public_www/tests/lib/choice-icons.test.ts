@@ -21,12 +21,20 @@ import {
 import { homeWizardChoices } from '@/lib/home-wizard/choices';
 
 describe('choice icons', () => {
-  it('maps every activity type to a category illustration', () => {
-    for (const type of homeWizardChoices.activityTypes) {
-      expect(iconSrcForActivity(type.id)).toMatch(
-        /^\/images\/categories\/.+\.svg$/,
-      );
-    }
+  it('maps every activity type to a Hong Kong illustration', () => {
+    expect(
+      homeWizardChoices.activityTypes.map((type) => [type.id, iconSrcForActivity(type.id)]),
+    ).toEqual([
+      ['baby-toddler', '/images/small-world/bubble-balloon.webp'],
+      ['sports', '/images/categories/shuttlecock.svg'],
+      ['water', '/images/small-world/bubble-junk.webp'],
+      ['art', '/images/small-world/bubble-vase.webp'],
+      ['performing', '/images/categories/drum.svg'],
+      ['languages', '/images/categories/languages.svg'],
+      ['stem', '/images/categories/robot.svg'],
+      ['tutoring', '/images/categories/abacus.svg'],
+      ['community', '/images/small-world/bubble-bamboo.webp'],
+    ]);
   });
 
   it('maps listing category ids to activity-type icons', () => {
@@ -39,7 +47,7 @@ describe('choice icons', () => {
     expect(activityTypeIdForCategory(null)).toBe('');
     expect(activityTypeIdForCategory('unknown')).toBe('');
     expect(iconSrcForListing({ kind: 'class', categoryId: null, categoryRootId: null })).toBe(
-      DEFAULT_ACTIVITY_ICON_SRC,
+      KIND_ICON_SRC.class,
     );
     expect(iconSrcForListing({ kind: 'place', categoryId: 'park', categoryRootId: 'places' })).toBe(
       KIND_ICON_SRC.place,
@@ -66,6 +74,15 @@ describe('choice icons', () => {
     for (const kind of homeWizardChoices.kinds) {
       expect(iconSrcForKind(kind.id)).toBe(KIND_ICON_SRC[kind.id]);
     }
+    expect(KIND_ICON_SRC).toEqual({
+      class: '/images/small-world/bubble-fan.webp',
+      camp: '/images/small-world/bubble-lantern.webp',
+      place: '/images/small-world/bubble-tram.webp',
+      eat: '/images/small-world/bubble-steamer.webp',
+      preschool: '/images/small-world/bubble-balloon.webp',
+    });
+    expect(WEEKEND_ICON_SRC).toBe('/images/small-world/bubble-parasol.webp');
+    expect(DEFAULT_ACTIVITY_ICON_SRC).toBe('/images/small-world/bubble-bauhinia.webp');
     expect(iconSrcForKind('unknown')).toBe(DEFAULT_ACTIVITY_ICON_SRC);
     const sources = [
       ...Object.values(KIND_ICON_SRC),
