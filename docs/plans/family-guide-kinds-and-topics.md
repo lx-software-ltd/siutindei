@@ -742,12 +742,10 @@ navigator, and `active-filters`.
   `src/lib/activities/active-filters.ts`: a kind control on the
   results page. Price-per-class and free-trial filters show only for
   `class`.
-- `src/lib/home-wizard/choice-icons.ts`: map the nine topic ids and
-  five age ids to existing art first (`early-years.svg` for
-  `baby-toddler`, `learning.svg` for `languages`, `tutoring`, and
-  `stem`, `arts.svg` for `art` and `performing`, `play.svg` for
-  `water`, `community.svg` for `community`; `baby.png`, `toddler.png`,
-  and `child.png` for the ages). New art is a follow-up.
+- `src/lib/home-wizard/choice-icons.ts`: topics and kinds use the
+  Hong Kong pictures in `public/images/small-world/` and the drawings
+  in `public/images/categories/`. Ages still use `baby.png`,
+  `toddler.png`, and `child.png`.
 
 Done when: `pytest tests/test_home_wizard_choices.py` passes; the sync
 check passes; `npm run lint`, `npm run typecheck`, and `npm test` pass

@@ -95,6 +95,25 @@ describe('choice icons', () => {
     }
   });
 
+  it('does not keep the isometric category drawings', () => {
+    const retired = [
+      'arts.svg',
+      'class.svg',
+      'community.svg',
+      'culture.svg',
+      'early-years.svg',
+      'indoor.svg',
+      'learning.svg',
+      'outdoor.svg',
+      'play.svg',
+      'sports.svg',
+      'workshop.svg',
+    ];
+    for (const name of retired) {
+      expect(existsSync(resolve(__dirname, '../../public/images/categories', name))).toBe(false);
+    }
+  });
+
   it('lists regions from Hong Kong Island through the islands', () => {
     expect([...REGION_ROW_ORDER]).toEqual([
       'hong_kong_island',
