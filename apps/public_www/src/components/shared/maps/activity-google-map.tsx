@@ -109,7 +109,7 @@ function markerAppearance(
   const height = Math.round(width * MARKER_ASPECT);
   return {
     icon: {
-      url: absoluteUrl(markerIconSrc(group, isSelected)),
+      url: absoluteUrl(markerIconSrc(isSelected)),
       scaledSize: new google.maps.Size(width, height),
       anchor: new google.maps.Point(width / 2 - shiftPx, height),
     },
