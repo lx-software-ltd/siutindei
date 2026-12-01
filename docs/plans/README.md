@@ -29,6 +29,7 @@ the plan turns out to be wrong.
 | [`reapprove-dismissed-pictures.md`](reapprove-dismissed-pictures.md) | Re-approve dismissed enrichment pictures, and fit public photos to the tile |
 | [`public-www-seo-and-llm-search.md`](public-www-seo-and-llm-search.md) | SEO and LLM-search visibility |
 | [`search-incomplete-approved.md`](search-incomplete-approved.md) | Approved activities that lack a price or schedule |
+| [`schedule-location-activity-column.md`](schedule-location-activity-column.md) | One Schedules column for location and activity |
 | [`siutindei-domain-consolidation.md`](siutindei-domain-consolidation.md) | Move admin, API, and Cognito onto siutindei.com |
 | [`staging-smoke-origin.md`](staging-smoke-origin.md) | Point staging smoke at the resolve-step origin |
 | [`2026-11-10-search-area-scope.md`](2026-11-10-search-area-scope.md) | Limit public search to selected Hong Kong areas |

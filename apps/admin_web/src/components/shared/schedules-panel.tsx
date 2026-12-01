@@ -20,7 +20,11 @@ import { WorkspaceScopeGate } from '../admin/workspace-empty';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { AdminCreateButton } from '../ui/admin-create-button';
-import { ADMIN_TABLE_EMPTY, AdminTableName } from '../ui/admin-table-value';
+import {
+  ADMIN_TABLE_EMPTY,
+  AdminTableName,
+  adminTableText,
+} from '../ui/admin-table-value';
 import {
   AdminDataTableCell,
   AdminDataTableCellMeta,
@@ -863,7 +867,7 @@ export function SchedulesPanel({ mode }: SchedulesPanelProps) {
         ariaLabel={PAGE_NAME}
         rows={panel.items}
         getLabel={(item) => getLocationName(item.location_id)}
-        middleColumnCount={4}
+        middleColumnCount={3}
         isLoading={panel.isLoading}
         isLoadingMore={panel.isLoadingMore}
         hasMore={panel.hasMore}
@@ -887,10 +891,7 @@ export function SchedulesPanel({ mode }: SchedulesPanelProps) {
         }
         head={
           <>
-            <AdminDataTableHeadCell>Location</AdminDataTableHeadCell>
-            <AdminDataTableHeadCell priority='secondary'>
-              Activity
-            </AdminDataTableHeadCell>
+            <AdminDataTableHeadCell>Location/Activity</AdminDataTableHeadCell>
             <AdminDataTableHeadCell priority='secondary'>
               Day/Time
             </AdminDataTableHeadCell>
@@ -909,18 +910,15 @@ export function SchedulesPanel({ mode }: SchedulesPanelProps) {
                   version={versionView.selectedVersion}
                 />
               </span>
-              <AdminDataTableCellMeta until='secondary' label='Activity'>
-                {getActivityName(item.activity_id)}
-              </AdminDataTableCellMeta>
+              <span className='mt-0.5 block'>
+                {adminTableText(getActivityName(item.activity_id))}
+              </span>
               <AdminDataTableCellMeta until='secondary' label='Day/Time'>
                 {weeklyEntriesLabel(item) || ADMIN_TABLE_EMPTY}
               </AdminDataTableCellMeta>
               <AdminDataTableCellMeta until='tertiary' label='Languages' empty={!item.languages?.length}>
                 {renderLanguages(item)}
               </AdminDataTableCellMeta>
-            </AdminDataTableCell>
-            <AdminDataTableCell priority='secondary'>
-              {getActivityName(item.activity_id)}
             </AdminDataTableCell>
             <AdminDataTableCell priority='secondary'>
               {renderWeeklyEntries(item)}

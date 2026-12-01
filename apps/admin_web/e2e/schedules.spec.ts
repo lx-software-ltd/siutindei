@@ -13,6 +13,23 @@ test.describe('Schedules Panel', () => {
     await expect(schedules.getByText('zh-HK', { exact: true })).toHaveCount(0);
     await expect(adminPage.getByRole('columnheader', { name: 'Version' })).toHaveCount(0);
     await expect(adminPage.getByRole('cell', { name: 'v1' })).toHaveCount(0);
+    await expect(schedules.getByRole('columnheader')).toHaveText([
+      'Expand',
+      'Location/Activity',
+      'Day/Time',
+      'Languages',
+      'Operations',
+    ]);
+    const scheduleRow = schedules.getByRole('row', { name: /Harbour Hall/ }).first();
+    const place = scheduleRow.getByRole('cell').nth(1);
+    await expect(place).toContainText('Harbour Hall');
+    await expect(place).toContainText('Swimming Class');
+    await expect(
+      scheduleRow.getByRole('cell', { name: 'Swimming Class', exact: true })
+    ).toHaveCount(0);
+    await expect(
+      scheduleRow.locator('span.md\\:hidden').getByText('Swimming Class', { exact: true })
+    ).toHaveCount(0);
     await expect(adminPage.getByTestId('admin-filter-bar')).toHaveCount(0);
     await expect(adminPage.getByPlaceholder('Activity, location, or time')).toHaveCount(0);
     await adminPage.getByRole('row', { name: /Harbour Hall/ }).first().click();
