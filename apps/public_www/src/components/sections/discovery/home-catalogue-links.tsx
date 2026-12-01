@@ -34,7 +34,7 @@ export function HomeCatalogueLinks({ locale, content }: HomeCatalogueLinksProps)
 
   return (
     <section aria-labelledby="home-catalogue-heading" className="border-t border-brand-100 py-10">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="home-catalogue-heading" className="text-2xl font-bold text-ink-900">
           {formatContentTemplate(copy.hubHeadingTemplate, { ...place })}
         </h2>
