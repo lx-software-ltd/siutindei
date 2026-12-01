@@ -1,30 +1,32 @@
 import type { SearchActivity } from '@/lib/activities/types';
+import { bubbleSrc } from '@/lib/small-world/kawaii-bubbles';
 
 import { homeWizardChoices } from './choices';
 
+/** Topics use a Hong Kong picture when one already says the thing. */
 const ACTIVITY_ICON_SRC: Record<string, string> = {
-  'baby-toddler': '/images/categories/early-years.svg',
-  sports: '/images/categories/sports.svg',
-  water: '/images/categories/play.svg',
-  art: '/images/categories/arts.svg',
-  performing: '/images/categories/arts.svg',
-  languages: '/images/categories/learning.svg',
-  stem: '/images/categories/learning.svg',
-  tutoring: '/images/categories/learning.svg',
-  community: '/images/categories/community.svg',
+  'baby-toddler': bubbleSrc('balloon'),
+  sports: '/images/categories/shuttlecock.svg',
+  water: bubbleSrc('junk'),
+  art: bubbleSrc('vase'),
+  performing: '/images/categories/drum.svg',
+  languages: '/images/categories/languages.svg',
+  stem: '/images/categories/robot.svg',
+  tutoring: '/images/categories/abacus.svg',
+  community: bubbleSrc('bamboo'),
 };
 
-export const DEFAULT_ACTIVITY_ICON_SRC = '/images/categories/class.svg';
+export const DEFAULT_ACTIVITY_ICON_SRC = bubbleSrc('bauhinia');
 
 export const KIND_ICON_SRC: Record<string, string> = {
-  class: '/images/categories/class.svg',
-  camp: '/images/categories/workshop.svg',
-  place: '/images/categories/outdoor.svg',
-  eat: '/images/categories/indoor.svg',
-  preschool: '/images/categories/early-years.svg',
+  class: bubbleSrc('fan'),
+  camp: bubbleSrc('lantern'),
+  place: bubbleSrc('tram'),
+  eat: bubbleSrc('steamer'),
+  preschool: bubbleSrc('balloon'),
 };
 
-export const WEEKEND_ICON_SRC = '/images/categories/play.svg';
+export const WEEKEND_ICON_SRC = bubbleSrc('parasol');
 
 export const AGE_ICON_SRC: Record<string, string> = {
   '0-1': '/images/ages/baby.png',
