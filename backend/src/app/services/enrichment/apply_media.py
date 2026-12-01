@@ -17,13 +17,40 @@ logger = get_logger(__name__)
 CopyImage = Any
 
 
+def gallery_url(proposed: dict[str, Any]) -> str:
+    """The address this picture uses on the organization."""
+    stored = str(proposed.get("stored_url") or "").strip()
+    if stored:
+        return stored
+    return str(proposed.get("source_url") or "").strip()
+
+
+def detach_media(session: Session, org: Organization, url: str) -> None:
+    """Take one applied picture off the organization."""
+    if not url:
+        return
+    current = [str(item) for item in (org.media_urls or []) if item]
+    urls = [item for item in current if item != url]
+    changed = len(urls) != len(current)
+    if changed:
+        org.media_urls = urls
+    if org.logo_media_url == url:
+        org.logo_media_url = None
+        org.logo_transparent = False
+        changed = True
+    if changed:
+        from app.api.activity_tile import clear_stale_activity_tiles
+
+        clear_stale_activity_tiles(session, org)
+
+
 def apply_media(
     session: Session,
     org: Organization,
     proposed: dict[str, Any],
     *,
     copy_image: CopyImage | None,
-) -> None:
+) -> str:
     """Copy a website image, or attach a leaflet already in the bucket."""
     source = str(proposed.get("source_url") or "")
     if not source:
@@ -31,7 +58,7 @@ def apply_media(
     stored_leaflet = _stored_leaflet_url(str(org.id), proposed)
     if stored_leaflet:
         _append_media(org, stored_leaflet, logo=bool(proposed.get("logo")))
-        return
+        return stored_leaflet
     from app.services.enrichment.store import load_settings
 
     settings = load_settings(session)
@@ -64,6 +91,7 @@ def apply_media(
     from app.api.activity_tile import clear_stale_activity_tiles
 
     clear_stale_activity_tiles(session, org)
+    return stored
 
 
 def _stored_leaflet_url(org_id: str, proposed: dict[str, Any]) -> str | None:
