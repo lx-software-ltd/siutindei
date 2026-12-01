@@ -239,6 +239,40 @@ body {
   height: calc(100dvh - 13rem);
 }
 
+/* A venue opens its activities by height. Reduced motion snaps. */
+.search-venue-group__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.search-venue-group__panel[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.search-venue-group__panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.search-venue-group__chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.search-venue-group__activities--sheet {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-venue-group__panel {
+    transition: grid-template-rows 200ms ease;
+  }
+
+  .search-venue-group__chevron {
+    transition: transform 200ms ease;
+  }
+}
+
 /* ---------------------------------------------------------------- */
 /* Small World hero: evening-harbour backdrop with a faint starfield */
 /* ---------------------------------------------------------------- */

@@ -28,6 +28,7 @@ from app.services.enrichment.guard import (
 )
 from app.services.enrichment.parse import link_score, parse_html, url_key
 from app.services.enrichment.pdf import parse_pdf
+from app.services.enrichment.script_shell import read_shell_pages
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -377,7 +378,10 @@ def crawl_site(
                 continue
             page = parsed
         else:
-            page = parse_html(final_url, result.body.decode("utf-8", errors="replace"))
+            decoded = result.body.decode("utf-8", errors="replace")
+            page = parse_html(final_url, decoded)
+            if len(str(page.get("text") or "")) < 200:
+                page["_html"] = decoded[:200_000]
         refresh = str(page.get("meta_refresh") or "")
         if (
             refresh
@@ -414,6 +418,21 @@ def crawl_site(
     if not pages:
         return _done("failed", "website returned no readable page", [])
     seed_text = str(pages[0].get("text") or "")
+    if len(seed_text) < 200 and len(pages) == 1:
+        extra, extra_bytes = read_shell_pages(
+            pages[0],
+            fetch_one=bounded,
+            robots_for=robots_for,
+            sleep=sleep,
+            now=now,
+            deadline=deadline,
+            room=max(max_pages - len(pages), 1),
+        )
+        total_bytes += extra_bytes
+        if sum(len(str(item.get("text") or "")) for item in extra) >= 200:
+            pages.extend(extra)
+    for page in pages:
+        page.pop("_html", None)
     if len(seed_text) < 200 and len(pages) == 1:
         return _done(
             "render_required",

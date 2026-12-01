@@ -3,6 +3,8 @@ import { deflateSync } from 'node:zlib';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import { revealSearchActivities } from './reveal-search-activities';
+
 const PORTRAIT = '/e2e-gallery-portrait.png';
 const WIDE = '/e2e-gallery-wide.png';
 const SQUARE = '/e2e-gallery-square.png';
@@ -195,6 +197,7 @@ test('a listing tile stays the same size for a portrait photo and a wide photo',
   async function tileSize(next: string): Promise<{ width: number; height: number }> {
     src = next;
     await page.goto('/en/search/?view=list');
+    await revealSearchActivities(page);
     const frame = page.locator('article.listing-card .relative').first();
     await expect(frame).toBeVisible({ timeout: 30_000 });
     const image = frame.locator(`img[src="${next}"]`);
@@ -247,6 +250,7 @@ test('a listing tile covers the photo and overlays the logo in the bottom-right 
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/en/search/?view=list');
+  await revealSearchActivities(page);
   const frame = page.locator('article.listing-card .relative').first();
   await expect(frame).toBeVisible({ timeout: 30_000 });
   const photo = frame.locator(`img[src="${WIDE}"]`);

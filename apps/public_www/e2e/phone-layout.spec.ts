@@ -58,8 +58,8 @@ test.describe('phone layout', () => {
     }) => {
       await page.setViewportSize(viewport);
       await page.goto('/en/search/?view=list');
-      const firstCard = page.locator('article.listing-card').first();
-      await expect(firstCard).toBeVisible({ timeout: 30_000 });
+      const firstResult = page.locator('article.search-venue-group, article.listing-card').first();
+      await expect(firstResult).toBeVisible({ timeout: 30_000 });
 
       const header = await boxOf(page.getByRole('banner'));
       expect(header.height).toBeLessThanOrEqual(72);
@@ -71,7 +71,7 @@ test.describe('phone layout', () => {
       }
 
       // The header and the filter row are all that sit above the results.
-      expect((await boxOf(firstCard)).y).toBeLessThanOrEqual(150);
+      expect((await boxOf(firstResult)).y).toBeLessThanOrEqual(150);
 
       // The count is read out, not shown.
       const count = await boxOf(page.locator('.search-results-summary [role="status"]'));
@@ -94,7 +94,9 @@ test.describe('phone layout', () => {
     }) => {
       await page.setViewportSize(viewport);
       await page.goto('/en/search/?view=list');
-      await expect(page.locator('article.listing-card').first()).toBeVisible({
+      await expect(
+        page.locator('article.search-venue-group, article.listing-card').first(),
+      ).toBeVisible({
         timeout: 30_000,
       });
       await page.getByRole('banner').getByRole('button', { name: 'Search activities' }).first().click();
@@ -139,7 +141,7 @@ test.describe('phone layout', () => {
   }) => {
     await page.setViewportSize(SMALL_PHONE);
     await page.goto('/en/search/?view=list');
-    await expect(page.locator('article.listing-card').first()).toBeVisible({
+    await expect(page.locator('article.search-venue-group, article.listing-card').first()).toBeVisible({
       timeout: 30_000,
     });
     // The site uses the system font. Wider letters stand in for a wider face.

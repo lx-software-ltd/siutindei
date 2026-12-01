@@ -362,11 +362,15 @@ def _apply_organization_media(
 ) -> None:
     """Save media and a logo, and drop pins that those changes invalidate."""
     updated_media_urls: list[str] | None = None
+    removed_media: list[str] = []
     if "media_urls" in body:
+        previous_media = [str(url) for url in (entity.media_urls or []) if url]
         updated_media_urls = _parse_media_urls(body["media_urls"])
         if updated_media_urls:
             updated_media_urls = _validate_media_urls(updated_media_urls)
         entity.media_urls = updated_media_urls
+        kept_media = {str(url) for url in (entity.media_urls or []) if url}
+        removed_media = [url for url in previous_media if url not in kept_media]
     media_urls_for_logo = (
         updated_media_urls
         if updated_media_urls is not None
@@ -388,6 +392,10 @@ def _apply_organization_media(
         entity.logo_transparent = False
     if "media_urls" in body or "logo_media_url" in body:
         clear_stale_activity_tiles(repo.session, entity)
+    if removed_media:
+        from app.services.enrichment.apply import dismiss_removed_media
+
+        dismiss_removed_media(repo.session, entity, removed_media)
 
 
 def _apply_organization_listing_fields(

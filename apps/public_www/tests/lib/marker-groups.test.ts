@@ -126,5 +126,6 @@ describe('groupMarkers', () => {
     expect(nextIdInGroup(group, null)).toBe('a');
     expect(nextIdInGroup(group, 'a')).toBe('b');
     expect(nextIdInGroup(group, 'b')).toBe('a');
+    expect(group.locationIds).toEqual(['loc-1', 'loc-1']);
   });
 });
