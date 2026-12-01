@@ -62,7 +62,7 @@ describe('choice icons', () => {
     }
   });
 
-  it('gives every kind and the weekend preset an illustration with a map marker', () => {
+  it('gives every kind and the weekend preset an illustration', () => {
     for (const kind of homeWizardChoices.kinds) {
       expect(iconSrcForKind(kind.id)).toBe(KIND_ICON_SRC[kind.id]);
     }
@@ -74,9 +74,7 @@ describe('choice icons', () => {
       DEFAULT_ACTIVITY_ICON_SRC,
     ];
     for (const src of sources) {
-      for (const path of [src, src.replace('/images/categories/', '/images/markers/')]) {
-        expect(existsSync(resolve(__dirname, '../../public', path.slice(1)))).toBe(true);
-      }
+      expect(existsSync(resolve(__dirname, '../../public', src.slice(1)))).toBe(true);
     }
   });
 

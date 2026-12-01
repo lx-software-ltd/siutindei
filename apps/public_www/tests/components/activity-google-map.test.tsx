@@ -156,7 +156,7 @@ describe('ActivityGoogleMap', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses a backed activity-type pin, highlighted when selected', async () => {
+  it('uses a brand-yellow pin, larger when selected', async () => {
     render(
       <ActivityGoogleMap
         locale="en"
@@ -173,7 +173,7 @@ describe('ActivityGoogleMap', () => {
 
     const icon = markerOptions[0]?.icon;
     expect(icon).toMatchObject({
-      url: expect.stringContaining('/images/markers/early-years-selected.svg'),
+      url: expect.stringContaining('/images/markers/pin-selected.svg'),
     });
     expect(markerOptions[0]?.title).toBe('Studio');
     expect(markerLabels).toEqual([]);
@@ -197,7 +197,7 @@ describe('ActivityGoogleMap', () => {
     });
     expect(markerOptions[0]).toMatchObject({
       title: 'Studio. 2 activities here. Tap again for the next.',
-      icon: { url: expect.stringContaining('/images/markers/early-years-selected.svg') },
+      icon: { url: expect.stringContaining('/images/markers/pin-selected.svg') },
     });
     expect(markerLabels).toEqual([]);
 
