@@ -5,6 +5,14 @@ export interface MapCoordinate {
   readonly lng: number;
 }
 
+/** The rectangle currently drawn by the map. */
+export interface MapBounds {
+  readonly north: number;
+  readonly south: number;
+  readonly east: number;
+  readonly west: number;
+}
+
 export const HONG_KONG_CENTER: MapCoordinate = {
   lat: 22.3193,
   lng: 114.1694,
@@ -24,6 +32,21 @@ export function listingsWithCoordinates(
   listings: readonly ActivityListing[],
 ): readonly ActivityListing[] {
   return listings.filter((listing) => listingCoordinate(listing) !== null);
+}
+
+/** True when the pin sits inside the map rectangle, including the edges. */
+export function coordinateInBounds(
+  coordinate: MapCoordinate,
+  bounds: MapBounds,
+): boolean {
+  const latInside =
+    coordinate.lat <= bounds.north && coordinate.lat >= bounds.south;
+  if (bounds.east >= bounds.west) {
+    return (
+      latInside && coordinate.lng <= bounds.east && coordinate.lng >= bounds.west
+    );
+  }
+  return latInside && (coordinate.lng >= bounds.west || coordinate.lng <= bounds.east);
 }
 
 function boundsForCoordinates(

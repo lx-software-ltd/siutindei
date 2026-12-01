@@ -1,10 +1,14 @@
 declare namespace google.maps {
   class LatLng {
     constructor(lat: number, lng: number);
+    lat(): number;
+    lng(): number;
   }
 
   class LatLngBounds {
     extend(point: LatLng): void;
+    getNorthEast(): LatLng;
+    getSouthWest(): LatLng;
   }
 
   class Size {
@@ -31,6 +35,8 @@ declare namespace google.maps {
     setCenter(latLng: LatLng): void;
     setZoom(zoom: number): void;
     setOptions(options: MapOptions): void;
+    getBounds(): LatLngBounds | null | undefined;
+    addListener(eventName: string, handler: () => void): void;
   }
 
   interface Icon {

@@ -8,6 +8,7 @@ import {
   HONG_KONG_CENTER,
   listingCoordinate,
   listingsWithCoordinates,
+  type MapBounds,
 } from '@/lib/google-maps/coordinates';
 import { loadGoogleMapsScript } from '@/lib/google-maps/load-script';
 import { getGoogleMapsConfig } from '@/lib/google-maps/config';
@@ -27,6 +28,10 @@ interface ActivityGoogleMapProps {
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
+  /** The rectangle on screen after the map settles from a pan, zoom, or fit. */
+  readonly onBoundsChange?: (bounds: MapBounds) => void;
+  /** When false, new pins keep the camera where the person left it. */
+  readonly frameResults?: boolean;
   readonly className?: string;
   readonly ariaLabel: string;
   /**
@@ -134,6 +139,24 @@ function markerTitle(
   return formatTemplate(manyActivitiesLabel, { name, count: group.ids.length });
 }
 
+function readMapBounds(map: google.maps.Map): MapBounds | null {
+  if (typeof map.getBounds !== 'function') {
+    return null;
+  }
+  const raw = map.getBounds();
+  if (!raw || typeof raw.getNorthEast !== 'function' || typeof raw.getSouthWest !== 'function') {
+    return null;
+  }
+  const northEast = raw.getNorthEast();
+  const southWest = raw.getSouthWest();
+  return {
+    north: northEast.lat(),
+    south: southWest.lat(),
+    east: northEast.lng(),
+    west: southWest.lng(),
+  };
+}
+
 function coordinatesFor(
   listings: readonly ActivityListing[],
 ): readonly NonNullable<ReturnType<typeof listingCoordinate>>[] {
@@ -162,8 +185,11 @@ function syncMarkers(options: {
   readonly selectedId: () => string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly markers: Map<string, PlacedMarker>;
+  /** Frame every pin. While later pages are still arriving this stays off. */
+  readonly frameResults: boolean;
 }): void {
-  const { map, listings, locale, manyActivitiesLabel, selectedId, onSelect, markers } = options;
+  const { map, listings, locale, manyActivitiesLabel, selectedId, onSelect, markers, frameResults } =
+    options;
   const coordinates = coordinatesFor(listings);
   const bounds = new google.maps.LatLngBounds();
   const seen = new Set<string>();
@@ -212,9 +238,12 @@ function syncMarkers(options: {
     }
   }
 
+  if (!frameResults || coordinates.length === 0) {
+    return;
+  }
   if (coordinates.length > 1) {
     map.fitBounds(bounds, 48);
-  } else if (coordinates.length === 1) {
+  } else {
     map.setCenter(
       new google.maps.LatLng(coordinates[0].lat, coordinates[0].lng),
     );
@@ -227,6 +256,8 @@ export function ActivityGoogleMap({
   listings,
   selectedId,
   onSelect,
+  onBoundsChange,
+  frameResults = true,
   className = '',
   ariaLabel,
   manyActivitiesLabel = '',
@@ -241,6 +272,8 @@ export function ActivityGoogleMap({
   const manyActivitiesLabelRef = useRef(manyActivitiesLabel);
   const selectedIdRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
+  const onBoundsChangeRef = useRef(onBoundsChange);
+  const frameResultsRef = useRef(frameResults);
   const oneFingerPanQueryRef = useRef(oneFingerPanQuery);
 
   useEffect(() => {
@@ -258,6 +291,12 @@ export function ActivityGoogleMap({
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
+  useEffect(() => {
+    onBoundsChangeRef.current = onBoundsChange;
+  }, [onBoundsChange]);
+  useEffect(() => {
+    frameResultsRef.current = frameResults;
+  }, [frameResults]);
 
   const listingIds = listings.map((listing) => listing.activity.id).join(',');
 
@@ -305,6 +344,14 @@ export function ActivityGoogleMap({
         mapRef.current = map;
         google.maps.event.trigger(map, 'resize');
         map.setCenter(centerLatLng);
+        if (typeof map.addListener === 'function') {
+          map.addListener('idle', () => {
+            const bounds = readMapBounds(map);
+            if (bounds) {
+              onBoundsChangeRef.current?.(bounds);
+            }
+          });
+        }
         syncMarkers({
           map,
           listings: listingsRef.current,
@@ -313,6 +360,7 @@ export function ActivityGoogleMap({
           selectedId: () => selectedIdRef.current,
           onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
           markers: markersRef.current,
+          frameResults: frameResultsRef.current,
         });
 
         if (typeof ResizeObserver === 'function') {
@@ -366,8 +414,9 @@ export function ActivityGoogleMap({
       selectedId: () => selectedIdRef.current,
       onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
       markers: markersRef.current,
+      frameResults,
     });
-  }, [listingIds, listings, locale, manyActivitiesLabel]);
+  }, [frameResults, listingIds, listings, locale, manyActivitiesLabel]);
 
   useEffect(() => {
     const map = mapRef.current;

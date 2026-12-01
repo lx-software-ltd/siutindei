@@ -246,6 +246,7 @@
     "errorLabel": "Unable to load activities.",
     "loadMoreLabel": "Load more",
     "mapEmptyLabel": "No map locations for these results.",
+    "mapAreaEmptyLabel": "Nothing in this part of the map.",
     "mapUnavailableLabel": "Google Maps is not configured for this environment.",
     "mapAriaLabel": "Activity locations on Google Maps",
     "familyFoodLabel": "Family-friendly food",
