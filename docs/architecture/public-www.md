@@ -161,9 +161,12 @@ Source: [`apps/public_www`](../../apps/public_www).
   card selects its pin. Landscape phones too short for that
   (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a 50/50
   list + map split, with enlarge/reduce controls to switch into the mobile
-  map+card layout and back. Search and the home carousels request
-  `view=card` and page with the API `cursor` (Load more); page sizes live
-  in `src/lib/activities/search-limits.ts`. `search-client.ts` sorts query
+  map+card layout and back. The home carousels request `view=card` and page
+  with the API `cursor` (Load more). The search page follows that cursor
+  until every matching organisation and activity is loaded. The map keeps
+  a pin for each of them, and the list beside it shows the ones inside the
+  current map view, with no further page to load. Page sizes live in
+  `src/lib/activities/search-limits.ts`. `search-client.ts` sorts query
   params so CloudFront cache keys are stable. In-app links open
   `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
   staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables

@@ -80,4 +80,91 @@ describe('useActivitySearch', () => {
       'NEW-1',
     ]);
   });
+
+  it('follows every page when the map asks for the whole area', async () => {
+    vi.mocked(fetchActivitySearch).mockImplementation(async (params) => {
+      if (params.cursor === 'page-2') {
+        return {
+          items: [listing('AREA-2')],
+          nextCursor: 'page-3',
+          categoryMatch: 'exact',
+        };
+      }
+      if (params.cursor === 'page-3') {
+        return {
+          items: [listing('AREA-3')],
+          nextCursor: null,
+          categoryMatch: 'exact',
+        };
+      }
+      return {
+        items: [listing('AREA-1')],
+        nextCursor: 'page-2',
+        categoryMatch: 'exact',
+        total: 3,
+      };
+    });
+
+    const { result } = renderHook(() =>
+      useActivitySearch({
+        filters: DEFAULT_SEARCH_FILTERS,
+        locale: 'en',
+        pageSize: 30,
+        includeTotal: true,
+        loadAll: true,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.items.map((item) => item.activity.id)).toEqual([
+        'AREA-1',
+        'AREA-2',
+        'AREA-3',
+      ]);
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isLoadingMore).toBe(false);
+    expect(result.current.hasMore).toBe(false);
+    expect(result.current.total).toBe(3);
+    expect(fetchActivitySearch).toHaveBeenCalledTimes(3);
+    expect(vi.mocked(fetchActivitySearch).mock.calls[1]?.[0]).not.toHaveProperty(
+      'includeTotal',
+    );
+  });
+
+  it('stops when a cursor repeats instead of paging forever', async () => {
+    vi.mocked(fetchActivitySearch).mockImplementation(async (params) => {
+      if (params.cursor) {
+        return {
+          items: [listing('LOOP-2')],
+          nextCursor: 'again',
+          categoryMatch: 'exact',
+        };
+      }
+      return {
+        items: [listing('LOOP-1')],
+        nextCursor: 'again',
+        categoryMatch: 'exact',
+      };
+    });
+
+    const { result } = renderHook(() =>
+      useActivitySearch({
+        filters: DEFAULT_SEARCH_FILTERS,
+        locale: 'en',
+        pageSize: 30,
+        loadAll: true,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.items.map((item) => item.activity.id)).toEqual([
+        'LOOP-1',
+        'LOOP-2',
+      ]);
+    });
+    expect(result.current.isLoadingMore).toBe(false);
+    expect(result.current.hasMore).toBe(false);
+    expect(fetchActivitySearch).toHaveBeenCalledTimes(2);
+  });
 });

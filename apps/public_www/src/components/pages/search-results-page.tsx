@@ -91,6 +91,7 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
     pageSize: SEARCH_RESULTS_PAGE_LIMIT,
     view: 'card',
     includeTotal: true,
+    loadAll: true,
   });
   const familyFoodOffered =
     showMapSplit && urlFilters.kind !== 'eat' && offeredKinds.some((kind) => kind.id === 'eat');
@@ -101,6 +102,7 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
     pageSize: SEARCH_RESULTS_PAGE_LIMIT,
     view: 'card',
     enabled: familyFoodOn,
+    loadAll: true,
   });
   const resultIds = new Set(search.items.map((listing) => listing.activity.id));
   const mapListings = familyFoodOn
@@ -200,6 +202,12 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
               selectedId={selectedId}
               onSelect={setSelectedId}
               isLoading={isLoading}
+              frameResults={
+                !search.isLoading &&
+                !search.isLoadingMore &&
+                !familyFood.isLoading &&
+                !familyFood.isLoadingMore
+              }
               layerToggle={
                 familyFoodOffered
                   ? {
@@ -209,12 +217,6 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
                     }
                   : undefined
               }
-              loadMore={{
-                hasMore: search.hasMore,
-                isLoadingMore: search.isLoadingMore,
-                errorMessage: loadMoreError,
-                onLoadMore: search.loadMore,
-              }}
               resetKey={searchKey}
             />
           </div>

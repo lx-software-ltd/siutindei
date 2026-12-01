@@ -10,6 +10,7 @@ const markerClicks: (() => void)[] = [];
 const mapConstructors: unknown[] = [];
 const mapOptions: google.maps.MapOptions[] = [];
 const mapOptionUpdates: google.maps.MapOptions[] = [];
+const mapIdleListeners: (() => void)[] = [];
 
 vi.mock('@/lib/google-maps/config', () => ({
   getGoogleMapsConfig: () => ({ apiKey: 'test-key' }),
@@ -74,6 +75,7 @@ function installGoogleMaps(): void {
   mapConstructors.length = 0;
   mapOptions.length = 0;
   mapOptionUpdates.length = 0;
+  mapIdleListeners.length = 0;
   window.google = {
     maps: {
       LatLng: class {
@@ -111,6 +113,17 @@ function installGoogleMaps(): void {
         panTo(): void {}
         setCenter(): void {}
         setZoom(): void {}
+        getBounds() {
+          return {
+            getNorthEast: () => ({ lat: () => 22.4, lng: () => 114.2 }),
+            getSouthWest: () => ({ lat: () => 22.2, lng: () => 114.0 }),
+          };
+        }
+        addListener(eventName: string, handler: () => void): void {
+          if (eventName === 'idle') {
+            mapIdleListeners.push(handler);
+          }
+        }
       },
       Marker: class {
         constructor(options?: google.maps.MarkerOptions) {
@@ -156,7 +169,7 @@ describe('ActivityGoogleMap', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses a backed activity-type pin, highlighted when selected', async () => {
+  it('uses a brand-yellow pin, larger when selected', async () => {
     render(
       <ActivityGoogleMap
         locale="en"
@@ -173,7 +186,7 @@ describe('ActivityGoogleMap', () => {
 
     const icon = markerOptions[0]?.icon;
     expect(icon).toMatchObject({
-      url: expect.stringContaining('/images/markers/early-years-selected.svg'),
+      url: expect.stringContaining('/images/markers/pin-selected.svg'),
     });
     expect(markerOptions[0]?.title).toBe('Studio');
     expect(markerLabels).toEqual([]);
@@ -197,7 +210,7 @@ describe('ActivityGoogleMap', () => {
     });
     expect(markerOptions[0]).toMatchObject({
       title: 'Studio. 2 activities here. Tap again for the next.',
-      icon: { url: expect.stringContaining('/images/markers/early-years-selected.svg') },
+      icon: { url: expect.stringContaining('/images/markers/pin-selected.svg') },
     });
     expect(markerLabels).toEqual([]);
 
@@ -320,5 +333,30 @@ describe('ActivityGoogleMap', () => {
       listener();
     }
     expect(mapOptionUpdates).toEqual([{ gestureHandling: 'auto' }]);
+  });
+
+  it('reports the visible area once the map settles', async () => {
+    const onBoundsChange = vi.fn();
+    render(
+      <ActivityGoogleMap
+        locale="en"
+        listings={[buildListing()]}
+        selectedId="act-1"
+        onSelect={() => undefined}
+        onBoundsChange={onBoundsChange}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mapIdleListeners).toHaveLength(1);
+    });
+    mapIdleListeners[0]?.();
+    expect(onBoundsChange).toHaveBeenCalledWith({
+      north: 22.4,
+      south: 22.2,
+      east: 114.2,
+      west: 114.0,
+    });
   });
 });

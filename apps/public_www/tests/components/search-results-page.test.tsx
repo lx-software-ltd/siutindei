@@ -380,6 +380,29 @@ describe('SearchResultsPage', () => {
     );
   });
 
+  it('shows every organisation in the map area without asking to load another page', async () => {
+    const second = {
+      ...buildListing(),
+      activity: { ...buildListing().activity, id: 'act-2', name: 'Harbour music' },
+      organization: { ...buildListing().organization, id: 'org-2' },
+      location: { ...buildListing().location, id: 'loc-2', lat: 22.28 },
+    };
+    vi.mocked(fetchActivitySearch).mockImplementation(async (params) => {
+      if (params.cursor) {
+        return { items: [second], nextCursor: null, total: 2 };
+      }
+      return { items: [buildListing()], nextCursor: 'page-2', total: 2 };
+    });
+    vi.mocked(fetchActivitySearch).mockClear();
+    const copy = renderPage();
+
+    const results = await screen.findByRole('region', { name: copy.resultsLabel });
+    expect(await within(results).findByText('Kowloon art')).toBeInTheDocument();
+    expect(await within(results).findByText('Harbour music')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
+    expect(fetchActivitySearch).toHaveBeenCalledTimes(2);
+  });
+
   it('auto-selects a filtered pin and links the map card to activity details', async () => {
     vi.mocked(fetchActivitySearch).mockResolvedValue({
       items: [buildListing()],

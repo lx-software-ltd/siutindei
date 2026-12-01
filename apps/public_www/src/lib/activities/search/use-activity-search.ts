@@ -19,6 +19,11 @@ export interface UseActivitySearchOptions {
   readonly view?: 'card' | 'full';
   /** Ask the first page for the number of matching activities. */
   readonly includeTotal?: boolean;
+  /**
+   * Follow the cursor until every match is loaded. The map needs the
+   * whole area, so it does not stop on the first page.
+   */
+  readonly loadAll?: boolean;
 }
 
 export interface UseActivitySearchResult {
@@ -38,6 +43,123 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
+/** Stops a cursor that never ends. 200 pages is 6,000 rows at the search page size. */
+const SEARCH_AREA_MAX_PAGES = 200;
+/**
+ * The public edge allows 15 search requests per 10 seconds. The first ten
+ * pages cover a neighbourhood. A wider area waits so the rest still arrive.
+ */
+const SEARCH_AREA_BURST_PAGES = 10;
+const SEARCH_AREA_BURST_GAP_MS = 8_000;
+
+function delay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function fetchSearchPage(
+  params: Parameters<typeof fetchActivitySearch>[0],
+  signal: AbortSignal,
+  loadAll: boolean,
+): Promise<Awaited<ReturnType<typeof fetchActivitySearch>>> {
+  try {
+    return await fetchActivitySearch(params, { signal });
+  } catch (error) {
+    const blocked = error instanceof Error && error.message.includes('429');
+    if (!loadAll || !blocked) {
+      throw error;
+    }
+    await delay(SEARCH_AREA_BURST_GAP_MS, signal);
+    return await fetchActivitySearch(params, { signal });
+  }
+}
+
+interface SearchBatch {
+  readonly rows: readonly ActivityListing[];
+  readonly total: number | null;
+  readonly nextCursor: string | null;
+  readonly categoryMatch: 'exact' | 'legacy_fallback';
+}
+
+async function fetchSearchBatch(options: {
+  readonly apiParams: ReturnType<typeof filtersToApiParams>;
+  readonly pageSize: number;
+  readonly view: 'card' | 'full';
+  readonly includeTotal: boolean;
+  readonly loadAll: boolean;
+  readonly signal: AbortSignal;
+  readonly onPage?: (batch: SearchBatch) => void;
+}): Promise<SearchBatch> {
+  const rows: ActivityListing[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | null = null;
+  let total: number | null = null;
+  let categoryMatch: 'exact' | 'legacy_fallback' = 'exact';
+  const pageLimit = options.loadAll ? SEARCH_AREA_MAX_PAGES : 1;
+
+  for (let page = 0; page < pageLimit; page += 1) {
+    if (options.signal.aborted) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    if (cursor !== null) {
+      if (seenCursors.has(cursor)) {
+        cursor = null;
+        break;
+      }
+      seenCursors.add(cursor);
+    }
+    const response = await fetchSearchPage(
+      {
+        ...options.apiParams,
+        ...(cursor ? { cursor } : {}),
+        limit: options.pageSize,
+        view: options.view,
+        ...(options.includeTotal && page === 0 ? { includeTotal: true } : {}),
+      },
+      options.signal,
+      options.loadAll,
+    );
+    rows.push(...response.items);
+    if (page === 0) {
+      total = response.total ?? null;
+    }
+    categoryMatch = response.categoryMatch ?? 'exact';
+    cursor = response.nextCursor;
+    options.onPage?.({
+      rows: [...rows],
+      total,
+      nextCursor: cursor,
+      categoryMatch,
+    });
+    if (!options.loadAll || cursor === null) {
+      break;
+    }
+    if ((page + 1) % SEARCH_AREA_BURST_PAGES === 0) {
+      await delay(SEARCH_AREA_BURST_GAP_MS, options.signal);
+    }
+  }
+
+  return {
+    rows,
+    total,
+    nextCursor: options.loadAll ? null : cursor,
+    categoryMatch,
+  };
+}
+
 export function useActivitySearch({
   filters,
   locale,
@@ -45,6 +167,7 @@ export function useActivitySearch({
   enabled = true,
   view = 'card',
   includeTotal = false,
+  loadAll = false,
 }: UseActivitySearchOptions): UseActivitySearchResult {
   const [rows, setRows] = useState<readonly ActivityListing[]>([]);
   const [total, setTotal] = useState<number | null>(null);
@@ -75,23 +198,36 @@ export function useActivitySearch({
     setLoadMoreError(null);
     setNextCursor(null);
     const apiParams = filtersToApiParams(filters);
-    fetchActivitySearch(
-      {
-        ...apiParams,
-        limit: pageSize,
-        view,
-        ...(includeTotal ? { includeTotal: true } : {}),
-      },
-      { signal: controller.signal },
-    )
-      .then((response) => {
+    fetchSearchBatch({
+      apiParams,
+      pageSize,
+      view,
+      includeTotal,
+      loadAll,
+      signal: controller.signal,
+      onPage: loadAll
+        ? (batch) => {
+            if (requestGeneration !== generation.current) {
+              return;
+            }
+            setRows(batch.rows);
+            setTotal(batch.total);
+            setNextCursor(null);
+            setCategoryMatch(batch.categoryMatch);
+            setIsLoading(false);
+            setIsLoadingMore(batch.nextCursor !== null);
+          }
+        : undefined,
+    })
+      .then((batch) => {
         if (requestGeneration !== generation.current) {
           return;
         }
-        setRows(response.items);
-        setTotal(response.total ?? null);
-        setNextCursor(response.nextCursor);
-        setCategoryMatch(response.categoryMatch ?? 'exact');
+        setRows(batch.rows);
+        setTotal(batch.total);
+        setNextCursor(batch.nextCursor);
+        setCategoryMatch(batch.categoryMatch);
+        setIsLoadingMore(false);
       })
       .catch((error: unknown) => {
         if (isAbortError(error) || requestGeneration !== generation.current) {
@@ -115,7 +251,7 @@ export function useActivitySearch({
     // request only through copy, not the API, but a locale change should refetch
     // when q matching is locale-sensitive on the server.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, filtersKey, includeTotal, locale, pageSize, view]);
+  }, [enabled, filtersKey, includeTotal, loadAll, locale, pageSize, view]);
 
   const loadMore = useCallback(() => {
     if (!enabled || isLoading || isLoadingMore || !nextCursor) {
