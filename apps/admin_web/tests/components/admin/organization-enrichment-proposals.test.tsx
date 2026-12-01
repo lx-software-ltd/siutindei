@@ -6,8 +6,10 @@ import {
   areaIdFromPath,
   currentText,
   enrichmentActionsVisible,
+  enrichmentDecisionIds,
   matchedAreaId,
   proposalCanApply,
+  proposalCanDecide,
   proposedText,
   selectionAfterToggle,
 } from '@/components/admin/organization-enrichment-proposals';
@@ -300,6 +302,43 @@ describe('dismissed picture selection', () => {
     expect(enrichmentActionsVisible([picture], [])).toBe(false);
     expect(enrichmentActionsVisible([picture], ['prop-photo'])).toBe(true);
     expect(enrichmentActionsVisible([pending, picture], [])).toBe(true);
+  });
+
+  it('lets an applied picture be dismissed and a dismissed picture be applied', () => {
+    const applied = proposal({
+      id: 'prop-applied',
+      section: 'Media',
+      kind: 'add_media',
+      label: 'Photo · applied',
+      status: 'applied',
+    });
+    const dismissed = proposal({
+      id: 'prop-dismissed',
+      section: 'Media',
+      kind: 'add_media',
+      label: 'Photo · dismissed',
+      status: 'dismissed',
+    });
+    const note = proposal({
+      id: 'prop-note',
+      label: 'Old description',
+      status: 'applied',
+    });
+    expect(proposalCanDecide(applied)).toBe(true);
+    expect(proposalCanDecide(note)).toBe(false);
+    renderTable([applied, dismissed, note]);
+    expect(screen.getByRole('checkbox', { name: 'Select Photo · applied' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Select Photo · dismissed' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Select Old description' })).toBeDisabled();
+    const rows = [applied, dismissed, note];
+    expect(enrichmentDecisionIds('dismiss', ['prop-applied', 'prop-dismissed'], rows)).toEqual([
+      'prop-applied',
+    ]);
+    expect(enrichmentDecisionIds('apply', ['prop-applied', 'prop-dismissed'], rows)).toEqual([
+      'prop-dismissed',
+    ]);
+    expect(enrichmentActionsVisible([applied], [])).toBe(false);
+    expect(enrichmentActionsVisible([applied], ['prop-applied'])).toBe(true);
   });
 });
 
