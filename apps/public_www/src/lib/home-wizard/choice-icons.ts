@@ -2,8 +2,6 @@ import type { SearchActivity } from '@/lib/activities/types';
 
 import { homeWizardChoices } from './choices';
 
-// Map markers swap /images/categories/ for /images/markers/, so every
-// path here needs a marker twin.
 const ACTIVITY_ICON_SRC: Record<string, string> = {
   'baby-toddler': '/images/categories/early-years.svg',
   sports: '/images/categories/sports.svg',

@@ -1,5 +1,4 @@
 import type { ActivityListing } from '@/lib/activities/types';
-import { iconSrcForListing } from '@/lib/home-wizard/choice-icons';
 
 import { listingCoordinate } from './coordinates';
 
@@ -13,9 +12,11 @@ export interface MarkerGroup {
   readonly ids: readonly string[];
   /** Location of each activity in `ids`, in the same order. */
   readonly locationIds: readonly string[];
-  /** The pin icon shared by the activities at this place. */
-  readonly iconSrc: string;
 }
+
+/** Brand yellow (`--color-brand-500`). The selected pin uses a heavier outline. */
+const MARKER_PIN_SRC = '/images/markers/pin.svg';
+const MARKER_PIN_SELECTED_SRC = '/images/markers/pin-selected.svg';
 
 const GROUP_PRECISION = 4;
 /** Preferred gap between nearby organisation pins, in pixels. */
@@ -25,47 +26,8 @@ const MAX_FAN_SPAN_PX = 48;
 /** Organisations closer than this still need a gap, even across a grid line. */
 const NEAR_METRES = 25;
 
-interface IconChoice {
-  count: number;
-  minId: string;
-}
-
 export function placeKeyFor(lat: number, lng: number): string {
   return `${lat.toFixed(GROUP_PRECISION)},${lng.toFixed(GROUP_PRECISION)}`;
-}
-
-/**
- * The icon most of the activities use. A tie keeps the icon of the
- * earliest activity id, so sort order and paging do not change the pin.
- */
-export function iconForActivities(
-  activities: readonly { readonly id: string; readonly iconSrc: string }[],
-): string {
-  const tally = new Map<string, IconChoice>();
-  for (const activity of activities) {
-    const choice = tally.get(activity.iconSrc);
-    if (!choice) {
-      tally.set(activity.iconSrc, { count: 1, minId: activity.id });
-      continue;
-    }
-    choice.count += 1;
-    if (activity.id < choice.minId) {
-      choice.minId = activity.id;
-    }
-  }
-  let bestSrc = activities[0]?.iconSrc ?? '';
-  let best = tally.get(bestSrc);
-  for (const [iconSrc, choice] of tally) {
-    if (
-      !best ||
-      choice.count > best.count ||
-      (choice.count === best.count && choice.minId < best.minId)
-    ) {
-      best = choice;
-      bestSrc = iconSrc;
-    }
-  }
-  return bestSrc;
 }
 
 /**
@@ -83,7 +45,6 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lng: number;
       ids: string[];
       locationIds: string[];
-      icons: { id: string; iconSrc: string }[];
     }
   >();
   for (const listing of listings) {
@@ -93,13 +54,11 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     }
     const placeKey = placeKeyFor(coordinate.lat, coordinate.lng);
     const key = `${listing.organization.id}|${placeKey}`;
-    const iconSrc = iconSrcForListing(listing.activity);
     const group = groups.get(key);
     if (group) {
       if (!group.ids.includes(listing.activity.id)) {
         group.ids.push(listing.activity.id);
         group.locationIds.push(listing.location.id);
-        group.icons.push({ id: listing.activity.id, iconSrc });
       }
       continue;
     }
@@ -110,7 +69,6 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lng: coordinate.lng,
       ids: [listing.activity.id],
       locationIds: [listing.location.id],
-      icons: [{ id: listing.activity.id, iconSrc }],
     });
   }
   return [...groups].map(([key, group]) => ({
@@ -121,15 +79,12 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     lng: group.lng,
     ids: group.ids,
     locationIds: group.locationIds,
-    iconSrc: iconForActivities(group.icons),
   }));
 }
 
-export function markerIconSrc(group: MarkerGroup, isSelected: boolean): string {
-  const suffix = isSelected ? '-selected' : '';
-  return group.iconSrc
-    .replace('/images/categories/', '/images/markers/')
-    .replace(/\.svg$/, `${suffix}.svg`);
+/** Every search pin is brand yellow, with no category glyph inside. */
+export function markerIconSrc(isSelected: boolean): string {
+  return isSelected ? MARKER_PIN_SELECTED_SRC : MARKER_PIN_SRC;
 }
 
 /** Tapping a shared pin again moves to the next activity of that organisation. */

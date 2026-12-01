@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -41,9 +44,8 @@ describe('groupMarkers', () => {
       ['org-b', ['c']],
       ['org-a', ['d']],
     ]);
-    expect(markerIconSrc(groups[0], false)).toMatch(/^\/images\/markers\/[a-z-]+\.svg$/);
-    expect(markerIconSrc(groups[0], false)).not.toContain('group');
-    expect(markerIconSrc(groups[2], true)).toMatch(/-selected\.svg$/);
+    expect(markerIconSrc(false)).toBe('/images/markers/pin.svg');
+    expect(markerIconSrc(true)).toBe('/images/markers/pin-selected.svg');
     expect(fanShiftPx(0, 1)).toBe(0);
     expect(fanShiftPx(0, 2)).toBe(-6);
     expect(fanShiftPx(1, 2)).toBe(6);
@@ -51,41 +53,12 @@ describe('groupMarkers', () => {
     expect(fanShiftPx(9, 10) - fanShiftPx(0, 10)).toBe(48);
   });
 
-  it('uses the most common icon, and the earliest activity when the counts tie', () => {
-    const place = { lat: 22.28, lng: 114.15 };
-    const unknown = { categoryId: null, categoryRootId: null };
-    const groups = groupMarkers([
-      buildListing({
-        activity: { id: 'class-first', kind: 'class', ...unknown },
-        organization: { id: 'org' },
-        location: place,
-      }),
-      buildListing({
-        activity: { id: 'place-a', kind: 'place', ...unknown },
-        organization: { id: 'org' },
-        location: place,
-      }),
-      buildListing({
-        activity: { id: 'place-b', kind: 'place', ...unknown },
-        organization: { id: 'org' },
-        location: place,
-      }),
-    ]);
-    expect(groups[0]?.iconSrc).toBe('/images/categories/outdoor.svg');
-
-    const tied = groupMarkers([
-      buildListing({
-        activity: { id: 'b', kind: 'place', ...unknown },
-        organization: { id: 'org' },
-        location: { lat: 22.4, lng: 114.2 },
-      }),
-      buildListing({
-        activity: { id: 'a', kind: 'class', ...unknown },
-        organization: { id: 'org' },
-        location: { lat: 22.4, lng: 114.2 },
-      }),
-    ]);
-    expect(tied[0]?.iconSrc).toBe('/images/categories/class.svg');
+  it('draws a brand-yellow pin with no glyph inside', () => {
+    for (const name of ['pin.svg', 'pin-selected.svg']) {
+      const svg = readFileSync(resolve(__dirname, '../../public/images/markers', name), 'utf8');
+      expect(svg).toContain('fill="#F5C51B"');
+      expect(svg).not.toMatch(/<(?:circle|g|image|use)\b/);
+    }
   });
 
   it('spreads nearby organisations in id order, including across a grid line', () => {
