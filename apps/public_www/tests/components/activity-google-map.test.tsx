@@ -202,7 +202,7 @@ describe('ActivityGoogleMap', () => {
     expect(markerLabels).toEqual([]);
 
     markerClicks[0]();
-    expect(onSelect).toHaveBeenCalledWith('act-2');
+    expect(onSelect).toHaveBeenCalledWith('act-2', 'loc-1');
   });
 
   it('gives each organisation at one place its own pin', async () => {

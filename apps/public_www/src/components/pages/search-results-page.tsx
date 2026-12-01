@@ -11,6 +11,7 @@ import { SearchResultsSummary } from '@/components/sections/search/search-result
 import { SearchViewToggle } from '@/components/sections/search/search-view-toggle';
 import { useApplySearchFilters } from '@/components/sections/search/use-apply-search-filters';
 import { ListingGrid } from '@/components/sections/listings/listing-grid';
+import { SearchVenueResults } from '@/components/sections/search/search-venue-results';
 import { useSearchContext } from '@/components/shared/search/search-context';
 import { SEARCH_RESULTS_PAGE_LIMIT } from '@/lib/activities/search-limits';
 import { buildMapSearchHref, buildSearchPageHref } from '@/lib/activities/map-search-url';
@@ -214,23 +215,40 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
                 errorMessage: loadMoreError,
                 onLoadMore: search.loadMore,
               }}
+              resetKey={searchKey}
             />
           </div>
         ) : (
           <div className="mx-auto max-w-7xl px-4 pb-10 pt-3 sm:px-6 md:pb-16 md:pt-4 lg:px-8">
-            <ListingGrid
-              locale={locale}
-              listings={listings}
-              isLoading={isLoading}
-              labels={{
-                parentVerified: copy.parentVerifiedLabel,
-                freeTrial: copy.freeTrialLabel,
-                imageFallback: copy.imageFallbackLabel,
-                locationsCount: copy.locationsCountLabel,
-                detailsOnRequest: copy.detailsOnRequestLabel,
-                empty: copy.emptyLabel,
-              }}
-            />
+            {isLoading || listings.length === 0 ? (
+              <ListingGrid
+                locale={locale}
+                listings={listings}
+                isLoading={isLoading}
+                labels={{
+                  parentVerified: copy.parentVerifiedLabel,
+                  freeTrial: copy.freeTrialLabel,
+                  imageFallback: copy.imageFallbackLabel,
+                  locationsCount: copy.locationsCountLabel,
+                  detailsOnRequest: copy.detailsOnRequestLabel,
+                  empty: copy.emptyLabel,
+                }}
+              />
+            ) : (
+              <SearchVenueResults
+                locale={locale}
+                listings={listings}
+                resetKey={searchKey}
+                countLabel={copy.venueActivitiesLabel}
+                labels={{
+                  parentVerified: copy.parentVerifiedLabel,
+                  freeTrial: copy.freeTrialLabel,
+                  imageFallback: copy.imageFallbackLabel,
+                  locationsCount: copy.locationsCountLabel,
+                  detailsOnRequest: copy.detailsOnRequestLabel,
+                }}
+              />
+            )}
           </div>
         )}
         {search.hasMore && !showMapSplit ? (

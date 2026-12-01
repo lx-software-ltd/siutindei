@@ -26,7 +26,7 @@ interface ActivityGoogleMapProps {
   readonly locale: Locale;
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
-  readonly onSelect: (activityId: string) => void;
+  readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly className?: string;
   readonly ariaLabel: string;
   /**
@@ -160,7 +160,7 @@ function syncMarkers(options: {
   readonly locale: Locale;
   readonly manyActivitiesLabel: string;
   readonly selectedId: () => string | null;
-  readonly onSelect: (activityId: string) => void;
+  readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly markers: Map<string, PlacedMarker>;
 }): void {
   const { map, listings, locale, manyActivitiesLabel, selectedId, onSelect, markers } = options;
@@ -198,7 +198,9 @@ function syncMarkers(options: {
     };
     placed.marker.setZIndex(appearance.zIndex);
     placed.marker.addListener('click', () => {
-      onSelect(nextIdInGroup(placed.group, selectedId()));
+      const activityId = nextIdInGroup(placed.group, selectedId());
+      const index = placed.group.ids.indexOf(activityId);
+      onSelect(activityId, placed.group.locationIds[index]);
     });
     markers.set(group.key, placed);
   }
@@ -309,7 +311,7 @@ export function ActivityGoogleMap({
           locale: localeRef.current,
           manyActivitiesLabel: manyActivitiesLabelRef.current,
           selectedId: () => selectedIdRef.current,
-          onSelect: (activityId) => onSelectRef.current(activityId),
+          onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
           markers: markersRef.current,
         });
 
@@ -362,7 +364,7 @@ export function ActivityGoogleMap({
       locale,
       manyActivitiesLabel,
       selectedId: () => selectedIdRef.current,
-      onSelect: (activityId) => onSelectRef.current(activityId),
+      onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
       markers: markersRef.current,
     });
   }, [listingIds, listings, locale, manyActivitiesLabel]);

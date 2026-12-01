@@ -11,6 +11,8 @@ export interface MarkerGroup {
   readonly lat: number;
   readonly lng: number;
   readonly ids: readonly string[];
+  /** Location of each activity in `ids`, in the same order. */
+  readonly locationIds: readonly string[];
   /** The pin icon shared by the activities at this place. */
   readonly iconSrc: string;
 }
@@ -80,6 +82,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lat: number;
       lng: number;
       ids: string[];
+      locationIds: string[];
       icons: { id: string; iconSrc: string }[];
     }
   >();
@@ -95,6 +98,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     if (group) {
       if (!group.ids.includes(listing.activity.id)) {
         group.ids.push(listing.activity.id);
+        group.locationIds.push(listing.location.id);
         group.icons.push({ id: listing.activity.id, iconSrc });
       }
       continue;
@@ -105,6 +109,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lat: coordinate.lat,
       lng: coordinate.lng,
       ids: [listing.activity.id],
+      locationIds: [listing.location.id],
       icons: [{ id: listing.activity.id, iconSrc }],
     });
   }
@@ -115,6 +120,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     lat: group.lat,
     lng: group.lng,
     ids: group.ids,
+    locationIds: group.locationIds,
     iconSrc: iconForActivities(group.icons),
   }));
 }
