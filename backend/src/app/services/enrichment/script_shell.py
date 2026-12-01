@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -44,7 +44,9 @@ Check = Callable[..., None]
 Allow = Callable[[str], bool]
 Sleep = Callable[[float], None]
 Clock = Callable[[], float]
-FetchOne = Callable[[str, int], _Fetched]
+
+if TYPE_CHECKING:
+    from app.services.enrichment.fetch import FetchOne
 
 
 def recover_shell_pages(
