@@ -113,7 +113,7 @@ describe('DiscoveryHomePage', () => {
   });
 
   it('links to the pre-rendered activity pages without the search API', () => {
-        vi.stubEnv('PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH', SNAPSHOT_FIXTURE);
+    vi.stubEnv('PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH', SNAPSHOT_FIXTURE);
     clearCatalogueCacheForTests();
     const content = getContent('en');
 
@@ -127,6 +127,13 @@ describe('DiscoveryHomePage', () => {
       vi.unstubAllEnvs();
       clearCatalogueCacheForTests();
     }
+
+    const catalogueFrame = document.getElementById('home-catalogue-heading')?.parentElement;
+    const popularFrame = screen
+      .getByRole('heading', { level: 2, name: content.discovery.popularTitle })
+      .parentElement?.parentElement;
+    expect(catalogueFrame).toHaveClass('mx-auto', 'max-w-7xl', 'px-4', 'sm:px-6', 'lg:px-8');
+    expect(popularFrame).toHaveClass('mx-auto', 'max-w-7xl', 'px-4', 'sm:px-6', 'lg:px-8');
 
     const activityLinks = Array.from(
       document.querySelectorAll('#home-catalogue-heading ~ ul a[href^="/en/activity/"]'),
