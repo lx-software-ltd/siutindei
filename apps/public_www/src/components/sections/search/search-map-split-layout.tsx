@@ -7,7 +7,12 @@ import type { SiteContent } from '@/content/types';
 import { ActivityGoogleMap } from '@/components/shared/maps/activity-google-map';
 import { isGoogleMapsEnabled } from '@/lib/google-maps/config';
 import { iconSrcForKind } from '@/lib/home-wizard/choice-icons';
-import { listingsWithCoordinates } from '@/lib/google-maps/coordinates';
+import {
+  coordinateInBounds,
+  listingCoordinate,
+  listingsWithCoordinates,
+  type MapBounds,
+} from '@/lib/google-maps/coordinates';
 import { groupListingsByVenue, type VenueGroup } from '@/lib/activities/group-by-venue';
 import type { ActivityListing } from '@/lib/activities/types';
 
@@ -27,13 +32,6 @@ export interface SearchMapLayerToggle {
   readonly onToggle: () => void;
 }
 
-export interface SearchMapLoadMore {
-  readonly hasMore: boolean;
-  readonly isLoadingMore: boolean;
-  readonly errorMessage: string | null;
-  readonly onLoadMore: () => void;
-}
-
 interface SearchMapSplitLayoutProps {
   readonly locale: Locale;
   readonly copy: SiteContent['searchPage'];
@@ -41,7 +39,8 @@ interface SearchMapSplitLayoutProps {
   readonly selectedId: string | null;
   readonly onSelect: (activityId: string) => void;
   readonly isLoading: boolean;
-  readonly loadMore?: SearchMapLoadMore;
+  /** Frame the pins. Stays off while later pages of the area are still arriving. */
+  readonly frameResults?: boolean;
   /** Adds another layer of pins beside the results, such as family-friendly food. */
   readonly layerToggle?: SearchMapLayerToggle;
   /** Closes the open venue when the search changes. */
@@ -54,7 +53,9 @@ interface MapPaneBodyProps {
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
+  readonly onBoundsChange: (bounds: MapBounds) => void;
   readonly isLoading: boolean;
+  readonly frameResults: boolean;
   readonly mappableCount: number;
 }
 
@@ -64,7 +65,9 @@ function MapPaneBody({
   listings,
   selectedId,
   onSelect,
+  onBoundsChange,
   isLoading,
+  frameResults,
   mappableCount,
 }: MapPaneBodyProps) {
   const canRenderMap = isLoading || mappableCount > 0;
@@ -92,6 +95,8 @@ function MapPaneBody({
           listings={listings}
           selectedId={selectedId}
           onSelect={onSelect}
+          onBoundsChange={onBoundsChange}
+          frameResults={frameResults}
           className="h-full w-full"
           ariaLabel={copy.mapAriaLabel}
           manyActivitiesLabel={copy.mapPinManyLabel}
@@ -102,33 +107,21 @@ function MapPaneBody({
   );
 }
 
-function LoadMoreButton({
-  loadMore,
-  label,
-  className = '',
-}: {
-  readonly loadMore: SearchMapLoadMore;
-  readonly label: string;
-  readonly className?: string;
-}) {
+const CARD_SETTLE_MS = 120;
+
+function boundsEqual(left: MapBounds, right: MapBounds): boolean {
   return (
-    <div className={`flex flex-col items-center justify-center gap-2 ${className}`}>
-      {loadMore.errorMessage ? (
-        <p className="text-center text-sm text-red-700">{loadMore.errorMessage}</p>
-      ) : null}
-      <button
-        type="button"
-        onClick={loadMore.onLoadMore}
-        disabled={loadMore.isLoadingMore}
-        className="min-h-11 rounded-full bg-brand-500 px-6 text-sm font-semibold text-ink-900 hover:bg-brand-600 disabled:opacity-60"
-      >
-        {label}
-      </button>
-    </div>
+    left.north === right.north &&
+    left.south === right.south &&
+    left.east === right.east &&
+    left.west === right.west
   );
 }
 
-const CARD_SETTLE_MS = 120;
+function groupIsVisible(group: VenueGroup, bounds: MapBounds): boolean {
+  const coordinate = listingCoordinate(group.listings[0]);
+  return coordinate !== null && coordinateInBounds(coordinate, bounds);
+}
 
 function listPaddingTop(list: HTMLElement): number {
   if (typeof getComputedStyle !== 'function') {
@@ -212,8 +205,6 @@ function MapCardSheet({
   onSelect,
   labels,
   countLabel,
-  loadMore,
-  loadMoreLabel,
   ariaLabel,
 }: {
   readonly locale: Locale;
@@ -224,8 +215,6 @@ function MapCardSheet({
   readonly onSelect: (activityId: string) => void;
   readonly labels: SearchMapListItemLabels;
   readonly countLabel: string;
-  readonly loadMore?: SearchMapLoadMore;
-  readonly loadMoreLabel: string;
   readonly ariaLabel: string;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
@@ -338,11 +327,6 @@ function MapCardSheet({
             </li>
           );
         })}
-        {loadMore?.hasMore ? (
-          <li className="flex w-40 shrink-0 snap-center items-center">
-            <LoadMoreButton loadMore={loadMore} label={loadMoreLabel} className="w-full" />
-          </li>
-        ) : null}
       </ul>
     </div>
   );
@@ -355,19 +339,39 @@ export function SearchMapSplitLayout({
   selectedId,
   onSelect,
   isLoading,
-  loadMore,
+  frameResults = true,
   layerToggle,
   resetKey = '',
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [pinnedLocationId, setPinnedLocationId] = useState<string | null>(null);
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
+  const [boundsKey, setBoundsKey] = useState(resetKey);
   const listRef = useRef<HTMLElement>(null);
+  if (boundsKey !== resetKey) {
+    setBoundsKey(resetKey);
+    setBounds(null);
+  }
+  const activeBounds = boundsKey === resetKey ? bounds : null;
   const groups = useMemo(() => groupListingsByVenue(listings), [listings]);
+  const visibleGroups = useMemo(
+    () =>
+      activeBounds ? groups.filter((group) => groupIsVisible(group, activeBounds)) : groups,
+    [activeBounds, groups],
+  );
   const venueListings = useMemo(
     () => groups.flatMap((group) => group.listings),
     [groups],
   );
+  const visibleListings = useMemo(
+    () => visibleGroups.flatMap((group) => group.listings),
+    [visibleGroups],
+  );
+
+  function handleBoundsChange(next: MapBounds) {
+    setBounds((current) => (current && boundsEqual(current, next) ? current : next));
+  }
   useEffect(() => {
     setExpandedKey(null);
     setPinnedLocationId(null);
@@ -375,14 +379,14 @@ export function SearchMapSplitLayout({
   const mappableCount = listingsWithCoordinates(venueListings).length;
   const mapsEnabled = isGoogleMapsEnabled();
   const selectedListing =
-    venueListings.find(
+    visibleListings.find(
       (listing) =>
         listing.activity.id === selectedId &&
         (pinnedLocationId === null || listing.location.id === pinnedLocationId),
     ) ??
-    venueListings.find((listing) => listing.activity.id === selectedId) ??
+    visibleListings.find((listing) => listing.activity.id === selectedId) ??
     null;
-  const showMapCards = !isLoading && listings.length > 0 && mappableCount > 0;
+  const showMapCards = !isLoading && visibleGroups.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
     imageFallback: copy.imageFallbackLabel,
     view: copy.viewLabel,
@@ -453,8 +457,11 @@ export function SearchMapSplitLayout({
         {!isLoading && listings.length > 0 && mappableCount === 0 ? (
           <p className="text-center text-sm text-ink-700">{copy.mapEmptyLabel}</p>
         ) : null}
+        {!isLoading && mappableCount > 0 && visibleGroups.length === 0 ? (
+          <p className="text-center text-sm text-ink-700">{copy.mapAreaEmptyLabel}</p>
+        ) : null}
         <ul className="search-map-split-layout__list-items gap-3">
-          {groups.map((group) => {
+          {visibleGroups.map((group) => {
             const first = group.listings[0];
             const shared = group.listings.length > 1;
             return (
@@ -508,9 +515,6 @@ export function SearchMapSplitLayout({
             );
           })}
         </ul>
-        {loadMore?.hasMore ? (
-          <LoadMoreButton loadMore={loadMore} label={copy.loadMoreLabel} className="py-6" />
-        ) : null}
       </section>
       <div className="search-map-split-layout__map relative">
         <button
@@ -564,21 +568,21 @@ export function SearchMapSplitLayout({
           listings={venueListings}
           selectedId={selectedId}
           onSelect={selectFromPin}
+          onBoundsChange={handleBoundsChange}
           isLoading={isLoading}
+          frameResults={frameResults}
           mappableCount={mappableCount}
         />
         {showMapCards ? (
           <MapCardSheet
             locale={locale}
-            groups={groups}
+            groups={visibleGroups}
             selectedId={selectedId}
             expandedKey={expandedKey}
             onToggle={toggleGroup}
             onSelect={onSelect}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
-            loadMore={loadMore}
-            loadMoreLabel={copy.loadMoreLabel}
             ariaLabel={copy.resultsLabel}
           />
         ) : null}
