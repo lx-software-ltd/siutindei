@@ -8,10 +8,12 @@ import {
   enrichmentActionsVisible,
   enrichmentDecisionIds,
   matchedAreaId,
+  mediaPreviewUrls,
   proposalCanApply,
   proposalCanDecide,
   proposedText,
   selectionAfterToggle,
+  wordpressPreviewUrl,
 } from '@/components/admin/organization-enrichment-proposals';
 import type { EnrichmentProposal } from '@/lib/api-client-enrichment';
 import type { GeographicAreaNode } from '@/lib/api-client-user';
@@ -455,14 +457,57 @@ describe('ProposalTable media preview', () => {
       }),
     ]);
 
+    const mirror = 'https://i0.wp.com/cdn.example/class.png';
     for (const preview of screen.getAllByTestId('enrichment-media-preview')) {
+      expect(preview).toHaveAttribute('src', MEDIA_URL);
+      fireEvent.error(preview);
+    }
+    for (const preview of screen.getAllByTestId('enrichment-media-preview')) {
+      expect(preview).toHaveAttribute('src', mirror);
       fireEvent.error(preview);
     }
 
     expect(screen.getAllByText('Preview unavailable')).toHaveLength(2);
     expect(screen.queryByTestId('enrichment-media-preview')).not.toBeInTheDocument();
     expect(screen.queryByText(MEDIA_URL)).not.toBeInTheDocument();
+    expect(screen.queryByText(mirror)).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: MEDIA_URL })).not.toBeInTheDocument();
+  });
+
+  it('shows a stored copy before the provider address', () => {
+    const stored = 'https://cdn.example/stored.jpg';
+    expect(
+      mediaPreviewUrls({ source_url: MEDIA_URL, stored_url: stored })
+    ).toEqual([stored, MEDIA_URL, 'https://i0.wp.com/cdn.example/class.png']);
+    renderTable([
+      proposal({
+        id: 'prop-stored',
+        section: 'Media',
+        kind: 'add_media',
+        field: 'media',
+        label: 'Photo 1',
+        proposed_value: { source_url: MEDIA_URL, stored_url: stored, alt: 'Class' },
+      }),
+    ]);
+
+    for (const preview of screen.getAllByTestId('enrichment-media-preview')) {
+      expect(preview).toHaveAttribute('src', stored);
+    }
+    expect(screen.queryByText(stored)).not.toBeInTheDocument();
+  });
+
+  it('does not send a catalog copy or a page address to the image host', () => {
+    expect(wordpressPreviewUrl(MEDIA_URL)).toBe(
+      'https://i0.wp.com/cdn.example/class.png'
+    );
+    expect(
+      wordpressPreviewUrl(
+        'https://bucket.s3.ap-southeast-1.amazonaws.com/organizations/one.jpg'
+      )
+    ).toBeNull();
+    expect(wordpressPreviewUrl('https://i0.wp.com/cdn.example/class.png')).toBeNull();
+    expect(wordpressPreviewUrl('https://cdn.example/page')).toBeNull();
+    expect(wordpressPreviewUrl('https://user:pw@cdn.example/class.png')).toBeNull();
   });
 });
 
