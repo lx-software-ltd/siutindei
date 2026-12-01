@@ -1,10 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  SearchMapSplitLayout,
-  type SearchMapLoadMore,
-} from '@/components/sections/search/search-map-split-layout';
+import { SearchMapSplitLayout } from '@/components/sections/search/search-map-split-layout';
 import { getContent } from '@/content';
 import type { ActivityListing } from '@/lib/activities/types';
 
@@ -18,20 +15,38 @@ vi.mock('@/components/shared/maps/activity-google-map', () => ({
   ActivityGoogleMap: ({
     ariaLabel,
     onSelect,
+    onBoundsChange,
     oneFingerPanQuery,
   }: {
     ariaLabel: string;
     onSelect: (activityId: string) => void;
+    onBoundsChange?: (bounds: {
+      north: number;
+      south: number;
+      east: number;
+      west: number;
+    }) => void;
     oneFingerPanQuery?: string;
   }) => (
-    <button
-      type="button"
-      aria-label={ariaLabel}
-      data-one-finger-pan-query={oneFingerPanQuery}
-      onClick={() => onSelect('act-2')}
-    >
-      Map pins
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        data-one-finger-pan-query={oneFingerPanQuery}
+        onClick={() => onSelect('act-2')}
+      >
+        Map pins
+      </button>
+      <button
+        type="button"
+        aria-label="Report the north of the map"
+        onClick={() =>
+          onBoundsChange?.({ north: 22.32, south: 22.3, east: 114.2, west: 114.1 })
+        }
+      >
+        North
+      </button>
+    </>
   ),
 }));
 
@@ -98,7 +113,6 @@ function renderLayout(
     isLoading: boolean;
     listings: readonly ActivityListing[];
     onSelect: (activityId: string) => void;
-    loadMore: SearchMapLoadMore;
   }> = {},
 ) {
   const copy = getContent('en').searchPage;
@@ -111,7 +125,6 @@ function renderLayout(
       selectedId={props.selectedId === undefined ? 'act-1' : props.selectedId}
       onSelect={onSelect}
       isLoading={props.isLoading ?? false}
-      loadMore={props.loadMore}
     />,
   );
   return { copy, onSelect, container };
@@ -317,17 +330,15 @@ describe('SearchMapSplitLayout', () => {
     ).toHaveAttribute('aria-current', 'true');
   });
 
-  it('loads more results from inside the list and the card row', () => {
-    const onLoadMore = vi.fn();
-    const { copy } = renderLayout({
-      loadMore: { hasMore: true, isLoadingMore: false, errorMessage: null, onLoadMore },
-    });
+  it('lists every organisation inside the visible map area', () => {
+    const { copy } = renderLayout();
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
 
-    const buttons = screen.getAllByRole('button', { name: copy.loadMoreLabel });
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons[0]);
-    fireEvent.click(buttons[1]);
-    expect(onLoadMore).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Report the north of the map' }));
+
+    expect(within(list).getByText('Kowloon art')).toBeInTheDocument();
+    expect(within(list).queryByText('Harbour music')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
   });
 
   it('enlarges the map and reduces back to the split list', () => {
