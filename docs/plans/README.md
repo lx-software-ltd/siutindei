@@ -28,6 +28,7 @@ the plan turns out to be wrong.
 | [`public-www-activity-pages-ux.md`](public-www-activity-pages-ux.md) | Activity information on the public website |
 | [`reapprove-dismissed-pictures.md`](reapprove-dismissed-pictures.md) | Re-approve dismissed enrichment pictures, and fit public photos to the tile |
 | [`public-www-seo-and-llm-search.md`](public-www-seo-and-llm-search.md) | SEO and LLM-search visibility |
+| [`script-shell-enrichment.md`](script-shell-enrichment.md) | Read a JavaScript shell from the JSON its script fetches |
 | [`search-incomplete-approved.md`](search-incomplete-approved.md) | Approved activities that lack a price or schedule |
 | [`schedule-location-activity-column.md`](schedule-location-activity-column.md) | One Schedules column for location and activity |
 | [`siutindei-domain-consolidation.md`](siutindei-domain-consolidation.md) | Move admin, API, and Cognito onto siutindei.com |
