@@ -28,7 +28,7 @@ _SCRIPT_SRC_RE = re.compile(
     re.I,
 )
 _INLINE_SCRIPT_RE = re.compile(
-    r"<script\b(?![^>]*\bsrc\s*=)(?![^>]*ld\+json)[^>]*>(.*?)</script>",
+    r"<script\b(?![^>]*\bsrc\s*=)(?![^>]*ld\+json)[^>]*>(.*?)</script[^>]*>",
     re.I | re.S,
 )
 

@@ -157,6 +157,32 @@ def test_script_shell_reads_json_the_page_fetches(monkeypatch) -> None:
     assert not any("commit-message" in url for url in requested)
 
 
+def test_spaced_script_end_tag_is_still_read(monkeypatch) -> None:
+    html = (
+        b"<html><head><title>North Club</title><script>"
+        + _SCRIPT.encode()
+        + b"</script ><body><div id='root'></div></body></html>"
+    )
+
+    def fetch_one(url: str, max_bytes: int) -> FetchResult:
+        del max_bytes
+        if "127.0.0.1" in url:
+            raise AssertionError(url)
+        if url.endswith("/robots.txt"):
+            return FetchResult(404, url, "text/plain", b"", "")
+        if url.endswith("/website-data?teamId=team123"):
+            body = json.dumps(_PAYLOAD).encode()
+            return FetchResult(200, url, "application/json", body, "")
+        if url.rstrip("/") == "https://ok.test":
+            return FetchResult(200, url, "text/html", html, "")
+        raise AssertionError(url)
+
+    crawled = _crawl(fetch_one, monkeypatch)
+    assert crawled["status"] == "ok"
+    blob = "\n".join(str(page.get("text") or "") for page in crawled["pages"])
+    assert "Twelve squads train at the harbour pool." in blob
+
+
 def test_rich_html_does_not_download_scripts(monkeypatch) -> None:
     html = (
         "<html><head><script src='/app.js'></script></head><body><p>"
