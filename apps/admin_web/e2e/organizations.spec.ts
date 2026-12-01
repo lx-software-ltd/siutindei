@@ -929,6 +929,36 @@ test.describe('Organizations Panel', () => {
     expect(applyBody.ids).toEqual(['prop-dismissed-photo']);
   });
 
+  test('dismisses a picture that was applied', async ({ adminPage }) => {
+    let dismissBody: { ids?: string[] } = {};
+    await adminPage.route(
+      '**/api/mock/**/admin/organizations/*/enrichment/dismiss',
+      async (route) => {
+        dismissBody = route.request().postDataJSON();
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            results: (dismissBody.ids ?? []).map((id) => ({
+              id,
+              status: 'dismissed',
+            })),
+          }),
+        });
+      }
+    );
+    await adminPage.goto('/admin/dashboard?section=organizations&org=org-1');
+    await adminPage.getByTestId('enrich-from-website').click();
+    const card = adminPage.getByTestId('website-enrichment');
+    const picture = card.getByRole('checkbox', { name: 'Select Photo · applied' });
+    await expect(picture).toBeEnabled();
+    await picture.check();
+    await expect(card.getByRole('button', { name: 'Apply selected' })).toBeDisabled();
+    await card.getByRole('button', { name: 'Dismiss selected' }).click();
+    await expect(card.getByText('Selected changes were dismissed.')).toBeVisible();
+    expect(dismissBody.ids).toEqual(['prop-applied-photo']);
+  });
+
   test('enriches one organization from a leaflet url', async ({ adminPage }) => {
     let started = false;
     await adminPage.route(

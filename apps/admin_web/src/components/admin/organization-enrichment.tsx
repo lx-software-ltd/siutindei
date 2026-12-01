@@ -35,6 +35,7 @@ import { chosenEnrichmentOverrides, firstBlockerMessage } from '../../lib/enrich
 import {
   ProposalTable,
   enrichmentActionsVisible,
+  enrichmentDecisionIds,
   selectionAfterToggle,
 } from './organization-enrichment-proposals';
 import { OrganizationEnrichmentSettings } from './organization-enrichment-settings';
@@ -421,10 +422,6 @@ export function OrganizationEnrichmentCard({ hidden }: { hidden: boolean }) {
     () => query.data?.proposals ?? [],
     [query.data?.proposals]
   );
-  const pendingIds = useMemo(
-    () => proposals.filter((row) => row.status === 'pending').map((row) => row.id),
-    [proposals]
-  );
   const actionsVisible = enrichmentActionsVisible(proposals, selected);
   const leafletKey = proposals
     .filter((row) => row.status === 'pending' && row.proposed_value.leaflet === true)
@@ -470,11 +467,7 @@ export function OrganizationEnrichmentCard({ hidden }: { hidden: boolean }) {
   }
 
   function idsFor(action: 'apply' | 'dismiss') {
-    if (action === 'apply') {
-      return selected;
-    }
-    const pending = new Set(pendingIds);
-    return selected.filter((id) => pending.has(id));
+    return enrichmentDecisionIds(action, selected, proposals);
   }
 
   async function decide(action: 'apply' | 'dismiss') {
@@ -523,7 +516,11 @@ export function OrganizationEnrichmentCard({ hidden }: { hidden: boolean }) {
         queryKey: adminQueryKeys.resourceList('organizations', 'admin'),
       });
       refreshCatalogHistory();
-      if (action === 'apply' && result.results.some((row) => row.status === 'applied')) {
+      if (
+        result.results.some(
+          (row) => row.status === 'applied' || row.status === 'dismissed'
+        )
+      ) {
         await scope.onApplied?.();
       }
     } catch (err: unknown) {
@@ -566,7 +563,9 @@ export function OrganizationEnrichmentCard({ hidden }: { hidden: boolean }) {
               variant='secondary'
               loading={busy === 'apply'}
               loadingLabel='Applying…'
-              disabled={selected.length === 0 || busy !== null || scope.detailsDirty}
+              disabled={
+                idsFor('apply').length === 0 || busy !== null || scope.detailsDirty
+              }
               title={
                 scope.detailsDirty
                   ? 'Save the Details form before applying'
