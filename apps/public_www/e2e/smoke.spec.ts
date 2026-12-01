@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { revealSearchActivities } from './reveal-search-activities';
+
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -20,6 +22,7 @@ test('search lists fixture activities that link to detail pages', async ({
 }) => {
   const errors = collectPageErrors(page);
   await page.goto('/en/search/');
+  await revealSearchActivities(page);
 
   const cards = page.locator('article.listing-card');
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });

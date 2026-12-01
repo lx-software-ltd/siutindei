@@ -355,6 +355,44 @@ describe('SearchMapSplitLayout', () => {
     expect(screen.getByRole('button', { name: copy.mapAriaLabel })).toBeInTheDocument();
   });
 
+  it('opens the shared venue from a pin and from its header, then closes it', () => {
+    const shared = (id: string, name: string): ActivityListing => {
+      const listing = buildListing(id, name, 22.32);
+      return {
+        ...listing,
+        organization: { ...listing.organization, id: 'org-shared', name: 'Shared Studio' },
+        location: { ...listing.location, id: 'loc-shared' },
+      };
+    };
+    const { copy } = renderLayout({
+      listings: [shared('act-1', 'Kowloon art'), shared('act-2', 'Harbour music')],
+      selectedId: null,
+    });
+
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const header = within(list).getByRole('button', { name: /Shared Studio/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(list.querySelector('.search-venue-group__panel')).toHaveAttribute('data-open', 'false');
+    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+    expect(within(list).getByRole('button', { name: /Harbour music/ })).toBeInTheDocument();
+    expect(list.querySelector('.search-venue-group__panel')).toHaveAttribute('data-open', 'true');
+
+    const sheet = document.querySelector<HTMLElement>('.search-map-split-layout__sheet');
+    expect(sheet).not.toBeNull();
+    expect(within(sheet as HTMLElement).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-2',
+    );
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(list.querySelector('.search-venue-group__panel')).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
+    expect(within(sheet as HTMLElement).queryByRole('link', { name: /Harbour music/ })).toBeNull();
+  });
+
   it('mounts the map canvas on the first load before listings arrive', () => {
     const { copy } = renderLayout({
       isLoading: true,
