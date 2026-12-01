@@ -932,6 +932,10 @@ export function OrganizationsPanel({
           'organizations',
           mode
         ).get(current.id);
+        if (panel.isDirty()) {
+          panel.rememberItem(fresh);
+          return;
+        }
         panel.replaceItem(fresh);
       }}
     >

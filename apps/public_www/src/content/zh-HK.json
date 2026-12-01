@@ -288,7 +288,8 @@
     "viewToggleLabel": "顯示方式",
     "previousLabel": "上一個",
     "nextLabel": "下一個",
-    "mapPinManyLabel": "{name}。此處有 {count} 個活動。再按一下到下一個。"
+    "mapPinManyLabel": "{name}。此處有 {count} 個活動。再按一下到下一個。",
+    "venueActivitiesLabel": "{count} 個活動"
   },
   "activityDetail": {
     "loadingLabel": "載入活動中...",

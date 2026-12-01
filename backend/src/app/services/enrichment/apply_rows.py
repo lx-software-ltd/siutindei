@@ -76,7 +76,8 @@ def apply_one(
         _apply_org(session, org, proposal, proposed)
         return
     if proposal.kind == "add_media":
-        apply_media(session, org, proposed, copy_image=copy_image)
+        stored = apply_media(session, org, proposed, copy_image=copy_image)
+        proposal.proposed_value = {**proposed, "stored_url": stored}
         return
     if proposal.kind == "create_location":
         _apply_location(session, org, proposal, proposed, override)

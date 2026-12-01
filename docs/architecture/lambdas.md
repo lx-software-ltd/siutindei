@@ -219,7 +219,7 @@ their primary responsibilities.
   import settings and publishes `data_quality_run_id` after commit.
   Locations is included only when a venue or activity was saved, and
   categories only when an activity was saved. A busy check is published
-  again up to twice, delayed ten minutes, before it is marked busy. Crawl uses proxy `type: "crawl"` and stops after 20 seconds;
+  again up to twice, delayed ten minutes, before it is marked busy. A page whose HTML is only a script shell is read from the JSON URLs that same-site script passes to `fetch`. Secret-like fields are dropped, and a shell with nothing readable still ends as `render_required`. Crawl uses proxy `type: "crawl"` and stops after 20 seconds;
   extract is a second delivery because both stages do not fit in the
   120 second function. Extract reads the category-suggestion model,
   fallbacks, and data-collection flag on the session it already holds

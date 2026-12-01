@@ -511,9 +511,12 @@ export interface paths {
          *     Nothing is applied automatically. A dismissed website picture
          *     (`add_media`, including a logo) can be applied later. A dismissed
          *     leaflet cannot, because its file is removed on dismiss. Applying
-         *     a picture clears every dismissed copy of that hash. Any other
-         *     dismissed row stays final. A hash that is still dismissed is
-         *     not suggested again. When at least one proposal
+         *     a picture clears every dismissed copy of that hash and records
+         *     the gallery address as `stored_url` on the proposal. That address
+         *     is not part of the hash. Dismissing an applied picture removes
+         *     it from the organization's media. Any other dismissed row stays
+         *     final. A hash that is still dismissed is not suggested again.
+         *     When at least one proposal
          *     is applied, the response includes `data_quality_run_id` for
          *     the checks selected in import settings. Locations is included
          *     only when a venue or activity was saved, and categories only
@@ -585,8 +588,13 @@ export interface paths {
         put?: never;
         /**
          * Dismiss selected enrichment proposals
-         * @description Admin only. A dismissed proposal stores its hash so a later
-         *     run does not suggest the same value again.
+         * @description Admin only. A pending proposal can be dismissed. An applied
+         *     picture (`add_media`, including a logo or a leaflet) can be
+         *     dismissed too, and that removes it from the organization's
+         *     media. A dismissed proposal stores its hash so a later run
+         *     does not suggest the same value again. Removing that picture
+         *     from the organization's media marks the applied proposal
+         *     dismissed.
          */
         post: {
             parameters: {

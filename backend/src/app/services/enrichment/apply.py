@@ -13,6 +13,7 @@ from app.db.audit import AuditService
 from app.db.models import Organization
 from app.db.models.org_enrichment import OrgEnrichmentProposal
 from app.exceptions import AppError, ValidationError
+from app.services.enrichment.apply_media import detach_media, gallery_url
 from app.services.enrichment.apply_rows import apply_one
 from app.services.enrichment.constants import MAX_APPLY_IDS
 from app.utils.logging import get_logger
@@ -123,6 +124,33 @@ def apply_proposals(
     return results, quality_run_id
 
 
+def dismiss_removed_media(
+    session: Session,
+    org: Organization,
+    removed: list[str],
+) -> None:
+    """A picture taken off the organization is a dismissed proposal."""
+    removed_set = {url for url in removed if url}
+    if not removed_set:
+        return
+    rows = session.scalars(
+        select(OrgEnrichmentProposal).where(
+            OrgEnrichmentProposal.org_id == org.id,
+            OrgEnrichmentProposal.kind == "add_media",
+            OrgEnrichmentProposal.status == "applied",
+        )
+    ).all()
+    actor = _session_actor(session)
+    now = datetime.now(UTC)
+    for row in rows:
+        proposed = row.proposed_value if isinstance(row.proposed_value, dict) else {}
+        if gallery_url(proposed) not in removed_set:
+            continue
+        row.status = "dismissed"
+        row.decided_by = actor
+        row.decided_at = now
+
+
 def _can_apply(proposal: OrgEnrichmentProposal) -> bool:
     """Pending rows, and a website picture an admin dismissed earlier.
 
@@ -188,19 +216,77 @@ def dismiss_proposals(
 ) -> list[dict[str, Any]]:
     if not ids or len(ids) > MAX_APPLY_IDS:
         raise ValidationError("ids must contain 1 to 200 proposals", field="ids")
+    org = session.get(Organization, org_id)
     results = []
     for raw_id in ids:
         proposal = _load(session, org_id, raw_id)
-        if proposal is None or proposal.status != "pending":
+        if proposal is None or not _can_dismiss(proposal):
             results.append({"id": raw_id, "status": "error", "error": "not pending"})
             continue
-        proposal.status = "dismissed"
-        proposal.decided_by = user_id
-        proposal.decided_at = datetime.now(UTC)
+        if proposal.kind == "add_media" and proposal.status == "applied":
+            _dismiss_applied_picture(session, org, proposal, user_id)
+        else:
+            proposal.status = "dismissed"
+            proposal.decided_by = user_id
+            proposal.decided_at = datetime.now(UTC)
         _delete_dismissed_leaflet(session, org_id, proposal)
         results.append({"id": raw_id, "status": "dismissed"})
     session.flush()
     return results
+
+
+def _can_dismiss(proposal: OrgEnrichmentProposal) -> bool:
+    """Pending rows, and a picture that is already on the organization."""
+    if proposal.status == "pending":
+        return True
+    return proposal.status == "applied" and proposal.kind == "add_media"
+
+
+def _dismiss_applied_picture(
+    session: Session,
+    org: Organization | None,
+    proposal: OrgEnrichmentProposal,
+    user_id: str | None,
+) -> None:
+    """Drop the gallery entry, then remember the picture as dismissed."""
+    proposed = (
+        proposal.proposed_value if isinstance(proposal.proposed_value, dict) else {}
+    )
+    url = gallery_url(proposed)
+    if org is not None:
+        detach_media(session, org, url)
+    now = datetime.now(UTC)
+    proposal.status = "dismissed"
+    proposal.decided_by = user_id
+    proposal.decided_at = now
+    if org is None or not url:
+        return
+    others = session.scalars(
+        select(OrgEnrichmentProposal).where(
+            OrgEnrichmentProposal.org_id == org.id,
+            OrgEnrichmentProposal.kind == "add_media",
+            OrgEnrichmentProposal.status == "applied",
+            OrgEnrichmentProposal.id != proposal.id,
+        )
+    ).all()
+    for other in others:
+        other_value = (
+            other.proposed_value if isinstance(other.proposed_value, dict) else {}
+        )
+        if gallery_url(other_value) != url:
+            continue
+        other.status = "dismissed"
+        other.decided_by = user_id
+        other.decided_at = now
+
+
+def _session_actor(session: Session) -> str | None:
+    bind = session.get_bind()
+    if bind is None or bind.dialect.name != "postgresql":
+        return None
+    value = session.scalar(text("SELECT current_setting('app.current_user_id', true)"))
+    actor = str(value or "").strip()
+    return actor or None
 
 
 def _stage_quality(

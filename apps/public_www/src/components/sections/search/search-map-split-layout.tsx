@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Locale } from '@/content/locales';
 import type { SiteContent } from '@/content/types';
@@ -8,9 +8,11 @@ import { ActivityGoogleMap } from '@/components/shared/maps/activity-google-map'
 import { isGoogleMapsEnabled } from '@/lib/google-maps/config';
 import { iconSrcForKind } from '@/lib/home-wizard/choice-icons';
 import { listingsWithCoordinates } from '@/lib/google-maps/coordinates';
+import { groupListingsByVenue, type VenueGroup } from '@/lib/activities/group-by-venue';
 import type { ActivityListing } from '@/lib/activities/types';
 
 import { SearchMapListItem, type SearchMapListItemLabels } from './search-map-list-item';
+import { SearchVenueGroup } from './search-venue-group';
 
 /** The phone layout in globals.css where the map fills a page that does not scroll. */
 const PHONE_MAP_QUERY =
@@ -42,6 +44,8 @@ interface SearchMapSplitLayoutProps {
   readonly loadMore?: SearchMapLoadMore;
   /** Adds another layer of pins beside the results, such as family-friendly food. */
   readonly layerToggle?: SearchMapLayerToggle;
+  /** Closes the open venue when the search changes. */
+  readonly resetKey?: string;
 }
 
 interface MapPaneBodyProps {
@@ -49,7 +53,7 @@ interface MapPaneBodyProps {
   readonly copy: SiteContent['searchPage'];
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
-  readonly onSelect: (activityId: string) => void;
+  readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly isLoading: boolean;
   readonly mappableCount: number;
 }
@@ -139,7 +143,19 @@ function listPaddingTop(list: HTMLElement): number {
  * padding. A list that is not a scroll box is left alone, so a pin tap
  * does not scroll the page.
  */
-function scrollListRowToTop(list: HTMLElement, activityId: string): void {
+function rowSelector(activityId: string, locationId?: string): string {
+  const activity = CSS.escape(activityId);
+  if (!locationId) {
+    return `[data-activity-id="${activity}"]`;
+  }
+  return `[data-activity-id="${activity}"][data-location-id="${CSS.escape(locationId)}"]`;
+}
+
+function scrollListRowToTop(
+  list: HTMLElement,
+  activityId: string,
+  locationId?: string,
+): void {
   if (
     list.clientHeight === 0 ||
     list.scrollHeight <= list.clientHeight + 1 ||
@@ -147,9 +163,7 @@ function scrollListRowToTop(list: HTMLElement, activityId: string): void {
   ) {
     return;
   }
-  const row = list.querySelector<HTMLElement>(
-    `[data-activity-id="${CSS.escape(activityId)}"]`,
-  );
+  const row = list.querySelector<HTMLElement>(rowSelector(activityId, locationId));
   if (!row) {
     return;
   }
@@ -168,7 +182,7 @@ function centredCardId(track: HTMLElement): string | null {
   const centre = track.scrollLeft + track.clientWidth / 2;
   let nearestId: string | null = null;
   let nearestDistance = Number.POSITIVE_INFINITY;
-  for (const card of track.querySelectorAll<HTMLElement>('[data-activity-id]')) {
+  for (const card of track.querySelectorAll<HTMLElement>(':scope > [data-activity-id]')) {
     const distance = Math.abs(card.offsetLeft + card.clientWidth / 2 - centre);
     if (distance < nearestDistance) {
       nearestDistance = distance;
@@ -183,21 +197,33 @@ function centredCardId(track: HTMLElement): string | null {
  * card to the centre, a swipe selects the pin of the card it lands on, and
  * a tap on a card opens the activity.
  */
+function representedListing(group: VenueGroup, selectedId: string | null): ActivityListing {
+  return (
+    group.listings.find((listing) => listing.activity.id === selectedId) ?? group.listings[0]
+  );
+}
+
 function MapCardSheet({
   locale,
-  listings,
+  groups,
   selectedId,
+  expandedKey,
+  onToggle,
   onSelect,
   labels,
+  countLabel,
   loadMore,
   loadMoreLabel,
   ariaLabel,
 }: {
   readonly locale: Locale;
-  readonly listings: readonly ActivityListing[];
+  readonly groups: readonly VenueGroup[];
   readonly selectedId: string | null;
+  readonly expandedKey: string | null;
+  readonly onToggle: (group: VenueGroup) => void;
   readonly onSelect: (activityId: string) => void;
   readonly labels: SearchMapListItemLabels;
+  readonly countLabel: string;
   readonly loadMore?: SearchMapLoadMore;
   readonly loadMoreLabel: string;
   readonly ariaLabel: string;
@@ -216,7 +242,9 @@ function MapCardSheet({
     if (!track || !selectedId) {
       return;
     }
-    const card = track.querySelector<HTMLElement>(`[data-activity-id="${CSS.escape(selectedId)}"]`);
+    const card = track.querySelector<HTMLElement>(
+      `:scope > [data-activity-id="${CSS.escape(selectedId)}"]`,
+    );
     if (!card || typeof track.scrollTo !== 'function') {
       return;
     }
@@ -264,23 +292,52 @@ function MapCardSheet({
         aria-label={ariaLabel}
         className="listing-carousel__track flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1"
       >
-        {listings.map((listing) => (
-          <li
-            key={listing.activity.id}
-            data-activity-id={listing.activity.id}
-            className="w-[86%] max-w-sm shrink-0 snap-center"
-          >
-            <SearchMapListItem
-              kind="summary"
-              compact
-              locale={locale}
-              listing={listing}
-              isSelected={selectedId === listing.activity.id}
-              labels={labels}
-              className="h-full"
-            />
-          </li>
-        ))}
+        {groups.map((group) => {
+          const represented = representedListing(group, selectedId);
+          const shared = group.listings.length > 1;
+          return (
+            <li
+              key={group.key}
+              data-activity-id={represented.activity.id}
+              data-location-id={represented.location.id}
+              className="w-[86%] max-w-sm shrink-0 snap-center"
+            >
+              {shared ? (
+                <SearchVenueGroup
+                  locale={locale}
+                  listings={group.listings}
+                  countLabel={countLabel}
+                  isOpen={expandedKey === group.key}
+                  isSelected={group.listings.some((listing) => listing.activity.id === selectedId)}
+                  constrainHeight
+                  onToggle={() => onToggle(group)}
+                >
+                  {group.listings.map((listing) => (
+                    <SearchMapListItem
+                      key={listing.activity.id}
+                      kind="summary"
+                      compact
+                      locale={locale}
+                      listing={listing}
+                      isSelected={selectedId === listing.activity.id}
+                      labels={labels}
+                    />
+                  ))}
+                </SearchVenueGroup>
+              ) : (
+                <SearchMapListItem
+                  kind="summary"
+                  compact
+                  locale={locale}
+                  listing={represented}
+                  isSelected={selectedId === represented.activity.id}
+                  labels={labels}
+                  className="h-full"
+                />
+              )}
+            </li>
+          );
+        })}
         {loadMore?.hasMore ? (
           <li className="flex w-40 shrink-0 snap-center items-center">
             <LoadMoreButton loadMore={loadMore} label={loadMoreLabel} className="w-full" />
@@ -300,13 +357,31 @@ export function SearchMapSplitLayout({
   isLoading,
   loadMore,
   layerToggle,
+  resetKey = '',
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [pinnedLocationId, setPinnedLocationId] = useState<string | null>(null);
   const listRef = useRef<HTMLElement>(null);
-  const mappableCount = listingsWithCoordinates(listings).length;
+  const groups = useMemo(() => groupListingsByVenue(listings), [listings]);
+  const venueListings = useMemo(
+    () => groups.flatMap((group) => group.listings),
+    [groups],
+  );
+  useEffect(() => {
+    setExpandedKey(null);
+    setPinnedLocationId(null);
+  }, [resetKey]);
+  const mappableCount = listingsWithCoordinates(venueListings).length;
   const mapsEnabled = isGoogleMapsEnabled();
   const selectedListing =
-    listings.find((listing) => listing.activity.id === selectedId) ?? null;
+    venueListings.find(
+      (listing) =>
+        listing.activity.id === selectedId &&
+        (pinnedLocationId === null || listing.location.id === pinnedLocationId),
+    ) ??
+    venueListings.find((listing) => listing.activity.id === selectedId) ??
+    null;
   const showMapCards = !isLoading && listings.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
     imageFallback: copy.imageFallbackLabel,
@@ -315,10 +390,35 @@ export function SearchMapSplitLayout({
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
 
-  function selectFromPin(activityId: string) {
+  function toggleGroup(group: VenueGroup) {
+    const opening = expandedKey !== group.key;
+    setExpandedKey(opening ? group.key : null);
+    if (!opening) {
+      return;
+    }
+    const first = group.listings[0];
+    onSelect(first.activity.id);
+    setPinnedLocationId(first.location.id);
+  }
+
+  function selectActivity(activityId: string, locationId: string) {
     onSelect(activityId);
+    setPinnedLocationId(locationId);
+  }
+
+  function selectFromPin(activityId: string, locationId?: string) {
+    onSelect(activityId);
+    setPinnedLocationId(locationId ?? null);
+    const group = groups.find((entry) =>
+      entry.listings.some(
+        (listing) =>
+          listing.activity.id === activityId &&
+          (locationId === undefined || listing.location.id === locationId),
+      ),
+    );
+    setExpandedKey(group && group.listings.length > 1 ? group.key : null);
     if (listRef.current) {
-      scrollListRowToTop(listRef.current, activityId);
+      scrollListRowToTop(listRef.current, activityId, locationId);
     }
   }
 
@@ -354,19 +454,59 @@ export function SearchMapSplitLayout({
           <p className="text-center text-sm text-ink-700">{copy.mapEmptyLabel}</p>
         ) : null}
         <ul className="search-map-split-layout__list-items gap-3">
-          {listings.map((listing) => (
-            <li key={listing.activity.id} data-activity-id={listing.activity.id}>
-              <SearchMapListItem
-                kind="select"
-                locale={locale}
-                listing={listing}
-                isSelected={selectedId === listing.activity.id}
-                labels={labels}
-                onSelect={() => onSelect(listing.activity.id)}
-                className="h-full"
-              />
-            </li>
-          ))}
+          {groups.map((group) => {
+            const first = group.listings[0];
+            const shared = group.listings.length > 1;
+            return (
+              <li
+                key={group.key}
+                data-activity-id={shared ? undefined : first.activity.id}
+                data-location-id={shared ? undefined : first.location.id}
+                className={shared ? 'col-span-full' : undefined}
+              >
+                {shared ? (
+                  <SearchVenueGroup
+                    locale={locale}
+                    listings={group.listings}
+                    countLabel={copy.venueActivitiesLabel}
+                    isOpen={expandedKey === group.key}
+                    isSelected={group.listings.some(
+                      (listing) => listing.activity.id === selectedId,
+                    )}
+                    onToggle={() => toggleGroup(group)}
+                  >
+                    {group.listings.map((listing) => (
+                      <div
+                        key={listing.activity.id}
+                        data-activity-id={listing.activity.id}
+                        data-location-id={listing.location.id}
+                      >
+                        <SearchMapListItem
+                          kind="select"
+                          locale={locale}
+                          listing={listing}
+                          isSelected={selectedId === listing.activity.id}
+                          labels={labels}
+                          onSelect={() => selectActivity(listing.activity.id, listing.location.id)}
+                          className="h-full"
+                        />
+                      </div>
+                    ))}
+                  </SearchVenueGroup>
+                ) : (
+                  <SearchMapListItem
+                    kind="select"
+                    locale={locale}
+                    listing={first}
+                    isSelected={selectedId === first.activity.id}
+                    labels={labels}
+                    onSelect={() => selectActivity(first.activity.id, first.location.id)}
+                    className="h-full"
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
         {loadMore?.hasMore ? (
           <LoadMoreButton loadMore={loadMore} label={copy.loadMoreLabel} className="py-6" />
@@ -421,7 +561,7 @@ export function SearchMapSplitLayout({
         <MapPaneBody
           locale={locale}
           copy={copy}
-          listings={listings}
+          listings={venueListings}
           selectedId={selectedId}
           onSelect={selectFromPin}
           isLoading={isLoading}
@@ -430,10 +570,13 @@ export function SearchMapSplitLayout({
         {showMapCards ? (
           <MapCardSheet
             locale={locale}
-            listings={listings}
+            groups={groups}
             selectedId={selectedId}
+            expandedKey={expandedKey}
+            onToggle={toggleGroup}
             onSelect={onSelect}
             labels={labels}
+            countLabel={copy.venueActivitiesLabel}
             loadMore={loadMore}
             loadMoreLabel={copy.loadMoreLabel}
             ariaLabel={copy.resultsLabel}

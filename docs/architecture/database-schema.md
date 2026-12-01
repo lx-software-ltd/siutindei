@@ -463,7 +463,7 @@ Columns:
 - `confidence` (numeric), `unverified` (boolean)
 - `evidence` (jsonb)
 - `status` (text) — `pending`, `applied`, `dismissed`, or `superseded`
-- `proposed_hash` (text) — identity of the suggestion; a dismissed hash is not proposed again. Applying that picture clears every dismissed copy of the hash.
+- `proposed_hash` (text) — identity of the suggestion; a dismissed hash is not proposed again. Applying that picture clears every dismissed copy of the hash. An applied picture also stores `stored_url` in `proposed_value`. That address is not part of the hash. Dismissing the picture, or removing that address from the organization's media, sets the proposal back to `dismissed`.
 - `decided_by` / `decided_at` (optional)
 - `created_at` (timestamptz)
 

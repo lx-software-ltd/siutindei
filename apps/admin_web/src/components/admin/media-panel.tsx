@@ -4,7 +4,8 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, SetStateAction } from 'react';
 
 import { ApiError } from '../../lib/api-client';
-import { refreshCatalogHistory } from '../../lib/admin-query-client';
+import { adminQueryKeys } from '../../lib/admin-query-keys';
+import { getAdminQueryClient, refreshCatalogHistory } from '../../lib/admin-query-client';
 import {
   deleteOrganizationMedia,
 } from '../../lib/api-client-media';
@@ -457,6 +458,9 @@ export function MediaPanel({ mode = 'admin' }: MediaPanelProps) {
       setHasUnsavedChanges(false);
       setSuccessMessage('Media saved successfully.');
       refreshCatalogHistory();
+      await getAdminQueryClient().invalidateQueries({
+        queryKey: adminQueryKeys.orgEnrichment(selectedOrgId),
+      });
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Unable to save media.';

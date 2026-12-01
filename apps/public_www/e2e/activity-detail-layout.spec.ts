@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { revealSearchActivities } from './reveal-search-activities';
+
 const VIEWPORTS = [
   { name: 'phone portrait', width: 390, height: 844 },
   { name: 'phone landscape', width: 844, height: 390 },
@@ -14,6 +16,7 @@ const PRICE_TEXT = /HK\$\d/;
 
 async function pricedActivityHref(page: Page): Promise<string> {
   await page.goto('/en/search/?price=400&view=list');
+  await revealSearchActivities(page);
   const link = page.locator('article.listing-card h3 a').first();
   await expect(link).toBeVisible({ timeout: 30_000 });
   const href = await link.getAttribute('href');

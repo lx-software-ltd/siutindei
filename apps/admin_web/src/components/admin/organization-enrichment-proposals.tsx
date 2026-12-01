@@ -310,7 +310,7 @@ export function ProposalTable({
         {rows.map((row) => {
           const current = currentText(row.current_value);
           const pending = row.status === 'pending';
-          const selectable = proposalCanApply(row);
+          const selectable = proposalCanDecide(row);
           return (
             <tr key={row.id}>
               <AdminDataTableCell>
@@ -840,6 +840,38 @@ export function proposalCanApply(row: {
   );
 }
 
+/** Pending rows, and a picture that is already on the organization. */
+export function proposalCanDismiss(row: { status: string; kind: string }): boolean {
+  if (row.status === 'pending') {
+    return true;
+  }
+  return row.kind === 'add_media' && row.status === 'applied';
+}
+
+/** A row whose apply or dismiss decision can still be changed. */
+export function proposalCanDecide(row: {
+  status: string;
+  kind: string;
+  proposed_value?: { leaflet?: unknown };
+}): boolean {
+  return proposalCanApply(row) || proposalCanDismiss(row);
+}
+
+export function enrichmentDecisionIds(
+  action: 'apply' | 'dismiss',
+  selected: readonly string[],
+  rows: readonly {
+    id: string;
+    status: string;
+    kind: string;
+    proposed_value?: { leaflet?: unknown };
+  }[]
+): string[] {
+  const chosen = new Set(selected);
+  const allow = action === 'apply' ? proposalCanApply : proposalCanDismiss;
+  return rows.filter((row) => chosen.has(row.id) && allow(row)).map((row) => row.id);
+}
+
 /** The apply bar stays up for pending rows, or once a picture is selected. */
 export function enrichmentActionsVisible(
   rows: readonly {
@@ -854,7 +886,7 @@ export function enrichmentActionsVisible(
     return true;
   }
   const chosen = new Set(selected);
-  return rows.some((row) => chosen.has(row.id) && proposalCanApply(row));
+  return rows.some((row) => chosen.has(row.id) && proposalCanDecide(row));
 }
 
 export function selectionAfterToggle(

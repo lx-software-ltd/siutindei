@@ -331,5 +331,10 @@ export function useResourceEditor<T extends { id: string }, TForm>({
       setFormStateRaw(itemToFormRef.current(item));
       clearDirty();
     },
+    rememberItem: (item: T) => {
+      list.setItems((prev) =>
+        prev.map((row) => (row.id === item.id ? item : row))
+      );
+    },
   };
 }
