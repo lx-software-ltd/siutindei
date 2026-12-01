@@ -193,11 +193,13 @@ export function currentText(value: Record<string, unknown> | null): string {
   return parts.length === 0 ? 'Empty' : parts.join(' · ');
 }
 
-function mediaPreviewUrl(value: Record<string, unknown> | null): string | null {
-  if (!value || typeof value.source_url !== 'string') {
+const IMAGE_PATH = /\.(?:jpe?g|png|gif|webp|avif)$/i;
+
+function httpUrl(value: unknown): string | null {
+  if (typeof value !== 'string') {
     return null;
   }
-  const raw = value.source_url.trim();
+  const raw = value.trim();
   if (!raw) {
     return null;
   }
@@ -212,32 +214,89 @@ function mediaPreviewUrl(value: Record<string, unknown> | null): string | null {
   }
 }
 
+/**
+ * The same file on WordPress.com's image host.
+ *
+ * Some provider sites answer an image request with a bot page. An img
+ * element cannot complete that page, so the preview fails. This host
+ * fetches the file and returns the picture.
+ */
+export function wordpressPreviewUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return null;
+  }
+  if (url.username || url.password) {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (
+    host === 'i0.wp.com' ||
+    host.endsWith('.wp.com') ||
+    host.endsWith('.amazonaws.com')
+  ) {
+    return null;
+  }
+  if (!IMAGE_PATH.test(url.pathname)) {
+    return null;
+  }
+  return `https://i0.wp.com/${host}${url.pathname}`;
+}
+
+/** Stored copy, then the provider address, then the WordPress.com file. */
+export function mediaPreviewUrls(value: Record<string, unknown> | null): string[] {
+  if (!value) {
+    return [];
+  }
+  const stored = httpUrl(value.stored_url);
+  const source = httpUrl(value.source_url);
+  const urls: string[] = [];
+  if (stored) {
+    urls.push(stored);
+  }
+  if (source && source !== stored) {
+    urls.push(source);
+  }
+  const mirror = source ? wordpressPreviewUrl(source) : null;
+  if (mirror && !urls.includes(mirror)) {
+    urls.push(mirror);
+  }
+  return urls;
+}
+
 function ProposalValue({ row }: { row: EnrichmentProposal }) {
-  const preview = row.kind === 'add_media' ? mediaPreviewUrl(row.proposed_value) : null;
-  if (!preview) {
+  const previews = row.kind === 'add_media' ? mediaPreviewUrls(row.proposed_value) : [];
+  if (previews.length === 0) {
     return <>{proposedText(row.proposed_value)}</>;
   }
   const alt =
     typeof row.proposed_value.alt === 'string' ? row.proposed_value.alt.trim() : '';
-  const caption = alt && alt !== preview ? alt : '';
+  const caption = alt && !previews.includes(alt) ? alt : '';
   const rest = { ...row.proposed_value };
   delete rest.source_url;
+  delete rest.stored_url;
   delete rest.alt;
   delete rest.logo;
   delete rest.copyright_notice;
   const extra = proposedText(rest);
   return (
     <div className='space-y-2'>
-      <MediaPreview src={preview} alt={caption || 'Proposed media'} />
+      <MediaPreview srcs={previews} alt={caption || 'Proposed media'} />
       {caption ? <div>{caption}</div> : null}
       {extra !== 'Empty' ? <div>{extra}</div> : null}
     </div>
   );
 }
 
-function MediaPreview({ src, alt }: { src: string; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
+function MediaPreview({ srcs, alt }: { srcs: string[]; alt: string }) {
+  const [index, setIndex] = useState(0);
+  const src = srcs[index];
+  if (!src) {
     return <p className='text-xs text-ink-500'>Preview unavailable</p>;
   }
   return (
@@ -248,7 +307,7 @@ function MediaPreview({ src, alt }: { src: string; alt: string }) {
       className='h-28 w-full max-w-xs rounded-md border border-brand-100 bg-brand-50 object-contain'
       loading='lazy'
       referrerPolicy='no-referrer'
-      onError={() => setFailed(true)}
+      onError={() => setIndex((current) => current + 1)}
     />
   );
 }

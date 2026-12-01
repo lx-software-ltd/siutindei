@@ -898,6 +898,23 @@ test.describe('Organizations Panel', () => {
     ).toHaveCount(0);
   });
 
+  test('shows a crawled picture when the provider address is not an image', async ({
+    adminPage,
+  }) => {
+    await adminPage.route('https://cdn.example/class.png', (route) => route.abort());
+    await adminPage.goto('/admin/dashboard?section=organizations&org=org-1');
+    await adminPage.getByTestId('enrich-from-website').click();
+    const media = adminPage
+      .getByRole('heading', { name: 'Media', exact: true })
+      .locator('xpath=ancestor::section[1]');
+    const preview = media.getByRole('img', { name: 'Children painting' });
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveAttribute(
+      'src',
+      'https://i0.wp.com/cdn.example/class.png'
+    );
+  });
+
   test('applies a picture that was dismissed', async ({ adminPage }) => {
     let applyBody: { ids?: string[] } = {};
     await adminPage.route(
