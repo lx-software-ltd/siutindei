@@ -32,6 +32,7 @@ from app.db.queries import (
 from app.db.search_conditions import (
     UNPRICED_SORT_KEY,
 )
+from app.db.search_mix import activity_mix_key
 from app.services.staging_search_matching import matches, row_class_price
 
 _FIXTURE_CACHE: dict[str, Any] | None = None
@@ -64,7 +65,9 @@ def fetch_staging_search_response(
     ]
     if filters.sort == "price":
         matched.sort(key=_price_sort_key)
-    row_key = _price_sort_key if filters.sort == "price" else _sort_key
+    elif filters.sort == "mixed":
+        matched.sort(key=_mix_sort_key)
+    row_key = _row_key(filters.sort)
 
     requested_limit = filters.limit
     start_index = 0
@@ -81,6 +84,8 @@ def fetch_staging_search_response(
                 price_key if price_key is not None else UNPRICED_SORT_KEY,
                 *time_key,
             )
+        elif filters.sort == "mixed":
+            cursor_key = (filters.cursor.mix_key or "", str(filters.cursor.schedule_id))
         for index, row in enumerate(matched):
             if row_key(row) > cursor_key:
                 start_index = index
@@ -102,6 +107,11 @@ def fetch_staging_search_response(
             UUID(sort_meta["schedule_id"]),
             sort=filters.sort,
             price_key=_price_sort_key(last)[0] if filters.sort == "price" else None,
+            mix_key=(
+                activity_mix_key(UUID(last["activity"]["id"]))
+                if filters.sort == "mixed"
+                else None
+            ),
         )
 
     total = None
@@ -114,6 +124,18 @@ def fetch_staging_search_response(
         area_scope=search_area_scope_labels(),
         total=total,
     )
+
+
+def _row_key(sort: str):
+    if sort == "price":
+        return _price_sort_key
+    if sort == "mixed":
+        return _mix_sort_key
+    return _sort_key
+
+
+def _mix_sort_key(row: dict[str, Any]) -> tuple[str, str]:
+    return (activity_mix_key(UUID(row["activity"]["id"])), row["_sort"]["schedule_id"])
 
 
 def _price_sort_key(row: dict[str, Any]) -> tuple[Any, ...]:
@@ -383,6 +405,7 @@ def _encode_cursor(
     *,
     sort: str = "time",
     price_key: Decimal | None = None,
+    mix_key: str | None = None,
 ) -> str:
     import base64
 
@@ -391,7 +414,10 @@ def _encode_cursor(
         "day_of_week_utc": day_of_week_utc,
         "start_minutes_utc": start_minutes_utc,
     }
-    if sort != "time":
+    if sort == "mixed":
+        body["sort"] = "mixed"
+        body["mix_key"] = mix_key
+    elif sort != "time":
         body["sort"] = sort
         body["price_key"] = None if price_key is None else str(price_key)
     payload = json.dumps(body).encode("utf-8")

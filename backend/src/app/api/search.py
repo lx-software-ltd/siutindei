@@ -36,6 +36,7 @@ from app.api.search_validation import (
 from app.db.engine import get_engine
 from app.db.models import GeographicArea, PricingType, ScheduleType
 from app.db.queries import (
+    ActivitySearchCursor,
     ActivitySearchFilters,
     applied_search_area_scope,
     category_match_mode,
@@ -174,11 +175,7 @@ def parse_filters(event: Mapping[str, Any]) -> ActivitySearchFilters:
         first_param(params, "date_from"), first_param(params, "date_to")
     )
     cursor = _parse_cursor(first_param(params, "cursor"))
-    if (
-        cursor is not None
-        and cursor.phase == "complete"
-        and cursor.sort != refinements.sort
-    ):
+    if cursor is not None and not _cursor_continues_sort(cursor, refinements.sort):
         raise CursorError("Cursor does not match sort")
 
     return ActivitySearchFilters(
@@ -215,6 +212,19 @@ def parse_filters(event: Mapping[str, Any]) -> ActivitySearchFilters:
         date_from=date_from,
         date_to=date_to,
     )
+
+
+def _cursor_continues_sort(cursor: ActivitySearchCursor, requested: str) -> bool:
+    """True when this cursor was issued for the requested sort.
+
+    Time and price share the incomplete name order, so an incomplete
+    cursor from either continues the other. Mixed uses the activity
+    hash on both the complete page and the incomplete page.
+    """
+
+    if cursor.phase == "complete" or cursor.sort == "mixed" or requested == "mixed":
+        return cursor.sort == requested
+    return True
 
 
 def _staging_search_enabled() -> bool:

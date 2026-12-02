@@ -265,6 +265,7 @@
     "clearFiltersLabel": "全部清除",
     "allAgesLabel": "所有年齡",
     "sortLabel": "排序",
+    "sortMixedLabel": "混合",
     "sortTimeLabel": "日子及時間",
     "sortPriceLabel": "最低價錢",
     "sortChoiceTemplate": "排序：{choice}",

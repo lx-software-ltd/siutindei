@@ -324,11 +324,13 @@ describe('SearchResultsPage', () => {
 
     const sort = within(phoneToolbar()).getByRole('combobox', { name: copy.sortLabel });
     expect([...sort.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'Sort: Mixed',
       'Sort: Day and time',
       'Sort: Lowest price',
     ]);
     const wide = within(wideSummary()).getByRole('combobox', { name: copy.sortLabel });
     expect([...wide.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      copy.sortMixedLabel,
       copy.sortTimeLabel,
       copy.sortPriceLabel,
     ]);

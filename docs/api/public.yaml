@@ -345,16 +345,22 @@ paths:
           in: query
           required: false
           description: |
-            `time` (default) orders by the first session day and time in
-            UTC. `price` orders by the per-class price described under
-            `class_price_max`, cheapest first, with rows that have no
-            per-class price after every priced row, then by time. A
-            cursor only continues the sort it was issued for; another
-            sort returns 400. Incomplete rows always come last.
+            `mixed` (default) orders by a stable hash of the activity
+            id, then the schedule id. The same filters always return
+            the same sequence. Two activities from one organisation can
+            still sit next to each other. `time` orders by the first
+            session day and time in UTC. `price` orders by the per-class
+            price described under `class_price_max`, cheapest first,
+            with rows that have no per-class price after every priced
+            row, then by time. A cursor only continues the sort it was
+            issued for; another sort returns 400. Incomplete rows always
+            come last. Under `mixed` they follow the same activity hash.
+            Under `time` and `price` they follow organisation name, then
+            activity name.
           schema:
             type: string
-            enum: [time, price]
-            default: time
+            enum: [mixed, time, price]
+            default: mixed
         - name: include_total
           in: query
           required: false

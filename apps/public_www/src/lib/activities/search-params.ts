@@ -240,7 +240,8 @@ export function parseSearchFiltersFromQuery(
   const classFilters = kindHasClassFilters(kind);
   const textQuery = searchParams.get('q') ?? '';
 
-  const sort = searchParams.get('sort') === 'price' ? 'price' : undefined;
+  const requestedSort = searchParams.get('sort');
+  const sort = requestedSort === 'price' || requestedSort === 'time' ? requestedSort : undefined;
   return {
     ...(kind ? { kind } : {}),
     ageGroupId,
@@ -311,8 +312,8 @@ export function buildSearchQueryString(
   if (filters.classPriceMax !== null && filters.classPriceMax !== undefined) {
     params.set('price', String(filters.classPriceMax));
   }
-  if (filters.sort === 'price') {
-    params.set('sort', 'price');
+  if (filters.sort === 'time' || filters.sort === 'price') {
+    params.set('sort', filters.sort);
   }
   const view = options?.view ?? 'map';
   params.set('view', view);
@@ -377,6 +378,6 @@ export function filtersToApiParams(
     filters.classPriceMax !== undefined
       ? { classPriceMax: filters.classPriceMax }
       : {}),
-    ...(filters.sort === 'price' ? { sort: 'price' as const } : {}),
+    ...(filters.sort === 'time' || filters.sort === 'price' ? { sort: filters.sort } : {}),
   };
 }

@@ -144,7 +144,7 @@ export interface ActivitySearchResponse {
   readonly total?: number | null;
 }
 
-export type ActivitySearchSort = 'time' | 'price';
+export type ActivitySearchSort = 'mixed' | 'time' | 'price';
 
 export interface ActivitySearchParams {
   readonly age?: number;

@@ -12,7 +12,7 @@ from app.services.listing_kinds import KINDS
 from app.services.schedule_dates import parse_schedule_date
 
 _VIEWS = frozenset({"card", "full"})
-_SORTS = frozenset({"time", "price"})
+_SORTS = frozenset({"mixed", "time", "price"})
 _MIN_QUERY_LENGTH = 2
 _MAX_QUERY_LENGTH = 100
 
@@ -247,9 +247,9 @@ def _validate_flag(value: str | None, field: str) -> bool:
 
 def _validate_sort(sort: str | None) -> str:
     if sort is None or sort.strip() == "":
-        return "time"
+        return "mixed"
     if sort not in _SORTS:
-        raise ValidationError("sort must be time or price", field="sort")
+        raise ValidationError("sort must be mixed, time, or price", field="sort")
     return sort
 
 
