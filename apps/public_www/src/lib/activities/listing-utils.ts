@@ -26,13 +26,10 @@ export function pickTranslation(
   return translations.en || fallback;
 }
 
-/** Every photo of the organisation, then the logo when there is no photo. */
+/** Photos for the activity gallery. The organisation logo is not one of them. */
 export function listingImageUrls(listing: ActivityListing): readonly string[] {
-  const photos = listing.organization.mediaUrls.filter(Boolean);
-  if (photos.length > 0) {
-    return photos;
-  }
-  return listing.organization.logoMediaUrl ? [listing.organization.logoMediaUrl] : [];
+  const logo = listing.organization.logoMediaUrl;
+  return listing.organization.mediaUrls.filter((url) => url && url !== logo);
 }
 
 /** The tile photo: the pin, else the first non-logo URL in alphabetical order. */

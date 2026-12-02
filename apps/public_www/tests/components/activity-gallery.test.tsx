@@ -17,7 +17,6 @@ describe('ActivityGallery', () => {
       <ActivityGallery
         title="Kowloon art"
         imageUrls={PHOTOS}
-        isLogo={false}
         fallbackIconSrc="/images/icons/arts.svg"
         copy={copy}
       />,
@@ -42,25 +41,19 @@ describe('ActivityGallery', () => {
     expect(opened).not.toHaveClass('max-h-[70vh]');
   });
 
-  it('contains the logo frame and covers the other photos', () => {
+  it('leaves the logo out of the carousel and covers the photos', () => {
     const logo = 'https://images.example.com/logo.png';
     const { container } = render(
       <ActivityGallery
         title="Dragons"
         imageUrls={[logo, ...PHOTOS]}
-        isLogo
         logoUrl={logo}
         fallbackIconSrc="/images/icons/arts.svg"
         copy={copy}
       />,
     );
 
-    const logos = container.querySelectorAll(`img[src="${logo}"]`);
-    expect(logos.length).toBeGreaterThan(0);
-    for (const img of logos) {
-      expect(img).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'object-contain');
-      expect(img).not.toHaveClass('object-cover');
-    }
+    expect(container.querySelector(`img[src="${logo}"]`)).toBeNull();
     for (const url of PHOTOS) {
       const photos = container.querySelectorAll(`img[src="${url}"]`);
       expect(photos.length).toBeGreaterThan(0);
@@ -68,5 +61,26 @@ describe('ActivityGallery', () => {
         expect(img).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'object-cover');
       }
     }
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Dragons' })[0]);
+    const opened = document.querySelectorAll('li.aspect-\\[4\\/3\\] img');
+    expect(opened.length).toBe(PHOTOS.length);
+    expect(document.querySelector(`img[src="${logo}"]`)).toBeNull();
+  });
+
+  it('shows the photo fallback when the only image is the logo', () => {
+    const logo = 'https://images.example.com/logo.png';
+    const { container } = render(
+      <ActivityGallery
+        title="Dragons"
+        imageUrls={[logo]}
+        logoUrl={logo}
+        fallbackIconSrc="/images/icons/arts.svg"
+        copy={copy}
+      />,
+    );
+
+    expect(container.querySelector(`img[src="${logo}"]`)).toBeNull();
+    expect(screen.getByText(copy.imageFallbackLabel)).toBeInTheDocument();
   });
 });

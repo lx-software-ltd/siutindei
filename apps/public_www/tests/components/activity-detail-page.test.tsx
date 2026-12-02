@@ -370,6 +370,23 @@ describe('ActivityDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Clay club' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: copy.similarHeading })).not.toBeInTheDocument();
   });
+
+  it('keeps the organisation logo off the photo carousel', async () => {
+    const logo = 'https://images.example.com/logo.png';
+    const photo = 'https://images.example.com/wide.jpg';
+    vi.mocked(fetchActivityListingById).mockResolvedValue(
+      buildListing({
+        organization: { mediaUrls: [logo, photo], logoMediaUrl: logo },
+      }),
+    );
+    const { container } = renderPage();
+
+    await screen.findByRole('heading', { level: 1, name: 'Kowloon art' });
+    const gallery = container.querySelector(`[aria-label="${copy.photosLabel}"]`);
+    expect(gallery?.querySelector(`img[src="${logo}"]`)).toBeNull();
+    expect(gallery?.querySelector(`img[src="${photo}"]`)).not.toBeNull();
+    expect(container.querySelectorAll(`img[src="${logo}"]`).length).toBeGreaterThan(0);
+  });
 });
 
 function formatCount(template: string, count: number): string {
