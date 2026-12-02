@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
+import en from '../src/content/en.json';
+import zh from '../src/content/zh-HK.json';
+
 const ACTIVITY_NAME = 'Example painting class';
 const ORGANISATION = 'Example Studio';
 
@@ -123,13 +126,13 @@ test('organiser channels carry a referral and the site channels do not', async (
   const whatsapp = organiser.getByRole('link', { name: /^WhatsApp/ });
   const whatsappHref = await whatsapp.getAttribute('href');
   expect(new URL(whatsappHref ?? '').searchParams.get('text')).toBe(
-    'Hi, I found you on Siu Tin Dei (siutindei.com).',
+    en.activityDetail.whatsappReferral,
   );
   expect(whatsappHref).not.toContain('utm_source');
 
   const email = organiser.getByRole('link', { name: /^Email/ });
   expect(new URL((await email.getAttribute('href')) ?? '').searchParams.get('subject')).toBe(
-    'From Siu Tin Dei (siutindei.com)',
+    en.activityDetail.emailReferralSubject,
   );
   await expect(email).not.toHaveAttribute('target');
 
@@ -139,16 +142,17 @@ test('organiser channels carry a referral and the site channels do not', async (
 
   await expect(organiser.locator('a', { hasText: 'studio-wechat' })).toHaveCount(0);
 
-  const enquiry = page.getByRole('link', { name: 'Ask on WhatsApp' }).first();
-  const enquiryHref = await enquiry.getAttribute('href');
-  expect(enquiryHref).toContain('https://wa.me/85294460861');
-  expect(new URL(enquiryHref ?? '').searchParams.get('text')).not.toContain('siutindei.com');
-
   const footerWhatsapp = page.locator('footer').getByRole('link', { name: /WhatsApp/ });
-  await expect(footerWhatsapp).toHaveAttribute('href', 'https://wa.me/85294460861');
+  const footerHref = await footerWhatsapp.getAttribute('href');
+  const footerUrl = new URL(footerHref ?? '');
+  expect(footerUrl.searchParams.has('text')).toBe(false);
   await expect(footerWhatsapp).toHaveAttribute('rel', 'noreferrer noopener');
 
-  await organiser.screenshot({ path: '/tmp/organiser-referral-en.png' });
+  const enquiry = page.getByRole('link', { name: 'Ask on WhatsApp' }).first();
+  const enquiryUrl = new URL((await enquiry.getAttribute('href')) ?? '');
+  expect(enquiryUrl.hostname).toBe(footerUrl.hostname);
+  expect(enquiryUrl.pathname).toBe(footerUrl.pathname);
+  expect(enquiryUrl.searchParams.get('text') ?? '').not.toContain('siutindei.com');
 });
 
 test('a Hong Kong page names the site in the organiser WhatsApp and email', async ({ page }) => {
@@ -162,17 +166,15 @@ test('a Hong Kong page names the site in the organiser WhatsApp and email', asyn
   });
 
   const whatsapp = organiser.getByRole('link', { name: /^WhatsApp/ });
-  expect(new URL((await whatsapp.getAttribute('href')) ?? '').searchParams.get('text')).toContain(
-    '小天地',
+  expect(new URL((await whatsapp.getAttribute('href')) ?? '').searchParams.get('text')).toBe(
+    zh.activityDetail.whatsappReferral,
   );
   const email = organiser.getByRole('link', { name: /^電郵/ });
-  expect(new URL((await email.getAttribute('href')) ?? '').searchParams.get('subject')).toContain(
-    '小天地',
+  expect(new URL((await email.getAttribute('href')) ?? '').searchParams.get('subject')).toBe(
+    zh.activityDetail.emailReferralSubject,
   );
   await expect(organiser.getByRole('link', { name: /網站/ })).toHaveAttribute(
     'href',
     'https://studio.example/book?class=1&utm_source=siutindei&utm_medium=referral',
   );
-
-  await organiser.screenshot({ path: '/tmp/organiser-referral-zh.png' });
 });

@@ -1,5 +1,3 @@
-import type { Locale } from '@/content/locales';
-
 /** Query values an organiser's analytics reads as a visit from this site. */
 const SOURCE = 'siutindei';
 const MEDIUM = 'referral';
@@ -7,8 +5,8 @@ const MEDIUM = 'referral';
 /**
  * Hosts where an extra query string does not reach the organiser and can
  * stop the app from opening the profile. The browser referrer still names
- * the site. `wa.me` is listed so a non-chat URL is left intact; chat links
- * are handled before this list.
+ * the site. `wa.me` is listed so a short link such as `wa.me/message/…`
+ * is left intact; a phone chat is handled before this list.
  */
 const QUERY_FREE_SUFFIXES = [
   'instagram.com',
@@ -33,19 +31,13 @@ const QUERY_FREE_SUFFIXES = [
   'siutindei.com',
 ] as const;
 
-const WHATSAPP_CHAT_HOSTS = new Set(['wa.me', 'api.whatsapp.com']);
-
 const SITE_LABELS = ['siutindei', 'com'] as const;
 
-const WHATSAPP_INTRO: Record<Locale, string> = {
-  en: 'Hi, I found you on Siu Tin Dei (siutindei.com).',
-  'zh-HK': '你好，我在小天地 Siu Tin Dei（siutindei.com）看到你們。',
-};
-
-const EMAIL_SUBJECT: Record<Locale, string> = {
-  en: 'From Siu Tin Dei (siutindei.com)',
-  'zh-HK': '來自小天地 Siu Tin Dei（siutindei.com）',
-};
+/** The lines the activity page copy supplies. A caller has to pass the locale's own wording. */
+export interface ReferralCopy {
+  readonly whatsappIntro: string;
+  readonly emailSubject: string;
+}
 
 function bareHost(hostname: string): string {
   return hostname.toLowerCase().replace(/\.$/, '');
@@ -77,7 +69,8 @@ function looksSigned(url: URL): boolean {
       name === 'signature' ||
       name === 'sig' ||
       name === 'md5' ||
-      name.startsWith('x-amz-')
+      name.startsWith('x-amz-') ||
+      name.startsWith('x-goog-')
     ) {
       return true;
     }
@@ -85,9 +78,62 @@ function looksSigned(url: URL): boolean {
   return false;
 }
 
-function withQuery(url: URL): string {
-  const query = url.searchParams.toString().replace(/\+/g, '%20');
-  return `${url.origin}${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
+/** A phone chat. Business short links (`wa.me/message/…`) already carry the business's own text. */
+function isPhoneChat(url: URL): boolean {
+  const host = bareHost(url.hostname);
+  if (host === 'api.whatsapp.com') {
+    return url.pathname.replace(/\/+$/, '') === '/send';
+  }
+  if (host === 'wa.me') {
+    return /^\+?\d+$/.test(url.pathname.replace(/^\/+|\/+$/g, ''));
+  }
+  return false;
+}
+
+/** Appends a query without re-encoding the parameters the organiser already set. */
+function appendRawQuery(href: string, extra: string): string {
+  const hashAt = href.indexOf('#');
+  const hash = hashAt === -1 ? '' : href.slice(hashAt);
+  const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt);
+  const joiner = beforeHash.includes('?') ? '&' : '?';
+  return `${beforeHash}${joiner}${extra}${hash}`;
+}
+
+function decodeKey(rawKey: string): string {
+  try {
+    return decodeURIComponent(rawKey.replace(/\+/g, ' '));
+  } catch {
+    return rawKey;
+  }
+}
+
+/** Sets one query parameter and leaves every other parameter's encoding as it was. */
+function upsertRawParam(href: string, name: string, value: string): string {
+  const hashAt = href.indexOf('#');
+  const hash = hashAt === -1 ? '' : href.slice(hashAt);
+  const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt);
+  const queryAt = beforeHash.indexOf('?');
+  const path = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
+  const query = queryAt === -1 ? '' : beforeHash.slice(queryAt + 1);
+  const encoded = `${encodeURIComponent(name)}=${encodeURIComponent(value)}`;
+  const parts = query === '' ? [] : query.split('&');
+  let seen = false;
+  const next = parts.flatMap((part) => {
+    const eq = part.indexOf('=');
+    const rawKey = eq === -1 ? part : part.slice(0, eq);
+    if (decodeKey(rawKey).toLowerCase() !== name.toLowerCase()) {
+      return [part];
+    }
+    if (seen) {
+      return [];
+    }
+    seen = true;
+    return [encoded];
+  });
+  if (!seen) {
+    next.push(encoded);
+  }
+  return `${path}?${next.join('&')}${hash}`;
 }
 
 function withWebsiteReferral(href: string): string {
@@ -103,9 +149,7 @@ function withWebsiteReferral(href: string): string {
   if (leavesQueryAlone(bareHost(url.hostname)) || hasParam(url, 'utm_source') || looksSigned(url)) {
     return href;
   }
-  url.searchParams.set('utm_source', SOURCE);
-  url.searchParams.set('utm_medium', MEDIUM);
-  return withQuery(url);
+  return appendRawQuery(href, `utm_source=${SOURCE}&utm_medium=${MEDIUM}`);
 }
 
 function hostIsOurs(hostname: string): boolean {
@@ -136,53 +180,46 @@ function alreadyNamesSite(text: string): boolean {
   return false;
 }
 
-function withWhatsappReferral(href: string, locale: Locale): string {
+function withWhatsappReferral(href: string, intro: string): string {
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return href;
   }
-  if (!WHATSAPP_CHAT_HOSTS.has(bareHost(url.hostname))) {
+  if (!isPhoneChat(url)) {
     return href;
   }
   const existing = url.searchParams.get('text') ?? '';
   if (alreadyNamesSite(existing)) {
     return href;
   }
-  const intro = WHATSAPP_INTRO[locale];
   const kept = existing.trim();
-  url.searchParams.set('text', kept ? `${intro}\n${kept}` : intro);
-  return withQuery(url);
+  return upsertRawParam(href, 'text', kept ? `${intro}\n${kept}` : intro);
 }
 
-function withEmailReferral(href: string, locale: Locale): string {
+function withEmailReferral(href: string, subject: string): string {
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return href;
   }
-  if (url.protocol !== 'mailto:') {
+  if (url.protocol !== 'mailto:' || hasParam(url, 'subject')) {
     return href;
   }
-  if (hasParam(url, 'subject')) {
-    return href;
-  }
-  url.searchParams.set('subject', EMAIL_SUBJECT[locale]);
-  const query = url.searchParams.toString().replace(/\+/g, '%20');
-  return query ? `mailto:${url.pathname}?${query}` : `mailto:${url.pathname}`;
+  return upsertRawParam(href, 'subject', subject);
 }
 
 /** The href an organiser opens, with a source that organiser can see. */
-export function referOutboundHref(href: string, locale: Locale): string {
+export function referOutboundHref(href: string, copy: ReferralCopy): string {
   if (href.startsWith('mailto:')) {
-    return withEmailReferral(href, locale);
+    return withEmailReferral(href, copy.emailSubject);
   }
   try {
-    const host = bareHost(new URL(href).hostname);
-    if (WHATSAPP_CHAT_HOSTS.has(host)) {
-      return withWhatsappReferral(href, locale);
+    const url = new URL(href);
+    if (isPhoneChat(url)) {
+      return withWhatsappReferral(href, copy.whatsappIntro);
     }
   } catch {
     return href;
@@ -190,7 +227,13 @@ export function referOutboundHref(href: string, locale: Locale): string {
   return withWebsiteReferral(href);
 }
 
-/** Sends the site origin on a cross-origin navigation, and not the activity path. */
+/**
+ * Opens an http(s) link in a new tab without `noreferrer`, which is what
+ * lets the browser send a referrer. The site already sends
+ * `Referrer-Policy: strict-origin-when-cross-origin`, so the destination
+ * receives the origin and not the activity path. The attribute repeats
+ * that policy so a stricter page policy cannot drop the origin.
+ */
 export function externalAnchorProps(href: string): {
   readonly target: '_blank';
   readonly rel: 'noopener nofollow';

@@ -57,7 +57,10 @@ export function ActivityOrganiser({
   updatedAt,
   copy,
 }: ActivityOrganiserProps) {
-  const links = contactLinks(contact, locale);
+  const links = contactLinks(contact, {
+    whatsappIntro: copy.whatsappReferral,
+    emailSubject: copy.emailReferralSubject,
+  });
   const paragraphs = descriptionParagraphs(description);
   const updated = formatUpdated(locale, updatedAt);
   const kindLabels = copy.contactKindLabels as Record<ContactLinkKind, string>;

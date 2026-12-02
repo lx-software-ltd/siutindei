@@ -161,7 +161,7 @@ describe('ActivityDetailPage', () => {
     );
     const email = screen.getByRole('link', { name: /^Email/ });
     expect(new URL(email.getAttribute('href') ?? '').searchParams.get('subject')).toBe(
-      'From Siu Tin Dei (siutindei.com)',
+      copy.emailReferralSubject,
     );
     expect(email).not.toHaveAttribute('target');
     const phone = screen.getByRole('link', { name: /^Phone/ });

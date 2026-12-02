@@ -1,6 +1,4 @@
-import type { Locale } from '@/content/locales';
-
-import { referOutboundHref } from './outbound-referral';
+import { referOutboundHref, type ReferralCopy } from './outbound-referral';
 import type { OrganizationContact } from './types';
 
 export type ContactLinkKind =
@@ -146,16 +144,21 @@ function whatsappUrl(
   return `https://wa.me/${digits}`;
 }
 
+/** `?` and `#` would add a mailto recipient or drop the address after the fragment. */
+function isPublishableEmail(value: string): boolean {
+  return /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(value);
+}
+
 /** Every contact the organiser published, as display text and a safe href. */
 export function contactLinks(
   contact: OrganizationContact | null | undefined,
-  locale: Locale = 'en',
+  referral: ReferralCopy,
 ): readonly ContactLink[] {
   if (!contact) {
     return [];
   }
   const links: ContactLink[] = [];
-  const referred = (href: string): string => referOutboundHref(href, locale);
+  const referred = (href: string): string => referOutboundHref(href, referral);
   if (contact.website) {
     const href = safeWebUrl(contact.website);
     if (href) {
@@ -166,11 +169,11 @@ export function contactLinks(
     const phone = formatPhone(contact.phoneCountryCode, contact.phoneNumber);
     links.push({
       kind: 'phone',
-      href: referred(`tel:${phone.e164 ?? digitsOnly(contact.phoneNumber)}`),
+      href: `tel:${phone.e164 ?? digitsOnly(contact.phoneNumber)}`,
       text: phone.display,
     });
   }
-  if (contact.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
+  if (contact.email && isPublishableEmail(contact.email)) {
     links.push({
       kind: 'email',
       href: referred(`mailto:${contact.email}`),
