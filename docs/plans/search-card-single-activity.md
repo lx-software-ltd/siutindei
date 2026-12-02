@@ -1,6 +1,8 @@
 # Plan: Collapse single-activity organisations
 
-**Status**: Done
+**Status**: Done. The search half is replaced by
+[`search-cards-by-organisation.md`](search-cards-by-organisation.md): one
+activity opens its page. The admin name warning in this plan still applies.
 **Zone**: yellow
 
 ## Goal

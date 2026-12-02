@@ -65,7 +65,6 @@ import { logActivityLoadError } from '@/lib/activities/load-error';
 import {
   isTemplateDescription,
   isTemporarilyClosed,
-  listingImageIsLogo,
   listingImageUrls,
   listingOrgName,
   listingTitle,
@@ -319,7 +318,6 @@ export function ActivityDetailPage({
           <ActivityGallery
             title={title}
             imageUrls={imageUrls}
-            isLogo={listingImageIsLogo(listing)}
             logoUrl={listing.organization.logoMediaUrl}
             fallbackIconSrc={iconSrcForListing(listing.activity)}
             copy={copy}
