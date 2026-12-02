@@ -30,6 +30,8 @@ interface ActivityGoogleMapProps {
   readonly locale: Locale;
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
+  /** Organisation under the pointer. Repaints its pin and does not move the map. */
+  readonly highlightedId?: string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
   /** The rectangle on screen after the map settles from a pan, zoom, or fit. */
   readonly onBoundsChange?: (bounds: MapBounds) => void;
@@ -139,9 +141,15 @@ interface PlacedMarker {
   shiftPx: number;
 }
 
-function applyAppearance(placed: PlacedMarker, selectedId: string | null): void {
+function applyAppearance(
+  placed: PlacedMarker,
+  selectedId: string | null,
+  highlightedId: string | null,
+): void {
+  const highlighted = highlightedId !== null && placed.group.ids.includes(highlightedId);
   placed.pin.setAppearance({
     selected: selectedId !== null && placed.group.ids.includes(selectedId),
+    highlighted,
     shiftPx: placed.shiftPx,
     logoUrl: placed.group.logoUrl,
   });
@@ -153,13 +161,23 @@ function syncMarkers(options: {
   readonly locale: Locale;
   readonly manyActivitiesLabel: string;
   readonly selectedId: () => string | null;
+  readonly highlightedId: () => string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly markers: Map<string, PlacedMarker>;
   /** Frame every pin. While later pages are still arriving this stays off. */
   readonly frameResults: boolean;
 }): void {
-  const { map, listings, locale, manyActivitiesLabel, selectedId, onSelect, markers, frameResults } =
-    options;
+  const {
+    map,
+    listings,
+    locale,
+    manyActivitiesLabel,
+    selectedId,
+    highlightedId,
+    onSelect,
+    markers,
+    frameResults,
+  } = options;
   const coordinates = coordinatesFor(listings);
   const bounds = new google.maps.LatLngBounds();
   const seen = new Set<string>();
@@ -173,13 +191,14 @@ function syncMarkers(options: {
     const title = markerTitle(group, listings, locale, manyActivitiesLabel);
     const shiftPx = shifts.get(group.key) ?? 0;
     const currentId = selectedId();
+    const currentHighlight = highlightedId();
     const existing = markers.get(group.key);
     if (existing) {
       existing.group = group;
       existing.shiftPx = shiftPx;
       existing.pin.setPosition(position);
       existing.pin.setTitle(title);
-      applyAppearance(existing, currentId);
+      applyAppearance(existing, currentId, currentHighlight);
       continue;
     }
     const placed: PlacedMarker = {
@@ -188,6 +207,7 @@ function syncMarkers(options: {
         title,
         appearance: {
           selected: currentId !== null && group.ids.includes(currentId),
+          highlighted: currentHighlight !== null && group.ids.includes(currentHighlight),
           shiftPx,
           logoUrl: group.logoUrl,
         },
@@ -229,6 +249,7 @@ export function ActivityGoogleMap({
   locale,
   listings,
   selectedId,
+  highlightedId = null,
   onSelect,
   onBoundsChange,
   frameResults = true,
@@ -245,6 +266,7 @@ export function ActivityGoogleMap({
   const localeRef = useRef(locale);
   const manyActivitiesLabelRef = useRef(manyActivitiesLabel);
   const selectedIdRef = useRef(selectedId);
+  const highlightedIdRef = useRef(highlightedId);
   const onSelectRef = useRef(onSelect);
   const onBoundsChangeRef = useRef(onBoundsChange);
   const frameResultsRef = useRef(frameResults);
@@ -262,6 +284,9 @@ export function ActivityGoogleMap({
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
+  useEffect(() => {
+    highlightedIdRef.current = highlightedId;
+  }, [highlightedId]);
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
@@ -332,6 +357,7 @@ export function ActivityGoogleMap({
           locale: localeRef.current,
           manyActivitiesLabel: manyActivitiesLabelRef.current,
           selectedId: () => selectedIdRef.current,
+          highlightedId: () => highlightedIdRef.current,
           onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
           markers: markersRef.current,
           frameResults: frameResultsRef.current,
@@ -386,6 +412,7 @@ export function ActivityGoogleMap({
       locale,
       manyActivitiesLabel,
       selectedId: () => selectedIdRef.current,
+      highlightedId: () => highlightedIdRef.current,
       onSelect: (activityId, locationId) => onSelectRef.current(activityId, locationId),
       markers: markersRef.current,
       frameResults,
@@ -399,7 +426,7 @@ export function ActivityGoogleMap({
     }
 
     for (const placed of markersRef.current.values()) {
-      applyAppearance(placed, selectedId);
+      applyAppearance(placed, selectedId, highlightedIdRef.current);
     }
 
     if (!selectedId) {
@@ -417,6 +444,12 @@ export function ActivityGoogleMap({
       map.setZoom(14);
     }
   }, [listings, selectedId]);
+
+  useEffect(() => {
+    for (const placed of markersRef.current.values()) {
+      applyAppearance(placed, selectedIdRef.current, highlightedId);
+    }
+  }, [highlightedId]);
 
   return (
     <div

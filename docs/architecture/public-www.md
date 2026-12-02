@@ -171,7 +171,9 @@ Source: [`apps/public_www`](../../apps/public_www).
   A tapped pin brings its card to the centre, and swiping to a
   card selects its pin and closes the open card. Landscape phones too short for that
   (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a
-  list beside the map, with enlarge/reduce controls. Enlarge hides the list
+  list beside the map, with enlarge/reduce controls. From 1024px up, a mouse
+  pointer or keyboard focus on a list card draws that organisation's pin at
+  the selected size and does not move the map. A touch does not. Enlarge hides the list
   and keeps the organisation card on the map, still opening upward. The
   enlarged map uses the same height offset as the split panes, so that card
   stays inside the viewport. The home carousels request `view=card` and page

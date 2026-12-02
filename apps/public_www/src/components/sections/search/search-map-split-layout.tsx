@@ -52,6 +52,7 @@ interface MapPaneBodyProps {
   readonly copy: SiteContent['searchPage'];
   readonly listings: readonly ActivityListing[];
   readonly selectedId: string | null;
+  readonly highlightedId: string | null;
   readonly onSelect: (activityId: string, locationId?: string) => void;
   readonly onBoundsChange: (bounds: MapBounds) => void;
   readonly isLoading: boolean;
@@ -64,6 +65,7 @@ function MapPaneBody({
   copy,
   listings,
   selectedId,
+  highlightedId,
   onSelect,
   onBoundsChange,
   isLoading,
@@ -94,6 +96,7 @@ function MapPaneBody({
           locale={locale}
           listings={listings}
           selectedId={selectedId}
+          highlightedId={highlightedId}
           onSelect={onSelect}
           onBoundsChange={onBoundsChange}
           frameResults={frameResults}
@@ -332,6 +335,7 @@ export function SearchMapSplitLayout({
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [listExpandedKey, setListExpandedKey] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [overlayExpandedKey, setOverlayExpandedKey] = useState<string | null>(null);
   const [pinnedLocationId, setPinnedLocationId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
@@ -385,6 +389,20 @@ export function SearchMapSplitLayout({
     locationsCount: copy.locationsCountLabel,
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
+
+  function wideEnoughForHighlight(): boolean {
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1024px)').matches
+    );
+  }
+
+  function highlightGroup(group: VenueGroup) {
+    if (!wideEnoughForHighlight()) {
+      return;
+    }
+    setHighlightedId(group.listings[0]?.activity.id ?? null);
+  }
 
   function toggleList(group: VenueGroup) {
     const opening = listExpandedKey !== group.key;
@@ -471,6 +489,20 @@ export function SearchMapSplitLayout({
                 data-activity-id={single ? first.activity.id : undefined}
                 data-location-id={single ? first.location.id : undefined}
                 className="min-w-0"
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') {
+                    highlightGroup(group);
+                  }
+                }}
+                onPointerLeave={() => setHighlightedId(null)}
+                onFocus={() => highlightGroup(group)}
+                onBlur={(event) => {
+                  const next = event.relatedTarget;
+                  if (next instanceof Node && event.currentTarget.contains(next)) {
+                    return;
+                  }
+                  setHighlightedId(null);
+                }}
               >
                 <SearchVenueGroup
                   locale={locale}
@@ -554,6 +586,7 @@ export function SearchMapSplitLayout({
           copy={copy}
           listings={venueListings}
           selectedId={selectedId}
+          highlightedId={highlightedId}
           onSelect={selectFromPin}
           onBoundsChange={handleBoundsChange}
           isLoading={isLoading}

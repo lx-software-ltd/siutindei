@@ -1,6 +1,6 @@
 # Plan: Search cards by organisation
 
-**Status**: In progress
+**Status**: Done
 **Zone**: green
 
 ## Goal

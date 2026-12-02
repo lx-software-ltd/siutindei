@@ -20,6 +20,7 @@ vi.mock('@/components/shared/maps/activity-google-map', () => ({
     onSelect,
     onBoundsChange,
     oneFingerPanQuery,
+    highlightedId,
   }: {
     ariaLabel: string;
     onSelect: (activityId: string) => void;
@@ -30,12 +31,14 @@ vi.mock('@/components/shared/maps/activity-google-map', () => ({
       west: number;
     }) => void;
     oneFingerPanQuery?: string;
+    highlightedId?: string | null;
   }) => (
     <>
       <button
         type="button"
         aria-label={ariaLabel}
         data-one-finger-pan-query={oneFingerPanQuery}
+        data-highlighted-id={highlightedId ?? ''}
         onClick={() => onSelect('act-2')}
       >
         Map pins
@@ -156,6 +159,7 @@ describe('SearchMapSplitLayout', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('shows the selected organisation on the map and opens its activity', () => {
@@ -195,7 +199,7 @@ describe('SearchMapSplitLayout', () => {
     expect(selected.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
     expect(selected.closest('article')?.querySelector('.search-venue-group__panel')).toBeNull();
     expect(selected.closest('article')).toHaveClass('search-venue-group--up');
-    expect(sheet.querySelector('ul')).toHaveClass('items-end');
+    expect((sheet as HTMLElement).querySelector('ul')).toHaveClass('items-end');
     const other = cards.getByRole('link', { name: /Harbour music/ });
     expect(other).not.toHaveAttribute('aria-current');
 
@@ -515,6 +519,51 @@ describe('SearchMapSplitLayout', () => {
       vi.advanceTimersByTime(120);
     });
     expect(header).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  function stubWideScreen(matches: boolean) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: matches && query.includes('min-width: 1024px'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  }
+
+  it('highlights the pin under a mouse pointer from 1024px up', () => {
+    stubWideScreen(true);
+    const { copy } = renderLayout();
+    const map = screen.getByRole('button', { name: copy.mapAriaLabel });
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const row = within(list).getByRole('link', { name: /Harbour music/ }).closest('li');
+    expect(row).not.toBeNull();
+
+    fireEvent.pointerEnter(row as HTMLElement, { pointerType: 'mouse' });
+    expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
+    fireEvent.pointerLeave(row as HTMLElement);
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+
+    fireEvent.focus(row as HTMLElement);
+    expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
+    fireEvent.blur(row as HTMLElement);
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+  });
+
+  it('ignores a touch and a window under 1024px', () => {
+    stubWideScreen(true);
+    const { copy } = renderLayout();
+    const map = screen.getByRole('button', { name: copy.mapAriaLabel });
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const row = within(list).getByRole('link', { name: /Harbour music/ }).closest('li') as HTMLElement;
+
+    fireEvent.pointerEnter(row, { pointerType: 'touch' });
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+
+    stubWideScreen(false);
+    fireEvent.pointerEnter(row, { pointerType: 'mouse' });
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+    fireEvent.focus(row);
+    expect(map).toHaveAttribute('data-highlighted-id', '');
   });
 
   it('sizes the enlarged map with the same offset as the split panes', () => {
