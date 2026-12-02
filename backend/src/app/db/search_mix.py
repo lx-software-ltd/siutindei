@@ -22,7 +22,12 @@ def activity_mix_key(activity_id: UUID) -> str:
 
 
 def activity_mix_key_column(activity_id_column: object) -> Any:
-    """SQL twin of ``activity_mix_key`` for an activity id column."""
+    """SQL twin of ``activity_mix_key`` for an activity id column.
+
+    The complete-row query uses this expression in the keyset
+    comparison and in ``ORDER BY``. The incomplete query labels it
+    once. There is no index; the digest is a UUID hash.
+    """
 
     return func.encode(
         func.digest(sa.cast(activity_id_column, sa.Text), "sha256"),

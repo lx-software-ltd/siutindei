@@ -22,6 +22,7 @@ from app.api.schemas import ActivitySearchResponseSchema, dump_search_response
 from app.api.search_feedback import load_ratings, load_reviews
 from app.api.search_page import (
     count_search_activities,
+    decode_cursor,
     load_search_categories,
     map_row_to_result,
 )
@@ -174,8 +175,12 @@ def parse_filters(event: Mapping[str, Any]) -> ActivitySearchFilters:
     date_from, date_to = validate_date_window(
         first_param(params, "date_from"), first_param(params, "date_to")
     )
-    cursor = _parse_cursor(first_param(params, "cursor"))
-    if cursor is not None and not _cursor_continues_sort(cursor, refinements.sort):
+    cursor_token = first_param(params, "cursor")
+    cursor = _parse_cursor(cursor_token)
+    sort = refinements.sort
+    if _legacy_time_cursor(cursor_token, first_param(params, "sort")):
+        sort = "time"
+    if cursor is not None and not _cursor_continues_sort(cursor, sort):
         raise CursorError("Cursor does not match sort")
 
     return ActivitySearchFilters(
@@ -203,7 +208,7 @@ def parse_filters(event: Mapping[str, Any]) -> ActivitySearchFilters:
         days_of_week_hkt=refinements.days_of_week_hkt,
         free_trial=refinements.free_trial,
         class_price_max=refinements.class_price_max,
-        sort=refinements.sort,
+        sort=sort,
         include_total=refinements.include_total,
         kinds=listing.kinds,
         age_min=listing.age_min,
@@ -214,12 +219,34 @@ def parse_filters(event: Mapping[str, Any]) -> ActivitySearchFilters:
     )
 
 
+def _legacy_time_cursor(token: str | None, sort_param: str | None) -> bool:
+    """True when a pre-mixed cursor should keep day-and-time order.
+
+    Cursors issued before mixed omit ``sort`` and mean ``time``. For a
+    few minutes after deploy the edge cache and open sessions still send
+    those cursors with no ``sort``. Continue that page. An explicit
+    ``sort=mixed`` still rejects them.
+    """
+
+    if sort_param is not None and sort_param.strip() != "":
+        return False
+    if not token:
+        return False
+    try:
+        payload = decode_cursor(token)
+    except ValueError:
+        return False
+    return isinstance(payload, dict) and "sort" not in payload
+
+
 def _cursor_continues_sort(cursor: ActivitySearchCursor, requested: str) -> bool:
     """True when this cursor was issued for the requested sort.
 
     Time and price share the incomplete name order, so an incomplete
     cursor from either continues the other. Mixed uses the activity
-    hash on both the complete page and the incomplete page.
+    hash on both the complete page and the incomplete page. A cursor
+    from before mixed is rewritten to ``time`` before this check when
+    the request also omits ``sort``.
     """
 
     if cursor.phase == "complete" or cursor.sort == "mixed" or requested == "mixed":

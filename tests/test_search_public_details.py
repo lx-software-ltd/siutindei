@@ -445,7 +445,36 @@ def test_cursor_from_another_sort_is_rejected() -> None:
     with pytest.raises(CursorError):
         parse_filters(_event({"sort": ["price"], "cursor": [time_cursor]}))
     with pytest.raises(CursorError):
-        parse_filters(_event({"cursor": [time_cursor]}))
+        parse_filters(_event({"sort": ["mixed"], "cursor": [time_cursor]}))
+    kept = parse_filters(_event({"cursor": [time_cursor]}))
+    assert kept.sort == "time"
+    assert kept.cursor is not None
+    assert kept.cursor.sort == "time"
+    continued = parse_filters(_event({"cursor": [mixed_cursor]}))
+    assert continued.sort == "mixed"
+    assert continued.cursor is not None
+    assert continued.cursor.sort == "mixed"
+
+
+def test_incomplete_cursor_from_another_sort_is_rejected() -> None:
+    from app.api.search_page import encode_incomplete_cursor
+    from app.db.search_mix import activity_mix_key
+
+    activity_id = uuid4()
+    time_cursor = encode_incomplete_cursor(activity_id, "Org", "Name")
+    mixed_cursor = encode_incomplete_cursor(
+        activity_id,
+        sort="mixed",
+        mix_key=activity_mix_key(activity_id),
+    )
+    with pytest.raises(CursorError):
+        parse_filters(_event({"sort": ["mixed"], "cursor": [time_cursor]}))
+    with pytest.raises(CursorError):
+        parse_filters(_event({"sort": ["time"], "cursor": [mixed_cursor]}))
+    kept = parse_filters(_event({"cursor": [time_cursor]}))
+    assert kept.sort == "time"
+    assert kept.cursor is not None
+    assert kept.cursor.phase == "incomplete"
     continued = parse_filters(_event({"cursor": [mixed_cursor]}))
     assert continued.sort == "mixed"
     assert continued.cursor is not None

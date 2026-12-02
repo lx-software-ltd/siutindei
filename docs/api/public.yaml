@@ -353,7 +353,11 @@ paths:
             price described under `class_price_max`, cheapest first,
             with rows that have no per-class price after every priced
             row, then by time. A cursor only continues the sort it was
-            issued for; another sort returns 400. Incomplete rows always
+            issued for; another sort returns 400. A cursor issued before
+            `mixed` has no `sort` field. A request that also omits `sort`
+            continues that cursor as `time`, so a cached first page can
+            still load the next page. An explicit `sort=mixed` rejects it.
+            Incomplete rows always
             come last. Under `mixed` they follow the same activity hash.
             Under `time` and `price` they follow organisation name, then
             activity name.
