@@ -46,7 +46,7 @@ jobs:
         # template:end
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-python@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
 
       - name: Run Python tests
         run: bash scripts/ci/test-python.sh
@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-node@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           cache: npm
           working-directory: apps/admin_web
@@ -100,7 +100,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-node@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           cache: npm
           working-directory: apps/public_www
@@ -142,13 +142,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-node@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           cache: npm
           working-directory: backend/infrastructure
 
       - name: Set up Python
-        uses: lx-software-ltd/actions/setup-python@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-python@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
 
       - name: Run infrastructure tests
         run: npm run test:infra
@@ -164,13 +164,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-node@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           cache: npm
           working-directory: apps/admin_web
 
       - name: Install Playwright Chromium
-        uses: lx-software-ltd/actions/playwright-install@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/playwright-install@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           working-directory: apps/admin_web
           # template:set
@@ -227,13 +227,13 @@ jobs:
 
       # template:end
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-node@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           cache: npm
           working-directory: apps/public_www
 
       - name: Install Playwright browsers
-        uses: lx-software-ltd/actions/playwright-install@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/playwright-install@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           working-directory: apps/public_www
 
@@ -260,7 +260,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Flutter
-        uses: lx-software-ltd/actions/setup-flutter@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-flutter@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
 
       - name: Run Flutter tests
         run: bash scripts/ci/test-flutter.sh
@@ -286,7 +286,7 @@ jobs:
           # template:end
 
       - name: Set up Flutter
-        uses: lx-software-ltd/actions/setup-flutter@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/setup-flutter@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
 
       - name: Point Flutter at Java 21
         run: flutter config --jdk-dir "$JAVA_HOME"
@@ -315,6 +315,6 @@ jobs:
     if: always()
     steps:
       - name: Require every test job
-        uses: lx-software-ltd/actions/require-jobs@8ed507ce395319e1cb0b1d40d26a5f5897cf211f # main 2026-11-28
+        uses: lx-software-ltd/actions/require-jobs@1f23ee1a61e8e3856dd9950784f93e11dafcd269 # main 2026-12-02
         with:
           needs-json: ${{ toJson(needs) }}
