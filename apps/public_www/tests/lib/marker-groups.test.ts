@@ -101,4 +101,20 @@ describe('groupMarkers', () => {
     expect(nextIdInGroup(group, 'b')).toBe('a');
     expect(group.locationIds).toEqual(['loc-1', 'loc-1']);
   });
+
+  it('keeps the first organisation logo for the shared pin', () => {
+    const [group] = groupMarkers([
+      buildListing({ activity: { id: 'a' }, organization: { logoMediaUrl: null } }),
+      buildListing({
+        activity: { id: 'b' },
+        organization: { logoMediaUrl: 'https://images.example.com/mark.png' },
+      }),
+      buildListing({
+        activity: { id: 'c' },
+        organization: { logoMediaUrl: 'https://images.example.com/other.png' },
+      }),
+    ]);
+
+    expect(group.logoUrl).toBe('https://images.example.com/mark.png');
+  });
 });
