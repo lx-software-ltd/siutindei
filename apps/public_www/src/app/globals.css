@@ -560,6 +560,16 @@ body.navbar-mobile-menu-scroll-lock {
   }
 }
 
+/* A landscape phone is wide enough for the desktop header rule, and too
+   short for its extra padding. Keep the single phone row. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .site-header__bar {
+    height: var(--phone-header-height);
+    min-height: 0;
+    padding-block: 0;
+  }
+}
+
 /* Home header: hidden until the hero search box leaves the viewport. */
 .site-header--home-reveal {
   position: fixed;

@@ -22,7 +22,7 @@ export function ActivityBreadcrumb({
     return (
       <Link
         href={backHref}
-        className="link-unadorned inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-700 hover:text-ink-900"
+        className="link-unadorned inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-700 hover:text-ink-900 short:min-h-8"
       >
         <DetailIcon name="back" className="h-4 w-4" />
         {copy.backToResultsLabel}
@@ -31,7 +31,7 @@ export function ActivityBreadcrumb({
   }
   return (
     <nav aria-label={copy.breadcrumbLabel}>
-      <ol className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-ink-500">
+      <ol className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-ink-500 short:min-h-8">
         {items.map((item, index) => (
           <li key={item.href} className="flex items-center gap-2">
             {index > 0 ? <span aria-hidden="true">/</span> : null}
