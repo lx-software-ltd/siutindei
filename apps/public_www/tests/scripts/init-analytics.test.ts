@@ -35,7 +35,19 @@ function setHtmlAttributes(attrs: Record<string, string>): void {
 function vendorScripts(): string[] {
   return [...document.querySelectorAll('script')]
     .map((script) => script.getAttribute('src') ?? '')
-    .filter((src) => src.includes('googletagmanager.com') || src.includes('fbevents.js'));
+    .filter((src) => {
+      try {
+        const url = new URL(src);
+        const host = url.hostname.toLowerCase();
+        return (
+          host === 'www.googletagmanager.com'
+          || (host === 'connect.facebook.net'
+            && url.pathname.endsWith('/fbevents.js'))
+        );
+      } catch {
+        return false;
+      }
+    });
 }
 
 describe('init analytics scripts', () => {
