@@ -172,6 +172,7 @@ export async function fetchActivityListingById(
       {
         activityId,
         limit: ACTIVITY_DETAIL_PAGE_LIMIT,
+        sort: 'time',
         ...(cursor ? { cursor } : {}),
       },
       { highPriority: page === 0 },
