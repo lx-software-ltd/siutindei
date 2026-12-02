@@ -411,14 +411,17 @@ describe('SearchResultsPage', () => {
       items: [buildListing()],
       nextCursor: null,
     });
-    renderPage();
+    const copy = renderPage();
 
     const card = await waitFor(() => {
       const element = document.querySelector<HTMLElement>('.search-map-split-layout__card');
       expect(element).not.toBeNull();
       return element as HTMLElement;
     });
-    expect(within(card).getByRole('link', { name: /Kowloon art/ })).toHaveAttribute(
+    const header = within(card).getByRole('button', { name: /Studio/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(header);
+    expect(within(card).getByRole('link', { name: `${copy.viewLabel}: Kowloon art` })).toHaveAttribute(
       'href',
       '/en/activity?id=act-1',
     );

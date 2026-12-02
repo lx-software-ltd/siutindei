@@ -151,19 +151,21 @@ Source: [`apps/public_www`](../../apps/public_www).
   organisation-id order so they stay near the place. A pin that holds
   several activities says so, and that another tap moves to the next one.
   Below the `lg` breakpoint the map is full-width, with pins for the
-  filtered results and a selected-activity summary card at the bottom.
-  Tapping a pin selects that organisation's activity. When the list is its
+  filtered results and the selected organisation's card at the bottom.
+  The card shows the organisation. Opening it shows that venue's activities
+  above the organisation, so the card grows up the map. Tapping an activity
+  opens its page. Tapping a pin selects that organisation's activity. When the list is its
   own scroll box, that row moves to the top, under the list padding.
-  Tapping a row selects it and leaves the scroll position alone. Tapping
-  the card opens the activity detail page. On phones the map fills the screen under the header and the
+  Tapping a row selects it and leaves the scroll position alone. The list
+  opens the same organisation downward. On phones the map fills the screen under the header and the
   filter row: the page does not scroll, the footer is hidden, and one
   finger pans the map (`gestureHandling: 'greedy'`, since Google Maps asks
   for two fingers only on a page that scrolls). A row of cards sits over
   the map. A tapped pin brings its card to the centre, and swiping to a
   card selects its pin. Landscape phones too short for that
-  (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a 50/50
-  list + map split, with enlarge/reduce controls to switch into the mobile
-  map+card layout and back. The home carousels request `view=card` and page
+  (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a
+  list beside the map, with enlarge/reduce controls. Enlarge hides the list
+  and keeps the same organisation card on the map, still opening upward. The home carousels request `view=card` and page
   with the API `cursor` (Load more). The search page follows that cursor
   until every matching organisation and activity is loaded. The map keeps
   a pin for each of them, and the list beside it shows the ones inside the

@@ -146,5 +146,11 @@ describe('SearchVenueResults', () => {
     expect(css).toContain('transition: grid-template-rows 200ms ease');
     expect(css).toContain('transition: transform 200ms ease');
     expect(css).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(css).toContain(
+      '.search-venue-group--up {\n  display: flex;\n  flex-direction: column-reverse;',
+    );
+    expect(css).toContain(
+      ".search-venue-group--up .search-venue-group__chevron[data-open='true'] {\n  transform: rotate(0deg);",
+    );
   });
 });
