@@ -224,6 +224,20 @@ describe('SearchResultsPage', () => {
     expect(document.querySelector('.search-page')).not.toHaveClass('search-page--map');
   });
 
+  it('collapses a one-activity organisation in the list', async () => {
+    currentSearchParams.value = new URLSearchParams('view=list');
+    vi.mocked(fetchActivitySearch).mockResolvedValue({
+      items: [buildListing()],
+      nextCursor: null,
+    });
+    renderPage();
+
+    const header = await screen.findByRole('button', { name: /Studio/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(header).toHaveTextContent('1 activity');
+    expect(screen.queryByRole('link', { name: /Kowloon art/ })).not.toBeInTheDocument();
+  });
+
   it('switches from the list to the map when view=list', async () => {
     currentSearchParams.value = new URLSearchParams('view=list');
     const copy = renderPage();
