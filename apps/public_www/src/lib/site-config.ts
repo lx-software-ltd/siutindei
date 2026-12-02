@@ -137,6 +137,34 @@ export function getMetaPixelAllowedHosts(): string {
   return trimEnv(process.env.NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS);
 }
 
+/**
+ * Hosts that may load GTM / Meta Pixel. Configured hosts stay first; the
+ * build's own site host is always included so staging is not blocked when
+ * the GitHub variable lists only production names.
+ */
+export function resolveAnalyticsAllowedHosts(
+  configuredHosts: string,
+  siteHost: string,
+): string {
+  const seen = new Set<string>();
+  const hosts: string[] = [];
+
+  function add(value: string): void {
+    const host = value.trim().toLowerCase();
+    if (host === '' || seen.has(host)) {
+      return;
+    }
+    seen.add(host);
+    hosts.push(host);
+  }
+
+  for (const part of configuredHosts.split(',')) {
+    add(part);
+  }
+  add(siteHost);
+  return hosts.join(',');
+}
+
 export function resolvePublicSiteConfig(): PublicSiteConfig {
   const { email, whatsappUrl, whatsappDisplay, instagramUrl, facebookUrl } =
     getSiteConfig().contact;

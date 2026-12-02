@@ -4,6 +4,7 @@ import {
   getCopyrightYear,
   getSearchConfig,
   getSiteConfig,
+  resolveAnalyticsAllowedHosts,
 } from '@/lib/site-config';
 
 describe('getCopyrightYear', () => {
@@ -91,6 +92,32 @@ describe('public contacts', () => {
       whatsappUrl: 'https://wa.me/85200000000',
       whatsappDisplay: '+852 9446 0861',
     });
+  });
+});
+
+describe('resolveAnalyticsAllowedHosts', () => {
+  it('uses the site host when the allow-list is empty', () => {
+    expect(resolveAnalyticsAllowedHosts('', 'siutindei.com')).toBe(
+      'siutindei.com',
+    );
+  });
+
+  it('keeps configured hosts and always adds the site host', () => {
+    expect(
+      resolveAnalyticsAllowedHosts(
+        'siutindei.com,www.siutindei.com',
+        'www-staging.siutindei.com',
+      ),
+    ).toBe('siutindei.com,www.siutindei.com,www-staging.siutindei.com');
+  });
+
+  it('deduplicates the site host when it is already listed', () => {
+    expect(
+      resolveAnalyticsAllowedHosts(
+        ' siutindei.com , WWW.siutindei.com ',
+        'siutindei.com',
+      ),
+    ).toBe('siutindei.com,www.siutindei.com');
   });
 });
 

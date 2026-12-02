@@ -18,6 +18,7 @@ import {
   getMetaPixelAllowedHosts,
   getMetaPixelId,
   getSiteConfig,
+  resolveAnalyticsAllowedHosts,
 } from '@/lib/site-config';
 import { getSiteHost, getSiteOrigin } from '@/lib/seo';
 import './globals.css';
@@ -41,21 +42,14 @@ const chromeCopy = {
 } as const;
 
 function resolveGtmAllowedHosts(): string {
-  const configuredHosts = getGtmAllowedHosts();
-  if (configuredHosts === '') {
-    return getSiteHost();
-  }
-
-  return configuredHosts;
+  return resolveAnalyticsAllowedHosts(getGtmAllowedHosts(), getSiteHost());
 }
 
 function resolveMetaPixelAllowedHosts(): string {
-  const configuredHosts = getMetaPixelAllowedHosts();
-  if (configuredHosts === '') {
-    return getSiteHost();
-  }
-
-  return configuredHosts;
+  return resolveAnalyticsAllowedHosts(
+    getMetaPixelAllowedHosts(),
+    getSiteHost(),
+  );
 }
 
 const siteConfig = getSiteConfig();
