@@ -39,6 +39,24 @@ declare namespace google.maps {
     addListener(eventName: string, handler: () => void): void;
   }
 
+  interface MapPanes {
+    overlayMouseTarget: HTMLElement;
+  }
+
+  interface MapCanvasProjection {
+    fromLatLngToDivPixel(latLng: LatLng): { x: number; y: number } | null;
+  }
+
+  /** DOM marker. A bitmap marker cannot show a cross-origin logo. */
+  class OverlayView {
+    setMap(map: Map | null): void;
+    getPanes(): MapPanes | null;
+    getProjection(): MapCanvasProjection | null;
+    onAdd(): void;
+    draw(): void;
+    onRemove(): void;
+  }
+
   interface Icon {
     url?: string;
     scaledSize?: Size;

@@ -1,16 +1,23 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ActivityGoogleMap } from '@/components/shared/maps/activity-google-map';
 import type { ActivityListing } from '@/lib/activities/types';
+import {
+  PIN_HEIGHT_PX,
+  PIN_WIDTH_PX,
+  SELECTED_PIN_HEIGHT_PX,
+  SELECTED_PIN_WIDTH_PX,
+} from '@/lib/google-maps/organization-pin';
 
-const markerOptions: google.maps.MarkerOptions[] = [];
-const markerLabels: (google.maps.MarkerLabel | string | null)[] = [];
-const markerClicks: (() => void)[] = [];
 const mapConstructors: unknown[] = [];
 const mapOptions: google.maps.MapOptions[] = [];
 const mapOptionUpdates: google.maps.MapOptions[] = [];
 const mapIdleListeners: (() => void)[] = [];
+let overlayPane: HTMLDivElement | null = null;
 
 vi.mock('@/lib/google-maps/config', () => ({
   getGoogleMapsConfig: () => ({ apiKey: 'test-key' }),
@@ -20,7 +27,7 @@ vi.mock('@/lib/google-maps/load-script', () => ({
   loadGoogleMapsScript: vi.fn().mockResolvedValue(undefined),
 }));
 
-function buildListing(id = 'act-1'): ActivityListing {
+function buildListing(id = 'act-1', logoMediaUrl: string | null = null): ActivityListing {
   return {
     activity: {
       id,
@@ -43,7 +50,7 @@ function buildListing(id = 'act-1'): ActivityListing {
       description: null,
       nameTranslations: {},
       mediaUrls: [],
-      logoMediaUrl: null,
+      logoMediaUrl,
     },
     location: {
       id: 'loc-1',
@@ -68,14 +75,19 @@ function buildListing(id = 'act-1'): ActivityListing {
   };
 }
 
+function pins(): HTMLButtonElement[] {
+  return [...(overlayPane?.querySelectorAll<HTMLButtonElement>('.map-pin') ?? [])];
+}
+
 function installGoogleMaps(): void {
-  markerOptions.length = 0;
-  markerLabels.length = 0;
-  markerClicks.length = 0;
+  overlayPane?.remove();
+  overlayPane = document.createElement('div');
+  document.body.appendChild(overlayPane);
   mapConstructors.length = 0;
   mapOptions.length = 0;
   mapOptionUpdates.length = 0;
   mapIdleListeners.length = 0;
+  const pane = overlayPane;
   window.google = {
     maps: {
       LatLng: class {
@@ -125,23 +137,26 @@ function installGoogleMaps(): void {
           }
         }
       },
-      Marker: class {
-        constructor(options?: google.maps.MarkerOptions) {
-          if (options) {
-            markerOptions.push(options);
+      OverlayView: class {
+        setMap(map: google.maps.Map | null): void {
+          if (map) {
+            this.onAdd();
+            this.draw();
+          } else {
+            this.onRemove();
           }
         }
-        setMap(): void {}
-        setIcon(): void {}
-        setPosition(): void {}
-        setTitle(): void {}
-        setLabel(label: google.maps.MarkerLabel | string | null): void {
-          markerLabels.push(label);
+        getPanes(): google.maps.MapPanes {
+          return { overlayMouseTarget: pane };
         }
-        setZIndex(): void {}
-        addListener(_event: string, handler: () => void): void {
-          markerClicks.push(handler);
+        getProjection(): google.maps.MapCanvasProjection {
+          return {
+            fromLatLngToDivPixel: () => ({ x: 100, y: 200 }),
+          };
         }
+        onAdd(): void {}
+        draw(): void {}
+        onRemove(): void {}
       },
       event: {
         trigger(): void {},
@@ -165,11 +180,13 @@ describe('ActivityGoogleMap', () => {
   });
 
   afterEach(() => {
+    overlayPane?.remove();
+    overlayPane = null;
     Reflect.deleteProperty(window, 'google');
     vi.unstubAllGlobals();
   });
 
-  it('uses a brand-yellow pin, larger when selected', async () => {
+  it('uses a brand-yellow pin, half again as large when selected', async () => {
     render(
       <ActivityGoogleMap
         locale="en"
@@ -181,15 +198,89 @@ describe('ActivityGoogleMap', () => {
     );
 
     await waitFor(() => {
-      expect(markerOptions).toHaveLength(1);
+      expect(pins()).toHaveLength(1);
     });
 
-    const icon = markerOptions[0]?.icon;
-    expect(icon).toMatchObject({
-      url: expect.stringContaining('/images/markers/pin-selected.svg'),
+    const pin = pins()[0];
+    expect(pin).toHaveClass('map-pin--selected');
+    expect(pin).toHaveStyle({
+      width: `${SELECTED_PIN_WIDTH_PX}px`,
+      height: `${SELECTED_PIN_HEIGHT_PX}px`,
     });
-    expect(markerOptions[0]?.title).toBe('Studio');
-    expect(markerLabels).toEqual([]);
+    expect(SELECTED_PIN_WIDTH_PX).toBe(44 * 1.5);
+    expect(SELECTED_PIN_HEIGHT_PX).toBe(55 * 1.5);
+    expect(pin?.title).toBe('Studio');
+    expect(pin?.querySelector('img')).toBeNull();
+    expect(pin?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('draws the organisation logo in the pin and grows it when selected', async () => {
+    const logo = 'https://images.example.com/logo.png';
+    const { rerender } = render(
+      <ActivityGoogleMap
+        locale="en"
+        listings={[buildListing('act-1', logo)]}
+        selectedId={null}
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(pins()).toHaveLength(1);
+    });
+
+    const pin = pins()[0];
+    expect(pin).not.toHaveClass('map-pin--selected');
+    expect(pin).toHaveStyle({
+      width: `${PIN_WIDTH_PX}px`,
+      height: `${PIN_HEIGHT_PX}px`,
+    });
+    expect(pin?.querySelector('img')).toHaveAttribute('src', logo);
+    expect(pin?.getAttribute('aria-pressed')).toBe('false');
+
+    rerender(
+      <ActivityGoogleMap
+        locale="en"
+        listings={[buildListing('act-1', logo)]}
+        selectedId="act-1"
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(pins()[0]).toHaveStyle({
+        width: `${SELECTED_PIN_WIDTH_PX}px`,
+        height: `${SELECTED_PIN_HEIGHT_PX}px`,
+      });
+    });
+    expect(pins()[0]).toHaveClass('map-pin--selected');
+    expect(pins()[0]?.querySelector('img')).toHaveAttribute('src', logo);
+  });
+
+  it('drops a logo that fails to load', async () => {
+    render(
+      <ActivityGoogleMap
+        locale="en"
+        listings={[buildListing('act-1', 'https://images.example.com/missing.png')]}
+        selectedId="act-1"
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(pins()[0]?.querySelector('img')).not.toBeNull();
+    });
+    pins()[0]?.querySelector('img')?.dispatchEvent(new Event('error'));
+    expect(pins()[0]?.querySelector('img')).toBeNull();
+  });
+
+  it('points the pin artwork at the brand-yellow marker files', () => {
+    const css = readFileSync(resolve(__dirname, '../../src/app/globals.css'), 'utf8');
+    expect(css).toContain("url('/images/markers/pin.svg')");
+    expect(css).toContain("url('/images/markers/pin-selected.svg')");
   });
 
   it('shares one organisation pin between its activities at the same place', async () => {
@@ -206,15 +297,12 @@ describe('ActivityGoogleMap', () => {
     );
 
     await waitFor(() => {
-      expect(markerOptions).toHaveLength(1);
+      expect(pins()).toHaveLength(1);
     });
-    expect(markerOptions[0]).toMatchObject({
-      title: 'Studio. 2 activities here. Tap again for the next.',
-      icon: { url: expect.stringContaining('/images/markers/pin-selected.svg') },
-    });
-    expect(markerLabels).toEqual([]);
+    expect(pins()[0]).toHaveClass('map-pin--selected');
+    expect(pins()[0]?.title).toBe('Studio. 2 activities here. Tap again for the next.');
 
-    markerClicks[0]();
+    pins()[0]?.click();
     expect(onSelect).toHaveBeenCalledWith('act-2', 'loc-1');
   });
 
@@ -235,15 +323,11 @@ describe('ActivityGoogleMap', () => {
     );
 
     await waitFor(() => {
-      expect(markerOptions).toHaveLength(2);
+      expect(pins()).toHaveLength(2);
     });
-    expect(markerOptions.map((options) => options.title)).toEqual(['Studio', 'Harbour hall']);
-    const anchors = markerOptions.map((options) => {
-      const icon = options.icon as google.maps.Icon;
-      return icon.anchor;
-    });
-    expect(anchors[0]).toMatchObject({ x: 28, y: 55 });
-    expect(anchors[1]).toMatchObject({ x: 10, y: 40 });
+    expect(pins().map((pin) => pin.title)).toEqual(['Studio', 'Harbour hall']);
+    expect(pins()[0]).toHaveStyle({ width: `${SELECTED_PIN_WIDTH_PX}px`, left: '94px' });
+    expect(pins()[1]).toHaveStyle({ width: `${PIN_WIDTH_PX}px`, left: '106px' });
   });
 
   it('creates the map on first mount before listings arrive', async () => {
@@ -272,7 +356,7 @@ describe('ActivityGoogleMap', () => {
     );
 
     await waitFor(() => {
-      expect(markerOptions).toHaveLength(1);
+      expect(pins()).toHaveLength(1);
     });
     expect(mapConstructors).toHaveLength(1);
   });
