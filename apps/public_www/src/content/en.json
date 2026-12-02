@@ -291,8 +291,7 @@
     "previousLabel": "Previous",
     "nextLabel": "Next",
     "mapPinManyLabel": "{name}. {count} activities here. Tap again for the next.",
-    "venueActivitiesLabel": "{count} activities",
-    "venueActivityLabel": "{count} activity"
+    "venueActivitiesLabel": "{count} activities"
   },
   "activityDetail": {
     "loadingLabel": "Loading activity...",

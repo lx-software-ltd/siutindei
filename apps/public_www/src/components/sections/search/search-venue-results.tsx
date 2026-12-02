@@ -29,8 +29,6 @@ interface SearchVenueResultsProps {
   readonly listings: readonly ActivityListing[];
   readonly labels: ListingCardLabels;
   readonly countLabel: string;
-  /** Singular count, used when the organisation has one activity. */
-  readonly singleCountLabel: string;
   /** Closes the open venue when the search changes. */
   readonly resetKey: string;
 }
@@ -48,7 +46,6 @@ export function SearchVenueResults({
   listings,
   labels,
   countLabel,
-  singleCountLabel,
   resetKey,
 }: SearchVenueResultsProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -81,23 +78,25 @@ export function SearchVenueResults({
       {groups.map((group, groupIndex) => {
         const offset = offsets[groupIndex] ?? 0;
         const isOpen = expandedKey === group.key;
-        const cards = group.listings.map((listing, index) => (
-          <ListingCard
-            key={`${group.key}:${listing.activity.id}`}
-            locale={locale}
-            listing={listing}
-            layout="grid"
-            labels={labels}
-            deferRendering={shouldDeferListingCardRender(offset + index)}
-          />
-        ));
+        const cards =
+          group.listings.length === 1
+            ? null
+            : group.listings.map((listing, index) => (
+                <ListingCard
+                  key={`${group.key}:${listing.activity.id}`}
+                  locale={locale}
+                  listing={listing}
+                  layout="grid"
+                  labels={labels}
+                  deferRendering={shouldDeferListingCardRender(offset + index)}
+                />
+              ));
         return (
           <div key={group.key} className="col-span-full">
             <SearchVenueGroup
               locale={locale}
               listings={group.listings}
               countLabel={countLabel}
-              singleCountLabel={singleCountLabel}
               isOpen={isOpen}
               onToggle={() => setExpandedKey(isOpen ? null : group.key)}
             >

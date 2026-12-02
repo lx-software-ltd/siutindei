@@ -7,7 +7,7 @@ import type { Locale } from '@/content/locales';
 import { useActivityHref } from '@/components/shared/static-activity-pages';
 import { ListingTileImage } from '@/components/sections/listings/listing-tile-image';
 import { shortPlaceLabel } from '@/lib/activities/listing-facts';
-import { listingImageUrl, listingOrgName } from '@/lib/activities/listing-utils';
+import { listingImageUrl, listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import type { ActivityListing } from '@/lib/activities/types';
 import { formatTemplate } from '@/lib/format-template';
 import { iconSrcForListing } from '@/lib/home-wizard/choice-icons';
@@ -20,8 +20,6 @@ interface SearchVenueGroupProps {
   readonly locale: Locale;
   readonly listings: readonly ActivityListing[];
   readonly countLabel: string;
-  /** Singular count, used when the venue has one activity. */
-  readonly singleCountLabel?: string;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   /** Selected activity in this group, so the header matches the pin. */
@@ -33,11 +31,6 @@ interface SearchVenueGroupProps {
    * Used when the card is pinned to the bottom of the map.
    */
   readonly expandUp?: boolean;
-  /**
-   * One activity on the phone map opens that activity. The row still shows
-   * the organisation, the place, and the count.
-   */
-  readonly navigateToActivity?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }
@@ -80,18 +73,19 @@ function Thumbnail({
   );
 }
 
-/** One organisation at one location. The activities open and close in place. */
+/**
+ * One organisation at one location. One activity opens its page. Two or
+ * more open and close in place.
+ */
 export function SearchVenueGroup({
   locale,
   listings,
   countLabel,
-  singleCountLabel,
   isOpen,
   onToggle,
   isSelected = false,
   constrainHeight = false,
   expandUp = false,
-  navigateToActivity = false,
   className,
   children,
 }: SearchVenueGroupProps) {
@@ -103,10 +97,8 @@ export function SearchVenueGroup({
   }
   const orgName = listingOrgName(locale, first);
   const place = shortPlaceLabel(locale, first.location);
-  const distinctSingular =
-    singleCountLabel && singleCountLabel !== countLabel ? singleCountLabel : undefined;
-  const countTemplate = listings.length === 1 && distinctSingular ? distinctSingular : countLabel;
-  const count = formatTemplate(countTemplate, { count: listings.length });
+  const count = formatTemplate(countLabel, { count: listings.length });
+  const activityName = listingTitle(locale, first);
   const activitiesClassName = [
     'search-venue-group__activities flex flex-col gap-2 px-3 pb-3',
     constrainHeight ? 'search-venue-group__activities--sheet' : '',
@@ -114,7 +106,7 @@ export function SearchVenueGroup({
   ]
     .filter((part) => part !== '')
     .join(' ');
-  const opensActivity = navigateToActivity && listings.length === 1;
+  const opensActivity = listings.length === 1;
   const headerClassName = opensActivity
     ? 'link-unadorned flex w-full items-center gap-3 p-3 text-left'
     : 'flex w-full items-center gap-3 p-3 text-left';
@@ -126,7 +118,9 @@ export function SearchVenueGroup({
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-ink-900">{orgName}</span>
         {place ? <span className="mt-0.5 block truncate text-xs text-ink-700">{place}</span> : null}
-        <span className="mt-0.5 block text-xs font-semibold text-ink-900">{count}</span>
+        <span className="mt-0.5 block truncate text-xs font-semibold text-ink-900">
+          {opensActivity ? activityName : count}
+        </span>
       </span>
       <img
         src={opensActivity ? CHEVRON_RIGHT_SRC : CHEVRON_DOWN_SRC}

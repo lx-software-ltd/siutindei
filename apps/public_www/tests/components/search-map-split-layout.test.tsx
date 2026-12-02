@@ -167,19 +167,12 @@ describe('SearchMapSplitLayout', () => {
     expect(card).toHaveClass('md:block', 'lg:hidden', 'short:hidden');
     expect(card?.querySelector('.search-venue-group--up')).not.toBeNull();
 
-    const header = within(card as HTMLElement).getByRole('button', { name: /Kowloon art/ });
-    expect(header).toHaveAttribute('aria-expanded', 'false');
-    expect(header).toHaveTextContent('1 activity');
-    expect(within(card as HTMLElement).queryByRole('link', { name: /Kowloon art/ })).toBeNull();
-
-    fireEvent.click(header);
-    expect(header).toHaveAttribute('aria-expanded', 'true');
-    expect(within(card as HTMLElement).getByRole('link', { name: `${copy.viewLabel}: Kowloon art` })).toHaveAttribute(
-      'href',
-      '/en/activity?id=act-1',
-    );
-    expect(within(card as HTMLElement).getByText('HK$180 / class')).toBeInTheDocument();
-    expect(list.querySelector('.search-venue-group__panel[data-open="true"]')).not.toBeNull();
+    const header = within(card as HTMLElement).getByRole('link', { name: /Kowloon art/ });
+    expect(header).toHaveAttribute('href', '/en/activity?id=act-1');
+    expect(header).not.toHaveTextContent('1 activity');
+    expect(header).not.toHaveAttribute('aria-expanded');
+    expect(card?.querySelector('.search-venue-group__panel')).toBeNull();
+    expect(list.querySelector('.search-venue-group__panel[data-open="true"]')).toBeNull();
 
     const enlarge = screen.getByRole('button', { name: copy.enlargeMapLabel });
     expect(enlarge).toHaveClass('hidden', 'lg:inline-flex');
@@ -194,7 +187,7 @@ describe('SearchMapSplitLayout', () => {
 
     const selected = cards.getByRole('link', { name: /Kowloon art/ });
     expect(selected).toHaveAttribute('href', '/en/activity?id=act-1');
-    expect(selected).toHaveTextContent('1 activity');
+    expect(selected).not.toHaveTextContent('1 activity');
     expect(selected).toHaveAttribute('aria-current', 'true');
     expect(selected.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
     expect(selected.closest('article')?.querySelector('.search-venue-group__panel')).toBeNull();
@@ -202,22 +195,22 @@ describe('SearchMapSplitLayout', () => {
     expect(other).not.toHaveAttribute('aria-current');
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    const row = within(list).getByRole('button', { name: /Kowloon art/ });
-    expect(row).toHaveAttribute('aria-expanded', 'false');
+    const row = within(list).getByRole('link', { name: /Kowloon art/ });
+    expect(row).toHaveAttribute('href', '/en/activity?id=act-1');
     expect(row).toHaveAttribute('aria-current', 'true');
+    expect(row).not.toHaveAttribute('aria-expanded');
     expect(row.closest('article')).not.toHaveAttribute('aria-current');
     expect(row.closest('li')).not.toHaveClass('col-span-full');
     expect(list.querySelectorAll('[data-activity-id="act-1"]')).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
-    expect(within(list).getByRole('button', { name: /Harbour music/ })).toHaveAttribute(
+    expect(within(list).getByRole('link', { name: /Harbour music/ })).not.toHaveAttribute(
       'aria-expanded',
-      'false',
     );
     expect(list.querySelector('.search-venue-group__panel[data-open="true"]')).toBeNull();
   });
 
-  it('counts one Chinese activity with the shared label', () => {
+  it('names one Chinese activity and hides the count', () => {
     const copy = getContent('zh-HK').searchPage;
     render(
       <SearchMapSplitLayout
@@ -230,8 +223,10 @@ describe('SearchMapSplitLayout', () => {
       />,
     );
 
-    expect(copy.venueActivityLabel).toBe(copy.venueActivitiesLabel);
-    expect(screen.getAllByText('1 個活動').length).toBeGreaterThan(0);
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const row = within(list).getByRole('link', { name: /Kowloon art/ });
+    expect(row).toHaveTextContent('Kowloon art');
+    expect(screen.queryByText('1 個活動')).not.toBeInTheDocument();
   });
 
   it('selects the pin of the card a swipe comes to rest on', () => {
@@ -341,9 +336,9 @@ describe('SearchMapSplitLayout', () => {
     const { scrollTo } = scrollingList();
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    fireEvent.click(within(list).getByRole('button', { name: /Harbour music/ }));
+    fireEvent.click(within(list).getByRole('link', { name: /Harbour music/ }));
 
-    expect(onSelect).toHaveBeenCalledWith('act-2');
+    expect(onSelect).not.toHaveBeenCalled();
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
@@ -360,12 +355,11 @@ describe('SearchMapSplitLayout', () => {
     const { copy } = renderLayout({ onSelect });
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    fireEvent.click(within(list).getByRole('button', { name: /Harbour music/ }));
-    expect(onSelect).toHaveBeenCalledWith('act-2');
-    expect(
-      within(list).getByRole('link', { name: `${copy.viewLabel}: Harbour music` }),
-    ).toHaveAttribute('href', '/en/activity?id=act-2');
-    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toHaveAttribute(
+    const row = within(list).getByRole('link', { name: /Harbour music/ });
+    expect(row).toHaveAttribute('href', '/en/activity?id=act-2');
+    fireEvent.click(row);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(within(list).getByRole('link', { name: /Kowloon art/ })).toHaveAttribute(
       'aria-current',
       'true',
     );
@@ -377,8 +371,8 @@ describe('SearchMapSplitLayout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Report the north of the map' }));
 
-    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toBeInTheDocument();
-    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: /Kowloon art/ })).toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: /Harbour music/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
   });
 

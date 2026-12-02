@@ -205,7 +205,6 @@ function MapCardSheet({
   onSelect,
   labels,
   countLabel,
-  singleCountLabel,
   ariaLabel,
 }: {
   readonly locale: Locale;
@@ -216,7 +215,6 @@ function MapCardSheet({
   readonly onSelect: (activityId: string) => void;
   readonly labels: SearchMapListItemLabels;
   readonly countLabel: string;
-  readonly singleCountLabel: string;
   readonly ariaLabel: string;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
@@ -296,11 +294,9 @@ function MapCardSheet({
                 locale={locale}
                 listings={group.listings}
                 countLabel={countLabel}
-                singleCountLabel={singleCountLabel}
                 isOpen={expandedKey === group.key}
                 isSelected={group.listings.some((listing) => listing.activity.id === selectedId)}
                 constrainHeight
-                navigateToActivity={group.listings.length === 1}
                 onToggle={() => onToggle(group)}
               >
                 {group.listings.length === 1 ? null : group.listings.map((listing) => (
@@ -466,7 +462,6 @@ export function SearchMapSplitLayout({
                   locale={locale}
                   listings={group.listings}
                   countLabel={copy.venueActivitiesLabel}
-                  singleCountLabel={copy.venueActivityLabel}
                   isOpen={expandedKey === group.key}
                   isSelected={group.listings.some(
                     (listing) => listing.activity.id === selectedId,
@@ -563,7 +558,6 @@ export function SearchMapSplitLayout({
             onSelect={onSelect}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
-            singleCountLabel={copy.venueActivityLabel}
             ariaLabel={copy.resultsLabel}
           />
         ) : null}
@@ -573,7 +567,6 @@ export function SearchMapSplitLayout({
               locale={locale}
               listings={selectedGroup.listings}
               countLabel={copy.venueActivitiesLabel}
-              singleCountLabel={copy.venueActivityLabel}
               isOpen={expandedKey === selectedGroup.key}
               isSelected
               expandUp
