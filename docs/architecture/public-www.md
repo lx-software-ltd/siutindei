@@ -316,9 +316,11 @@ Source: [`apps/public_www`](../../apps/public_www).
   (`AI_TRAINING_USER_AGENTS`). The Cloudflare policy enforces the same
   split (`ai_search` / `ai_user` disabled, `ai_training: block`).
   Optional GTM / Meta Pixel via `NEXT_PUBLIC_GTM_ID` /
-  `NEXT_PUBLIC_META_PIXEL_ID` and host allow-lists; the build always
-  unions the site hostname from `NEXT_PUBLIC_SITE_ORIGIN` so staging is
-  not blocked when the GitHub variable lists only production hosts. CSP
+  `NEXT_PUBLIC_META_PIXEL_ID` and host allow-lists. Tags are emitted only
+  when the build host is a production host on that list: staging (badge
+  or a hostname containing `staging`) and localhost do not load the
+  scripts, so they do not send data to the production property or pixel.
+  CSP
   `script-src` / `connect-src` extended at build time when those env
   vars are set (`scripts/inject-csp-meta.mjs`).
   `deploy-public-www-staging.yml` and `promote-public-www.yml` pass

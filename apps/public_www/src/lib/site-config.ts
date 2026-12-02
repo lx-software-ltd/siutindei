@@ -137,32 +137,64 @@ export function getMetaPixelAllowedHosts(): string {
   return trimEnv(process.env.NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS);
 }
 
-/**
- * Hosts that may load GTM / Meta Pixel. Configured hosts stay first; the
- * build's own site host is always included so staging is not blocked when
- * the GitHub variable lists only production names.
- */
-export function resolveAnalyticsAllowedHosts(
-  configuredHosts: string,
-  siteHost: string,
-): string {
+function normalizeHostList(configuredHosts: string): string[] {
   const seen = new Set<string>();
   const hosts: string[] = [];
-
-  function add(value: string): void {
-    const host = value.trim().toLowerCase();
+  for (const part of configuredHosts.split(',')) {
+    const host = part.trim().toLowerCase();
     if (host === '' || seen.has(host)) {
-      return;
+      continue;
     }
     seen.add(host);
     hosts.push(host);
   }
+  return hosts;
+}
 
-  for (const part of configuredHosts.split(',')) {
-    add(part);
+function isLocalOrStagingHost(host: string): boolean {
+  return (
+    host === 'localhost'
+    || host === '127.0.0.1'
+    || host === '::1'
+    || host.endsWith('.localhost')
+    || host.includes('staging')
+  );
+}
+
+function siteHostFromEnv(): string {
+  const raw = trimEnv(process.env.NEXT_PUBLIC_SITE_ORIGIN);
+  if (raw === '') {
+    return '';
   }
-  add(siteHost);
-  return hosts.join(',');
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** Allow-list with local and staging names removed. */
+export function productionAnalyticsHosts(configuredHosts: string): string {
+  return normalizeHostList(configuredHosts)
+    .filter((host) => !isLocalOrStagingHost(host))
+    .join(',');
+}
+
+/**
+ * True only when this build is the production site and its host is on the
+ * allow-list. Staging and local builds do not load Google or Meta tags.
+ */
+export function isProductionAnalyticsBuild(configuredHosts: string): boolean {
+  if (readBooleanEnv(process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED)) {
+    return false;
+  }
+  const siteHost = siteHostFromEnv();
+  if (siteHost === '' || isLocalOrStagingHost(siteHost)) {
+    return false;
+  }
+  return productionAnalyticsHosts(configuredHosts)
+    .split(',')
+    .includes(siteHost);
 }
 
 export function resolvePublicSiteConfig(): PublicSiteConfig {

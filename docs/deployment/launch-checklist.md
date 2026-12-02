@@ -230,11 +230,10 @@ Verify each with `curl -sI https://<domain>` (expect 200/301, valid cert).
 3. Verify legal pages render (`/en/privacy`, `/zh-HK/privacy`, `/en/terms`)
    and the analytics consent banner appears when GTM/Meta Pixel IDs are
    configured. Set GitHub Environment `NEXT_PUBLIC_GTM_ID` (`GTM-…` only)
-   and `NEXT_PUBLIC_GTM_ALLOWED_HOSTS` (production:
-   `siutindei.com,www.siutindei.com`). Each build also allows its own
-   `NEXT_PUBLIC_SITE_ORIGIN` host, so staging loads tags on
-   `www-staging.siutindei.com` without listing that name in the
-   production variable. Confirm
+   and `NEXT_PUBLIC_GTM_ALLOWED_HOSTS` (production hosts only:
+   `siutindei.com,www.siutindei.com`). Do not add staging or localhost.
+   Staging builds and local dev do not load the tags, so they do not
+   send data to the production property or pixel. Confirm
    `NEXT_PUBLIC_WHATSAPP_URL` is set. Rebuild/promote after changing
    `NEXT_PUBLIC_*` — they are build-time. After consent: decline must not
    load `gtm.js`; accept loads `gtm.js?id=GTM-…`. GTM Preview should show

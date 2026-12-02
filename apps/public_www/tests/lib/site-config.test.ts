@@ -4,7 +4,8 @@ import {
   getCopyrightYear,
   getSearchConfig,
   getSiteConfig,
-  resolveAnalyticsAllowedHosts,
+  isProductionAnalyticsBuild,
+  productionAnalyticsHosts,
 } from '@/lib/site-config';
 
 describe('getCopyrightYear', () => {
@@ -95,29 +96,67 @@ describe('public contacts', () => {
   });
 });
 
-describe('resolveAnalyticsAllowedHosts', () => {
-  it('uses the site host when the allow-list is empty', () => {
-    expect(resolveAnalyticsAllowedHosts('', 'siutindei.com')).toBe(
-      'siutindei.com',
-    );
+describe('production analytics hosts', () => {
+  const envKeys = [
+    'NEXT_PUBLIC_SITE_ORIGIN',
+    'NEXT_PUBLIC_STAGING_BADGE_ENABLED',
+  ] as const;
+  const original: Record<string, string | undefined> = {};
+
+  afterEach(() => {
+    for (const key of envKeys) {
+      if (original[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = original[key];
+      }
+    }
   });
 
-  it('keeps configured hosts and always adds the site host', () => {
-    expect(
-      resolveAnalyticsAllowedHosts(
-        'siutindei.com,www.siutindei.com',
-        'www-staging.siutindei.com',
-      ),
-    ).toBe('siutindei.com,www.siutindei.com,www-staging.siutindei.com');
-  });
+  function rememberEnv(): void {
+    for (const key of envKeys) {
+      original[key] = process.env[key];
+    }
+  }
 
-  it('deduplicates the site host when it is already listed', () => {
+  it('keeps production hosts and drops staging and localhost', () => {
     expect(
-      resolveAnalyticsAllowedHosts(
-        ' siutindei.com , WWW.siutindei.com ',
-        'siutindei.com',
+      productionAnalyticsHosts(
+        ' siutindei.com, www.siutindei.com, www-staging.siutindei.com, localhost ',
       ),
     ).toBe('siutindei.com,www.siutindei.com');
+  });
+
+  it('enables analytics only for the production origin', () => {
+    rememberEnv();
+    process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED = 'false';
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'https://siutindei.com';
+
+    expect(
+      isProductionAnalyticsBuild('siutindei.com,www.siutindei.com'),
+    ).toBe(true);
+  });
+
+  it('stays off for staging even when that host is listed', () => {
+    rememberEnv();
+    process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED = 'true';
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'https://www-staging.siutindei.com';
+
+    expect(
+      isProductionAnalyticsBuild(
+        'siutindei.com,www.siutindei.com,www-staging.siutindei.com',
+      ),
+    ).toBe(false);
+  });
+
+  it('stays off for localhost', () => {
+    rememberEnv();
+    delete process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED;
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'http://localhost:3100';
+
+    expect(
+      isProductionAnalyticsBuild('siutindei.com,localhost'),
+    ).toBe(false);
   });
 });
 
