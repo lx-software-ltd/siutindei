@@ -486,14 +486,15 @@ function pageByMix(
   limit: number,
   total: number | null,
 ): ActivitySearchResponse {
-  const ordered = matched.slice().sort((left, right) => {
-    const [leftKey, leftSchedule] = mixTuple(left);
-    const [rightKey, rightSchedule] = mixTuple(right);
-    if (leftKey !== rightKey) {
-      return leftKey < rightKey ? -1 : 1;
-    }
-    return leftSchedule.localeCompare(rightSchedule);
-  });
+  const ordered = matched
+    .map((item) => ({ item, key: activityMixKey(item.activity.id) }))
+    .sort((left, right) => {
+      if (left.key !== right.key) {
+        return left.key < right.key ? -1 : 1;
+      }
+      return left.item._sort.schedule_id.localeCompare(right.item._sort.schedule_id);
+    })
+    .map((entry) => entry.item);
   const payload = params.cursor ? decodeCursorPayload(params.cursor) : null;
   let start = 0;
   if (
