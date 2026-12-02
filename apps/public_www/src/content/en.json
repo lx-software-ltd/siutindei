@@ -283,7 +283,6 @@
     "anyPriceLabel": "Any price",
     "priceUpToLabel": "Up to {amount} a class",
     "filtersLabel": "Filters",
-    "viewLabel": "View",
     "locationsCountLabel": "{count} locations",
     "detailsOnRequestLabel": "Details on request",
     "resultsLabel": "Results",
@@ -291,8 +290,7 @@
     "previousLabel": "Previous",
     "nextLabel": "Next",
     "mapPinManyLabel": "{name}. {count} activities here. Tap again for the next.",
-    "venueActivitiesLabel": "{count} activities",
-    "venueActivityLabel": "{count} activity"
+    "venueActivitiesLabel": "{count} activities"
   },
   "activityDetail": {
     "loadingLabel": "Loading activity...",

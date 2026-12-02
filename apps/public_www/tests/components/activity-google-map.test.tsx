@@ -17,6 +17,7 @@ const mapConstructors: unknown[] = [];
 const mapOptions: google.maps.MapOptions[] = [];
 const mapOptionUpdates: google.maps.MapOptions[] = [];
 const mapIdleListeners: (() => void)[] = [];
+const panCalls: unknown[][] = [];
 let overlayPane: HTMLDivElement | null = null;
 
 vi.mock('@/lib/google-maps/config', () => ({
@@ -87,6 +88,7 @@ function installGoogleMaps(): void {
   mapOptions.length = 0;
   mapOptionUpdates.length = 0;
   mapIdleListeners.length = 0;
+  panCalls.length = 0;
   const pane = overlayPane;
   window.google = {
     maps: {
@@ -122,7 +124,9 @@ function installGoogleMaps(): void {
           mapOptionUpdates.push(options);
         }
         fitBounds(): void {}
-        panTo(): void {}
+        panTo(...args: unknown[]): void {
+          panCalls.push(args);
+        }
         setCenter(): void {}
         setZoom(): void {}
         getBounds() {
@@ -275,6 +279,75 @@ describe('ActivityGoogleMap', () => {
     });
     pins()[0]?.querySelector('img')?.dispatchEvent(new Event('error'));
     expect(pins()[0]?.querySelector('img')).toBeNull();
+  });
+
+  it('paints a hovered organisation like the selected pin and leaves the camera', async () => {
+    const first = buildListing('act-1');
+    const second = {
+      ...buildListing('act-2'),
+      organization: { ...first.organization, id: 'org-2', name: 'Harbour hall' },
+      location: { ...first.location, id: 'loc-2', lat: 22.28 },
+    };
+    const rows = [first, second];
+    const { rerender } = render(
+      <ActivityGoogleMap
+        locale="en"
+        listings={rows}
+        selectedId="act-1"
+        highlightedId={null}
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(pins()).toHaveLength(2);
+    });
+
+    rerender(
+      <ActivityGoogleMap
+        locale="en"
+        listings={rows}
+        selectedId="act-2"
+        highlightedId={null}
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+    await waitFor(() => {
+      expect(pins().find((pin) => pin.getAttribute('aria-label') === 'Harbour hall')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+    const pansAfterSelect = panCalls.length;
+    expect(pansAfterSelect).toBeGreaterThan(0);
+
+    rerender(
+      <ActivityGoogleMap
+        locale="en"
+        listings={rows}
+        selectedId="act-2"
+        highlightedId="act-1"
+        onSelect={() => undefined}
+        ariaLabel="Activity map"
+      />,
+    );
+
+    await waitFor(() => {
+      const studio = pins().find((pin) => pin.getAttribute('aria-label') === 'Studio');
+      expect(studio).toHaveClass('map-pin--selected');
+      expect(studio).toHaveAttribute('aria-pressed', 'false');
+      expect(studio).toHaveStyle({
+        width: `${SELECTED_PIN_WIDTH_PX}px`,
+        height: `${SELECTED_PIN_HEIGHT_PX}px`,
+      });
+    });
+    expect(panCalls).toHaveLength(pansAfterSelect);
+    expect(pins().find((pin) => pin.getAttribute('aria-label') === 'Harbour hall')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('points the pin artwork at the brand-yellow marker files', () => {

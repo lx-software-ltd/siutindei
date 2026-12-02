@@ -17,6 +17,8 @@ export const SELECTED_PIN_HEIGHT_PX = 82.5;
 
 export interface PinAppearance {
   readonly selected: boolean;
+  /** Pointer is over this organisation's list card. Same artwork as selected. */
+  readonly highlighted: boolean;
   readonly shiftPx: number;
   readonly logoUrl: string | null;
 }
@@ -132,10 +134,10 @@ function definePin(base: typeof google.maps.OverlayView): PinConstructor {
       if (!button) {
         return;
       }
-      const selected = this.appearance.selected;
-      button.classList.toggle('map-pin--selected', selected);
-      button.style.width = `${selected ? SELECTED_PIN_WIDTH_PX : PIN_WIDTH_PX}px`;
-      button.style.height = `${selected ? SELECTED_PIN_HEIGHT_PX : PIN_HEIGHT_PX}px`;
+      const marked = this.appearance.selected || this.appearance.highlighted;
+      button.classList.toggle('map-pin--selected', marked);
+      button.style.width = `${marked ? SELECTED_PIN_WIDTH_PX : PIN_WIDTH_PX}px`;
+      button.style.height = `${marked ? SELECTED_PIN_HEIGHT_PX : PIN_HEIGHT_PX}px`;
       this.paintLabel();
       this.paintLogo(this.appearance.logoUrl);
     }

@@ -17,8 +17,13 @@ const PRICE_TEXT = /HK\$\d/;
 async function pricedActivityHref(page: Page): Promise<string> {
   await page.goto('/en/search/?price=400&view=list');
   await revealSearchActivities(page);
-  const link = page.locator('article.listing-card h3 a').first();
-  await expect(link).toBeVisible({ timeout: 30_000 });
+  const priced = page
+    .locator('article.listing-card, article.search-venue-group')
+    .filter({ hasText: PRICE_TEXT })
+    .first();
+  await expect(priced).toBeVisible({ timeout: 30_000 });
+  const link = priced.locator('a[href*="activity"]').first();
+  await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
   if (!href) {
     throw new Error('listing card link missing');

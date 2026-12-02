@@ -289,8 +289,10 @@ body {
   display: none;
 }
 
+/* Same offset as the split panes, so the card pinned to the bottom stays
+   inside the viewport. */
 .search-map-split-layout--expanded .search-map-split-layout__map {
-  height: calc(100dvh - 13rem);
+  height: calc(100dvh - 15rem);
 }
 
 /* A venue opens its activities by height. Reduced motion snaps. */
@@ -335,6 +337,12 @@ body {
 .search-venue-group__activities--sheet {
   max-height: 40vh;
   overflow-y: auto;
+}
+
+/* First activities sit against the organisation row. The rest extend away
+   from it, and opening scrolls that near edge into view. */
+.search-venue-group--up .search-venue-group__activities--sheet {
+  flex-direction: column-reverse;
 }
 
 @media (prefers-reduced-motion: no-preference) {
