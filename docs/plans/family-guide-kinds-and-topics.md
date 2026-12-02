@@ -744,8 +744,8 @@ navigator, and `active-filters`.
   `class`.
 - `src/lib/home-wizard/choice-icons.ts`: topics and kinds use the
   Hong Kong pictures in `public/images/small-world/` and the drawings
-  in `public/images/categories/`. Ages still use `baby.png`,
-  `toddler.png`, and `child.png`.
+  in `public/images/categories/`. Ages use one drawing each in
+  `public/images/ages/`.
 
 Done when: `pytest tests/test_home_wizard_choices.py` passes; the sync
 check passes; `npm run lint`, `npm run typecheck`, and `npm test` pass

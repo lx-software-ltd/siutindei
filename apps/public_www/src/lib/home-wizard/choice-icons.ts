@@ -29,11 +29,11 @@ export const KIND_ICON_SRC: Record<string, string> = {
 export const WEEKEND_ICON_SRC = bubbleSrc('parasol');
 
 export const AGE_ICON_SRC: Record<string, string> = {
-  '0-1': '/images/ages/baby.png',
-  '1-2': '/images/ages/baby.png',
-  '3-5': '/images/ages/toddler.png',
-  '6-11': '/images/ages/child.png',
-  '12-18': '/images/ages/child.png',
+  '0-1': '/images/ages/rattle.svg',
+  '1-2': '/images/ages/shoes.svg',
+  '3-5': '/images/ages/crayon.svg',
+  '6-11': '/images/ages/school-bag.svg',
+  '12-18': '/images/ages/backpack.svg',
 };
 
 export const REGION_ICON_SRC: Record<string, string> = {

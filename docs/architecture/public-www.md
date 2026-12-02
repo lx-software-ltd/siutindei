@@ -126,7 +126,8 @@ Source: [`apps/public_www`](../../apps/public_www).
   hero and footer use the stacked lockup. Kind and topic icons
   reuse the Hong Kong kawaii pictures in `public/images/small-world/`.
   Sports, music, languages, STEM, and tutoring have drawings in the
-  same palette under `public/images/categories/`.
+  same palette under `public/images/categories/`. Each age has its own
+  drawing in `public/images/ages/`.
   Display titles use the brand face Aero BC (`--font-display`,
   `.brand-title`: letter-spacing 0.09em, 52px at desktop) with rounded
   system fallbacks; the licensed webfont file is not committed. The hero
