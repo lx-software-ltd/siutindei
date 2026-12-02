@@ -7,21 +7,24 @@
 
 Every card on the search page is an organisation at one place.
 
-- One activity in the results is a link. The row names that activity and
-  opens its page. It does not say "1 activity", and it does not add age or
-  price.
+- One activity in the results names that activity and opens its page. It
+  does not say "1 activity". The results grid also shows age and price.
 - Two or more activities say "{count} activities" and open in place.
-- A card pinned over the map opens upward and its header stays put. A card
-  in a list opens downward.
-- Activity rows inside an open card are links.
-- List view stays one row per organisation.
+- A card pinned over the map opens upward, with the first activities against
+  the header. A card in a list opens downward.
+- On the list beside the map, a row selects the pin and the chevron opens
+  the page. A card over the map is the link.
+- One activity fills a cell of the results grid. Several activities span it.
 
 ## Decisions
 
-- No age or price on the one-activity card. The title replaces the count.
-- List view stays rows. A multi-column grid is out of this change.
+- The one-activity card names the activity. The results grid also shows
+  its age and price, in one cell of the grid. Map cards stay a short row.
+- A venue with several activities spans the full width of the results grid.
+  In the two-column list beside the map it spans both columns only while open.
 - From 1024px up, resting the pointer on a list card highlights that
-  organisation's pin. Touch layouts do not.
+  organisation's pin. Touch layouts do not. The row selects the pin, and
+  the chevron opens the activity.
 
 ## Non-goals
 

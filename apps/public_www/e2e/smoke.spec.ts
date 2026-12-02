@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { revealSearchActivities } from './reveal-search-activities';
+import { activityResultLink, revealSearchActivities } from './reveal-search-activities';
 
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -24,15 +24,17 @@ test('search lists fixture activities that link to detail pages', async ({
   await page.goto('/en/search/');
   await revealSearchActivities(page);
 
-  const cards = page.locator('article.listing-card');
-  await expect(cards.first()).toBeVisible({ timeout: 30_000 });
-  expect(await cards.count()).toBeGreaterThan(0);
-
-  const title = cards.first().locator('h3');
-  const name = (await title.innerText()).trim();
+  const cardTitle = page.locator('article.listing-card h3 a').first();
+  const venueLink = activityResultLink(page);
+  const fromCard = await cardTitle.isVisible().catch(() => false);
+  const link = fromCard ? cardTitle : venueLink;
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const name = fromCard
+    ? (await link.innerText()).trim()
+    : ((await link.getAttribute('data-activity-title')) ?? '').trim();
   expect(name.length).toBeGreaterThan(0);
 
-  await title.click();
+  await link.click();
   await expect(page).toHaveURL(/\/en\/activity\//);
   await expect(page.locator('article h1')).toHaveText(name, {
     timeout: 30_000,

@@ -94,9 +94,12 @@ describe('SearchVenueResults', () => {
     const header = screen.getByRole('link', { name: /Solo Studio/ });
     expect(header).toHaveAttribute('href', '/en/activity?id=solo');
     expect(header).toHaveTextContent('Solo class');
+    expect(header).toHaveTextContent('Ages 3–6');
+    expect(header).toHaveTextContent('HK$180');
     expect(header).not.toHaveTextContent('1 activity');
     expect(header).not.toHaveAttribute('aria-expanded');
-    expect(header.closest('.col-span-full')).not.toBeNull();
+    expect(header.closest('.col-span-full')).toBeNull();
+    expect(header.closest('.min-w-0')).not.toBeNull();
     expect(header.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
     expect(document.querySelector('.search-venue-group__panel')).toBeNull();
   });

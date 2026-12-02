@@ -339,6 +339,12 @@ body {
   overflow-y: auto;
 }
 
+/* First activities sit against the organisation row. The rest extend away
+   from it, and opening scrolls that near edge into view. */
+.search-venue-group--up .search-venue-group__activities--sheet {
+  flex-direction: column-reverse;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .search-venue-group__panel {
     transition: grid-template-rows 200ms ease;

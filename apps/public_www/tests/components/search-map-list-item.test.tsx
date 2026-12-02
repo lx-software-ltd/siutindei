@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SearchMapListItem } from '@/components/sections/search/search-map-list-item';
 
@@ -63,5 +63,24 @@ describe('SearchMapListItem', () => {
     const overlay = both.container.querySelector('img[src="https://images.example.com/logo.png"]');
     expect(overlay).toHaveClass('bottom-0', 'right-0', 'h-1/2', 'w-1/2', 'object-contain', 'object-right');
     expect(overlay).not.toHaveClass('bg-white');
+  });
+
+  it('selects the pin from the row and keeps the chevron as the page link', () => {
+    const onSelect = vi.fn();
+    render(
+      <SearchMapListItem
+        locale="en"
+        listing={buildListing({ activity: { id: 'act-9', name: 'Harbour music' } })}
+        labels={labels}
+        onSelect={onSelect}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Harbour music/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    const open = screen.getByRole('link', { name: 'Harbour music' });
+    expect(open).toHaveAttribute('href', '/en/activity?id=act-9');
+    fireEvent.click(open);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });

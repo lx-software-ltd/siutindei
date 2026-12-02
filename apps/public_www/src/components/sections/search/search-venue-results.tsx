@@ -91,13 +91,15 @@ export function SearchVenueResults({
                   deferRendering={shouldDeferListingCardRender(offset + index)}
                 />
               ));
+        const single = group.listings.length === 1;
         return (
-          <div key={group.key} className="col-span-full">
+          <div key={group.key} className={single ? 'min-w-0' : 'col-span-full'}>
             <SearchVenueGroup
               locale={locale}
               listings={group.listings}
               countLabel={countLabel}
               isOpen={isOpen}
+              showFacts={single}
               onToggle={() => setExpandedKey(isOpen ? null : group.key)}
             >
               <div className={GRID_CLASS_NAME}>{cards}</div>

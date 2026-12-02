@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import type { Locale } from '@/content/locales';
 import { useActivityHref } from '@/components/shared/static-activity-pages';
 import { ListingTileImage } from '@/components/sections/listings/listing-tile-image';
-import { shortPlaceLabel } from '@/lib/activities/listing-facts';
+import { listingAgeLabel, shortPlaceLabel } from '@/lib/activities/listing-facts';
 import { listingImageUrl, listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
+import { formatListingPriceSummary } from '@/lib/activities/price-format';
 import type { ActivityListing } from '@/lib/activities/types';
 import { formatTemplate } from '@/lib/format-template';
 import { iconSrcForListing } from '@/lib/home-wizard/choice-icons';
@@ -22,6 +23,13 @@ interface SearchVenueGroupProps {
   readonly countLabel: string;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
+  /**
+   * One activity selects its pin instead of navigating. The chevron still
+   * opens the page. Used by the list beside the map.
+   */
+  readonly onSelect?: () => void;
+  /** Age and price on a one-activity card. The results grid uses this. */
+  readonly showFacts?: boolean;
   /** Selected activity in this group, so the header matches the pin. */
   readonly isSelected?: boolean;
   /** Caps the open list so a phone card leaves the map on screen. */
@@ -73,6 +81,38 @@ function Thumbnail({
   );
 }
 
+function ChevronMark({
+  opensActivity,
+  isOpen,
+}: {
+  readonly opensActivity: boolean;
+  readonly isOpen: boolean;
+}) {
+  return (
+    <img
+      src={opensActivity ? CHEVRON_RIGHT_SRC : CHEVRON_DOWN_SRC}
+      alt=""
+      width={16}
+      height={16}
+      decoding="async"
+      aria-hidden="true"
+      data-open={isOpen ? 'true' : 'false'}
+      className={
+        opensActivity ? 'h-4 w-4 shrink-0' : 'search-venue-group__chevron h-4 w-4 shrink-0'
+      }
+    />
+  );
+}
+
+/**
+ * Brings the activities that sit against the header into view.
+ * In a column-reverse list that edge is the start of the scroll, including
+ * when the browser reports it as zero.
+ */
+function alignActivitiesToHeader(node: HTMLElement): void {
+  node.scrollTop = 0;
+}
+
 /**
  * One organisation at one location. One activity opens its page. Two or
  * more open and close in place.
@@ -83,6 +123,8 @@ export function SearchVenueGroup({
   countLabel,
   isOpen,
   onToggle,
+  onSelect,
+  showFacts = false,
   isSelected = false,
   constrainHeight = false,
   expandUp = false,
@@ -90,8 +132,27 @@ export function SearchVenueGroup({
   children,
 }: SearchVenueGroupProps) {
   const panelId = useId();
+  const activitiesRef = useRef<HTMLDivElement>(null);
   const activityHref = useActivityHref(locale, listings[0]?.activity.id ?? '');
   const first = listings[0];
+  useEffect(() => {
+    const node = activitiesRef.current;
+    if (!node || !expandUp || !isOpen) {
+      return;
+    }
+    alignActivitiesToHeader(node);
+    const panel = node.closest('.search-venue-group__panel');
+    if (!panel) {
+      return;
+    }
+    const onEnd = (event: Event) => {
+      if (event.target === panel) {
+        alignActivitiesToHeader(node);
+      }
+    };
+    panel.addEventListener('transitionend', onEnd);
+    return () => panel.removeEventListener('transitionend', onEnd);
+  }, [expandUp, isOpen]);
   if (!first) {
     return null;
   }
@@ -99,17 +160,21 @@ export function SearchVenueGroup({
   const place = shortPlaceLabel(locale, first.location);
   const count = formatTemplate(countLabel, { count: listings.length });
   const activityName = listingTitle(locale, first);
+  const age = showFacts ? listingAgeLabel(locale, first) : null;
+  const price = showFacts ? formatListingPriceSummary(locale, first) : null;
   const activitiesClassName = [
-    'search-venue-group__activities flex flex-col gap-2 px-3 pb-3',
+    'search-venue-group__activities flex gap-2 px-3 pb-3',
+    expandUp ? 'flex-col-reverse pt-3' : 'flex-col',
     constrainHeight ? 'search-venue-group__activities--sheet' : '',
-    expandUp ? 'pt-3' : '',
   ]
     .filter((part) => part !== '')
     .join(' ');
   const opensActivity = listings.length === 1;
-  const headerClassName = opensActivity
-    ? 'link-unadorned flex w-full items-center gap-3 p-3 text-left'
-    : 'flex w-full items-center gap-3 p-3 text-left';
+  const selectsOnClick = opensActivity && onSelect !== undefined;
+  const headerClassName = 'flex w-full items-center gap-3 p-3 text-left';
+  const activityLinkClassName = selectsOnClick
+    ? 'link-unadorned search-venue-group__activity inline-flex h-11 w-11 shrink-0 items-center justify-center'
+    : 'link-unadorned search-venue-group__activity flex w-full items-center gap-3 p-3 text-left';
   // One current marker: the row while it is closed, the activity once it is open.
   const markCurrent = isSelected && (opensActivity || !isOpen);
   const headerBody = (
@@ -121,21 +186,14 @@ export function SearchVenueGroup({
         <span className="mt-0.5 block truncate text-xs font-semibold text-ink-900">
           {opensActivity ? activityName : count}
         </span>
+        {age ? (
+          <span className="mt-0.5 block truncate text-xs font-semibold text-ink-700">{age}</span>
+        ) : null}
+        {price ? (
+          <span className="mt-0.5 block truncate text-xs font-semibold text-ink-900">{price}</span>
+        ) : null}
       </span>
-      <img
-        src={opensActivity ? CHEVRON_RIGHT_SRC : CHEVRON_DOWN_SRC}
-        alt=""
-        width={16}
-        height={16}
-        decoding="async"
-        aria-hidden="true"
-        data-open={isOpen ? 'true' : 'false'}
-        className={
-          opensActivity
-            ? 'h-4 w-4 shrink-0'
-            : 'search-venue-group__chevron h-4 w-4 shrink-0'
-        }
-      />
+      {selectsOnClick ? null : <ChevronMark opensActivity={opensActivity} isOpen={isOpen} />}
     </>
   );
 
@@ -151,9 +209,35 @@ export function SearchVenueGroup({
         .join(' ')}
     >
       {opensActivity ? (
-        <Link href={activityHref} className={headerClassName} aria-current={markCurrent ? 'true' : undefined}>
-          {headerBody}
-        </Link>
+        selectsOnClick ? (
+          <div className="flex w-full items-center">
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left"
+              aria-current={markCurrent ? 'true' : undefined}
+              onClick={onSelect}
+            >
+              {headerBody}
+            </button>
+            <Link
+              href={activityHref}
+              aria-label={`${orgName}. ${activityName}`}
+              data-activity-title={activityName}
+              className={activityLinkClassName}
+            >
+              <ChevronMark opensActivity isOpen={isOpen} />
+            </Link>
+          </div>
+        ) : (
+          <Link
+            href={activityHref}
+            data-activity-title={activityName}
+            className={activityLinkClassName}
+            aria-current={markCurrent ? 'true' : undefined}
+          >
+            {headerBody}
+          </Link>
+        )
       ) : (
         <button
           type="button"
@@ -177,7 +261,9 @@ export function SearchVenueGroup({
             inert={!isOpen}
             aria-hidden={isOpen ? undefined : true}
           >
-            <div className={activitiesClassName}>{children}</div>
+            <div ref={activitiesRef} className={activitiesClassName}>
+              {children}
+            </div>
           </div>
         </div>
       )}

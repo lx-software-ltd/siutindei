@@ -30,6 +30,11 @@ interface SearchMapListItemProps {
   readonly labels: SearchMapListItemLabels;
   /** Marks the row whose pin is selected on the map. */
   readonly isSelected?: boolean;
+  /**
+   * Selects this activity on the map. The row becomes that control and the
+   * chevron stays the link to the page. Without it, the whole row is the link.
+   */
+  readonly onSelect?: () => void;
   readonly className?: string;
 }
 
@@ -107,33 +112,60 @@ function SummaryBody({
 
 const CHEVRON_RIGHT_SRC = '/images/ui/chevron-right.svg';
 
-/** One activity inside an organisation card. The whole row opens its page. */
+function Chevron() {
+  return (
+    <img
+      src={CHEVRON_RIGHT_SRC}
+      alt=""
+      width={12}
+      height={12}
+      decoding="async"
+      aria-hidden="true"
+      className="h-3 w-3 shrink-0 opacity-60"
+    />
+  );
+}
+
+/** One activity inside an organisation card. */
 export function SearchMapListItem({
   locale,
   listing,
   labels,
   isSelected = false,
+  onSelect,
   className,
 }: SearchMapListItemProps) {
   const href = useActivityHref(locale, listing.activity.id);
-  const articleClassName = `search-map-list-item flex gap-3 rounded-xl border p-3 transition ${
+  const title = listingTitle(locale, listing);
+  const articleClassName = `search-map-list-item flex items-center gap-3 rounded-xl border p-3 transition ${
     isSelected ? 'border-brand-500 bg-brand-50' : 'border-brand-100 bg-white hover:border-brand-200'
   } ${className ?? ''}`;
 
   return (
     <article className={articleClassName} aria-current={isSelected ? 'true' : undefined}>
-      <Link href={href} className="link-unadorned flex min-w-0 flex-1 items-center gap-3 text-left">
-        <SummaryBody locale={locale} listing={listing} labels={labels} />
-        <img
-          src={CHEVRON_RIGHT_SRC}
-          alt=""
-          width={12}
-          height={12}
-          decoding="async"
-          aria-hidden="true"
-          className="h-3 w-3 shrink-0 opacity-60"
-        />
-      </Link>
+      {onSelect ? (
+        <>
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            onClick={onSelect}
+          >
+            <SummaryBody locale={locale} listing={listing} labels={labels} />
+          </button>
+          <Link
+            href={href}
+            aria-label={title}
+            className="link-unadorned inline-flex h-11 w-11 shrink-0 items-center justify-center"
+          >
+            <Chevron />
+          </Link>
+        </>
+      ) : (
+        <Link href={href} className="link-unadorned flex min-w-0 flex-1 items-center gap-3 text-left">
+          <SummaryBody locale={locale} listing={listing} labels={labels} />
+          <Chevron />
+        </Link>
+      )}
     </article>
   );
 }

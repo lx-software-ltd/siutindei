@@ -204,8 +204,10 @@ describe('SearchMapSplitLayout', () => {
     expect(other).not.toHaveAttribute('aria-current');
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    const row = within(list).getByRole('link', { name: /Kowloon art/ });
-    expect(row).toHaveAttribute('href', '/en/activity?id=act-1');
+    const row = within(list).getByRole('button', { name: /Kowloon art/ });
+    const open = within(list).getByRole('link', { name: /Kowloon art/ });
+    expect(open).toHaveAttribute('href', '/en/activity?id=act-1');
+    expect(open).not.toHaveAttribute('aria-current');
     expect(row).toHaveAttribute('aria-current', 'true');
     expect(row).not.toHaveAttribute('aria-expanded');
     expect(row.closest('article')).not.toHaveAttribute('aria-current');
@@ -233,7 +235,7 @@ describe('SearchMapSplitLayout', () => {
     );
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    const row = within(list).getByRole('link', { name: /Kowloon art/ });
+    const row = within(list).getByRole('button', { name: /Kowloon art/ });
     expect(row).toHaveTextContent('Kowloon art');
     expect(screen.queryByText('1 個活動')).not.toBeInTheDocument();
   });
@@ -345,9 +347,10 @@ describe('SearchMapSplitLayout', () => {
     const { scrollTo } = scrollingList();
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    fireEvent.click(within(list).getByRole('link', { name: /Harbour music/ }));
+    fireEvent.click(within(list).getByRole('button', { name: /Harbour music/ }));
 
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('act-2');
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
@@ -364,11 +367,13 @@ describe('SearchMapSplitLayout', () => {
     const { copy } = renderLayout({ onSelect });
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
-    const row = within(list).getByRole('link', { name: /Harbour music/ });
-    expect(row).toHaveAttribute('href', '/en/activity?id=act-2');
-    fireEvent.click(row);
+    const open = within(list).getByRole('link', { name: /Harbour music/ });
+    expect(open).toHaveAttribute('href', '/en/activity?id=act-2');
+    fireEvent.click(open);
     expect(onSelect).not.toHaveBeenCalled();
-    expect(within(list).getByRole('link', { name: /Kowloon art/ })).toHaveAttribute(
+    fireEvent.click(within(list).getByRole('button', { name: /Harbour music/ }));
+    expect(onSelect).toHaveBeenCalledWith('act-2');
+    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toHaveAttribute(
       'aria-current',
       'true',
     );
@@ -435,6 +440,7 @@ describe('SearchMapSplitLayout', () => {
     expect(within(list).queryByRole('link', { name: /Harbour music/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+    expect(header.closest('li')).toHaveClass('col-span-full');
     expect(within(list).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
       'href',
       '/en/activity?id=act-2',
@@ -475,6 +481,7 @@ describe('SearchMapSplitLayout', () => {
     fireEvent.click(cardHeader);
     expect(cardHeader).toHaveAttribute('aria-expanded', 'true');
     expect(card.querySelector('.search-venue-group--up')).not.toBeNull();
+    expect(card.querySelector('.search-venue-group__activities')).toHaveClass('flex-col-reverse');
     expect(listHeader).toHaveAttribute('aria-expanded', 'false');
     expect(within(card).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
       'href',
@@ -545,8 +552,106 @@ describe('SearchMapSplitLayout', () => {
 
     fireEvent.focus(row as HTMLElement);
     expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
+    fireEvent.pointerEnter(row as HTMLElement, { pointerType: 'mouse' });
+    fireEvent.pointerLeave(row as HTMLElement);
+    expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
     fireEvent.blur(row as HTMLElement);
     expect(map).toHaveAttribute('data-highlighted-id', '');
+  });
+
+  it('drops the highlight when that card leaves the list or the search changes', () => {
+    stubWideScreen(true);
+    const copy = getContent('en').searchPage;
+    const { rerender } = render(
+      <SearchMapSplitLayout
+        locale="en"
+        copy={copy}
+        listings={listings}
+        selectedId="act-1"
+        onSelect={vi.fn()}
+        isLoading={false}
+      />,
+    );
+    const map = screen.getByRole('button', { name: copy.mapAriaLabel });
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const row = within(list).getByRole('link', { name: /Harbour music/ }).closest('li') as HTMLElement;
+    fireEvent.pointerEnter(row, { pointerType: 'mouse' });
+    expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
+
+    rerender(
+      <SearchMapSplitLayout
+        locale="en"
+        copy={copy}
+        listings={[listings[0]]}
+        selectedId="act-1"
+        onSelect={vi.fn()}
+        isLoading={false}
+      />,
+    );
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+
+    rerender(
+      <SearchMapSplitLayout
+        locale="en"
+        copy={copy}
+        listings={listings}
+        selectedId="act-1"
+        onSelect={vi.fn()}
+        isLoading={false}
+        resetKey="next"
+      />,
+    );
+    const returned = within(screen.getByRole('region', { name: copy.resultsLabel }))
+      .getByRole('link', { name: /Harbour music/ })
+      .closest('li') as HTMLElement;
+    fireEvent.pointerEnter(returned, { pointerType: 'mouse' });
+    expect(map).toHaveAttribute('data-highlighted-id', 'act-2');
+    rerender(
+      <SearchMapSplitLayout
+        locale="en"
+        copy={copy}
+        listings={listings}
+        selectedId="act-1"
+        onSelect={vi.fn()}
+        isLoading={false}
+        resetKey="after"
+      />,
+    );
+    expect(map).toHaveAttribute('data-highlighted-id', '');
+  });
+
+  it('selects and centres the phone card it opens', () => {
+    const onSelect = vi.fn();
+    const shared = (id: string, name: string): ActivityListing => {
+      const listing = buildListing(id, name, 22.32);
+      return {
+        ...listing,
+        organization: { ...listing.organization, id: 'org-shared', name: 'Shared Studio' },
+        location: { ...listing.location, id: 'loc-shared' },
+      };
+    };
+    renderLayout({
+      onSelect,
+      selectedId: 'act-3',
+      listings: [
+        shared('act-1', 'Kowloon art'),
+        shared('act-2', 'Harbour music'),
+        buildListing('act-3', 'Solo hall', 22.28),
+      ],
+    });
+
+    const track = layOutCardRow(CARD_PITCH);
+    const scrollTo = vi.fn();
+    track.scrollTo = scrollTo;
+    const sheet = document.querySelector('.search-map-split-layout__sheet') as HTMLElement;
+    fireEvent.click(within(sheet).getByRole('button', { name: /Shared Studio/ }));
+
+    expect(onSelect).toHaveBeenCalledWith('act-1');
+    expect(within(sheet).getByRole('button', { name: /Shared Studio/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(scrollTo).toHaveBeenCalled();
   });
 
   it('ignores a touch and a window under 1024px', () => {

@@ -252,6 +252,27 @@ function MapCardSheet({
 
   useEffect(() => {
     const track = trackRef.current;
+    if (!track || !expandedKey || typeof track.scrollTo !== 'function') {
+      return;
+    }
+    const card = track.querySelector<HTMLElement>(
+      `:scope > [data-group-key="${CSS.escape(expandedKey)}"]`,
+    );
+    if (!card) {
+      return;
+    }
+    // Opening a card that is off to the side brings it, and its pin, to centre.
+    if (centredCardId(track) === (card.dataset.activityId ?? null)) {
+      return;
+    }
+    track.scrollTo({
+      left: card.offsetLeft - (track.clientWidth - card.clientWidth) / 2,
+      behavior: 'smooth',
+    });
+  }, [expandedKey]);
+
+  useEffect(() => {
+    const track = trackRef.current;
     if (!track) {
       return;
     }
@@ -289,6 +310,7 @@ function MapCardSheet({
           return (
             <li
               key={group.key}
+              data-group-key={group.key}
               data-activity-id={represented.activity.id}
               data-location-id={represented.location.id}
               className="w-[86%] max-w-sm shrink-0 snap-center"
@@ -335,15 +357,23 @@ export function SearchMapSplitLayout({
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [listExpandedKey, setListExpandedKey] = useState<string | null>(null);
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const [overlayExpandedKey, setOverlayExpandedKey] = useState<string | null>(null);
+  const [overlayGroupKey, setOverlayGroupKey] = useState<string | null>(null);
   const [pinnedLocationId, setPinnedLocationId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [boundsKey, setBoundsKey] = useState(resetKey);
+  const [highlightKey, setHighlightKey] = useState(resetKey);
   const listRef = useRef<HTMLElement>(null);
   if (boundsKey !== resetKey) {
     setBoundsKey(resetKey);
     setBounds(null);
+  }
+  if (highlightKey !== resetKey) {
+    setHighlightKey(resetKey);
+    setHoveredId(null);
+    setFocusedId(null);
   }
   const activeBounds = boundsKey === resetKey ? bounds : null;
   const groups = useMemo(() => groupListingsByVenue(listings), [listings]);
@@ -364,6 +394,8 @@ export function SearchMapSplitLayout({
     setListExpandedKey(null);
     setOverlayExpandedKey(null);
     setPinnedLocationId(null);
+    setHoveredId(null);
+    setFocusedId(null);
   }, [resetKey]);
   const mappableCount = listingsWithCoordinates(venueListings).length;
   const mapsEnabled = isGoogleMapsEnabled();
@@ -380,9 +412,14 @@ export function SearchMapSplitLayout({
     ) ??
     null;
   const selectedGroupKey = selectedGroup?.key ?? null;
-  useEffect(() => {
-    setOverlayExpandedKey(null);
-  }, [selectedGroupKey]);
+  // Close a map card when the selection moves on, and keep one that was just
+  // opened for the group the selection moved to. Returning later stays closed.
+  if (overlayGroupKey !== selectedGroupKey) {
+    setOverlayGroupKey(selectedGroupKey);
+    if (overlayExpandedKey !== null && overlayExpandedKey !== selectedGroupKey) {
+      setOverlayExpandedKey(null);
+    }
+  }
   const showMapCards = !isLoading && visibleGroups.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
     imageFallback: copy.imageFallbackLabel,
@@ -397,12 +434,45 @@ export function SearchMapSplitLayout({
     );
   }
 
-  function highlightGroup(group: VenueGroup) {
+  function groupActivityId(group: VenueGroup): string | null {
+    return group.listings[0]?.activity.id ?? null;
+  }
+
+  function rememberHover(group: VenueGroup) {
     if (!wideEnoughForHighlight()) {
       return;
     }
-    setHighlightedId(group.listings[0]?.activity.id ?? null);
+    setHoveredId(groupActivityId(group));
   }
+
+  function rememberFocus(group: VenueGroup) {
+    if (!wideEnoughForHighlight()) {
+      return;
+    }
+    setFocusedId(groupActivityId(group));
+  }
+
+  function activityStillListed(activityId: string | null): boolean {
+    return (
+      activityId !== null &&
+      visibleGroups.some((group) =>
+        group.listings.some((listing) => listing.activity.id === activityId),
+      )
+    );
+  }
+
+  // The card can leave the list without a pointer or blur event, when the
+  // map moves or the search changes. Drop that highlight in the same render.
+  const highlightCurrent = highlightKey === resetKey;
+  const hoveredListed = highlightCurrent && activityStillListed(hoveredId);
+  const focusedListed = highlightCurrent && activityStillListed(focusedId);
+  if (hoveredId !== null && !hoveredListed) {
+    setHoveredId(null);
+  }
+  if (focusedId !== null && !focusedListed) {
+    setFocusedId(null);
+  }
+  const highlightedId = (hoveredListed ? hoveredId : null) ?? (focusedListed ? focusedId : null);
 
   function toggleList(group: VenueGroup) {
     const opening = listExpandedKey !== group.key;
@@ -415,8 +485,20 @@ export function SearchMapSplitLayout({
     setPinnedLocationId(first.location.id);
   }
 
+  function selectActivity(activityId: string, locationId: string) {
+    onSelect(activityId);
+    setPinnedLocationId(locationId);
+  }
+
   function toggleOverlay(group: VenueGroup) {
-    setOverlayExpandedKey((current) => (current === group.key ? null : group.key));
+    const opening = overlayExpandedKey !== group.key;
+    setOverlayExpandedKey(opening ? group.key : null);
+    if (!opening) {
+      return;
+    }
+    const listing = representedListing(group, selectedId);
+    onSelect(listing.activity.id);
+    setPinnedLocationId(listing.location.id);
   }
 
   function selectFromSheet(activityId: string) {
@@ -425,7 +507,11 @@ export function SearchMapSplitLayout({
       entry.listings.some((listing) => listing.activity.id === activityId),
     );
     setPinnedLocationId(group?.listings[0]?.location.id ?? null);
-    setOverlayExpandedKey(null);
+    // A swipe onto another organisation closes the open card. The scroll that
+    // centres the card just opened stays with that organisation.
+    setOverlayExpandedKey((current) =>
+      current !== null && current === group?.key ? current : null,
+    );
   }
 
   function selectFromPin(activityId: string, locationId?: string) {
@@ -488,20 +574,20 @@ export function SearchMapSplitLayout({
                 key={group.key}
                 data-activity-id={single ? first.activity.id : undefined}
                 data-location-id={single ? first.location.id : undefined}
-                className="min-w-0"
+                className={listExpandedKey === group.key ? 'col-span-full min-w-0' : 'min-w-0'}
                 onPointerEnter={(event) => {
                   if (event.pointerType === 'mouse') {
-                    highlightGroup(group);
+                    rememberHover(group);
                   }
                 }}
-                onPointerLeave={() => setHighlightedId(null)}
-                onFocus={() => highlightGroup(group)}
+                onPointerLeave={() => setHoveredId(null)}
+                onFocus={() => rememberFocus(group)}
                 onBlur={(event) => {
                   const next = event.relatedTarget;
                   if (next instanceof Node && event.currentTarget.contains(next)) {
                     return;
                   }
-                  setHighlightedId(null);
+                  setFocusedId(null);
                 }}
               >
                 <SearchVenueGroup
@@ -512,23 +598,33 @@ export function SearchMapSplitLayout({
                   isSelected={group.listings.some(
                     (listing) => listing.activity.id === selectedId,
                   )}
+                  onSelect={
+                    single
+                      ? () => selectActivity(first.activity.id, first.location.id)
+                      : undefined
+                  }
                   onToggle={() => toggleList(group)}
                 >
-                  {group.listings.map((listing) => (
-                    <div
-                      key={listing.activity.id}
-                      data-activity-id={single ? undefined : listing.activity.id}
-                      data-location-id={single ? undefined : listing.location.id}
-                    >
-                      <SearchMapListItem
-                        locale={locale}
-                        listing={listing}
-                        isSelected={selectedId === listing.activity.id}
-                        labels={labels}
-                        className="h-full"
-                      />
-                    </div>
-                  ))}
+                  {single
+                    ? null
+                    : group.listings.map((listing) => (
+                        <div
+                          key={listing.activity.id}
+                          data-activity-id={listing.activity.id}
+                          data-location-id={listing.location.id}
+                        >
+                          <SearchMapListItem
+                            locale={locale}
+                            listing={listing}
+                            isSelected={selectedId === listing.activity.id}
+                            labels={labels}
+                            onSelect={() =>
+                              selectActivity(listing.activity.id, listing.location.id)
+                            }
+                            className="h-full"
+                          />
+                        </div>
+                      ))}
                 </SearchVenueGroup>
               </li>
             );
@@ -619,7 +715,9 @@ export function SearchMapSplitLayout({
               className="shadow-lg"
               onToggle={() => toggleOverlay(selectedGroup)}
             >
-              {selectedGroup.listings.map((listing) => (
+              {selectedGroup.listings.length === 1
+                ? null
+                : selectedGroup.listings.map((listing) => (
                 <SearchMapListItem
                   key={listing.activity.id}
                   locale={locale}

@@ -151,18 +151,24 @@ Source: [`apps/public_www`](../../apps/public_www).
   organisation-id order so they stay near the place. A pin that holds
   several activities says so, and that another tap moves to the next one.
   Every search card is one organisation at one place. One activity in the
-  results is a link: the row names that activity and opens its page, and
-  it does not say "1 activity". Two or more say how many and open in place.
-  A card pinned over the map opens upward and its header stays put. That is
+  results names that activity and does not say "1 activity". In the results
+  grid it also shows the age and the price, and it fills one cell. A venue
+  with several activities spans the row there. On the map the one-activity
+  card stays a short link. Two or more say how many and open in place. In
+  the two-column list beside the map, a closed card takes one cell and an
+  open card spans both. A card pinned over the map opens upward and its
+  header stays put. The first activities sit against that header. That is
   the phone row, the card at the bottom of the map below `lg`, and the same
-  card when the map is enlarged. List view, the list under the map, and the
-  list beside a reduced map open downward. The card on the map and the list
-  keep separate open rows. Tapping an activity opens its page. Tapping a pin
-  selects that organisation's activity and, when the venue has several
-  activities, opens its list row. A pin tap does not open a card over the
-  map. When the list is its own scroll box, that row moves to the top, under
-  the list padding. Tapping an organisation with several activities selects
-  it and leaves the scroll position alone.
+  card when the map is enlarged. List view and the list beside the map open
+  downward. The card on the map and the list keep separate open rows. On the
+  list beside the map, the row selects that activity's pin and the chevron
+  opens the page. A card over the map is the link to the page. Opening a
+  card on the phone row selects its pin and brings that card to the centre.
+  Tapping a pin selects that organisation's activity and, when the venue has
+  several activities, opens its list row. A pin tap does not open a card over
+  the map. When the list is its own scroll box, that row moves to the top,
+  under the list padding. Tapping an organisation with several activities
+  selects it and leaves the scroll position alone.
   On phones the map fills the screen under the header and the
   filter row: the page does not scroll, the footer is hidden, and one
   finger pans the map (`gestureHandling: 'greedy'`, since Google Maps asks
@@ -173,7 +179,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a
   list beside the map, with enlarge/reduce controls. From 1024px up, a mouse
   pointer or keyboard focus on a list card draws that organisation's pin at
-  the selected size and does not move the map. A touch does not. Enlarge hides the list
+  the selected size and does not move the map. The pointer and the keyboard
+  are tracked apart, so the pin stays highlighted while the card still has
+  focus. The highlight clears when that card leaves the list or the search
+  changes. A touch does not highlight. Enlarge hides the list
   and keeps the organisation card on the map, still opening upward. The
   enlarged map uses the same height offset as the split panes, so that card
   stays inside the viewport. The home carousels request `view=card` and page
