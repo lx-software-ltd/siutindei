@@ -16,7 +16,7 @@ does not block save.
 
 ## Non-goals
 
-- Changing the map summary card that floats over the map
+- Changing the summary card that floats over the map from tablet width up
 - Shortening or rejecting long names
 - A different card width per locale
 
@@ -33,7 +33,9 @@ does not block save.
 - `apps/public_www/tests/components/search-venue-results.test.tsx`
 - `apps/public_www/tests/components/search-results-page.test.tsx`
 - `apps/admin_web/src/lib/search-card-org-name.ts`
+- `apps/admin_web/src/components/shared/organization-name-field.tsx`
 - `apps/admin_web/src/components/shared/organizations-panel.tsx`
+- `apps/admin_web/src/components/ui/language-toggle-input.tsx`
 - `apps/admin_web/tests/lib/search-card-org-name.test.ts`
 - `apps/admin_web/e2e/organizations.spec.ts`
 
@@ -42,7 +44,7 @@ does not block save.
 - A venue with several activities still opens and closes in place
 - Choosing a pin still scrolls that row to the top of the list
 - The name warning is not a validation error and does not block Create or Update
-- English and Chinese search copy stay in step
+- English and Chinese search copy stay in step. Both locale files share one type, so Chinese keeps the count key; the row uses it only when the singular text differs
 
 ## Done when
 
@@ -59,5 +61,8 @@ Revert the branch. No data migration.
 
 ## Open questions
 
-None. The name column used for the warning is the side-by-side map list at the
-`lg` breakpoint (1024px), where the column is narrowest.
+None. The warning uses the narrower of the desktop split at 1024px (157px) and
+a 640px-wide landscape phone (87px). It starts 4px early because the editor's
+font is not the parent's, and the sentence follows the language tab. A phone
+map card with one activity opens that activity in one tap. The list grid keeps
+one-activity organisations as picture cards.

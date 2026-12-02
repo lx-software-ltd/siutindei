@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
 
 import type { Locale } from '@/content/locales';
+import { useActivityHref } from '@/components/shared/static-activity-pages';
 import { ListingTileImage } from '@/components/sections/listings/listing-tile-image';
 import { shortPlaceLabel } from '@/lib/activities/listing-facts';
 import { listingImageUrl, listingOrgName } from '@/lib/activities/listing-utils';
@@ -11,7 +13,8 @@ import { formatTemplate } from '@/lib/format-template';
 import { iconSrcForListing } from '@/lib/home-wizard/choice-icons';
 import { LISTING_IMAGE_HEIGHT, LISTING_IMAGE_WIDTH } from '@/lib/listing-image';
 
-const CHEVRON_SRC = '/images/ui/chevron-down.svg';
+const CHEVRON_DOWN_SRC = '/images/ui/chevron-down.svg';
+const CHEVRON_RIGHT_SRC = '/images/ui/chevron-right.svg';
 
 interface SearchVenueGroupProps {
   readonly locale: Locale;
@@ -25,6 +28,11 @@ interface SearchVenueGroupProps {
   readonly isSelected?: boolean;
   /** Caps the open list so a phone card leaves the map on screen. */
   readonly constrainHeight?: boolean;
+  /**
+   * One activity on the phone map opens that activity. The row still shows
+   * the organisation, the place, and the count.
+   */
+  readonly navigateToActivity?: boolean;
   readonly children: ReactNode;
 }
 
@@ -76,66 +84,92 @@ export function SearchVenueGroup({
   onToggle,
   isSelected = false,
   constrainHeight = false,
+  navigateToActivity = false,
   children,
 }: SearchVenueGroupProps) {
   const panelId = useId();
+  const activityHref = useActivityHref(locale, listings[0]?.activity.id ?? '');
   const first = listings[0];
   if (!first) {
     return null;
   }
   const orgName = listingOrgName(locale, first);
   const place = shortPlaceLabel(locale, first.location);
-  const countTemplate =
-    listings.length === 1 && singleCountLabel ? singleCountLabel : countLabel;
+  const distinctSingular =
+    singleCountLabel && singleCountLabel !== countLabel ? singleCountLabel : undefined;
+  const countTemplate = listings.length === 1 && distinctSingular ? distinctSingular : countLabel;
   const count = formatTemplate(countTemplate, { count: listings.length });
   const activitiesClassName = constrainHeight
     ? 'search-venue-group__activities search-venue-group__activities--sheet'
     : 'search-venue-group__activities';
+  const opensActivity = navigateToActivity && listings.length === 1;
+  const headerClassName = opensActivity
+    ? 'link-unadorned flex w-full items-center gap-3 p-3 text-left'
+    : 'flex w-full items-center gap-3 p-3 text-left';
+  // One current marker: the row while it is closed, the activity once it is open.
+  const markCurrent = isSelected && (opensActivity || !isOpen);
+  const headerBody = (
+    <>
+      <Thumbnail listing={first} title={orgName} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-ink-900">{orgName}</span>
+        {place ? <span className="mt-0.5 block truncate text-xs text-ink-700">{place}</span> : null}
+        <span className="mt-0.5 block text-xs font-semibold text-ink-900">{count}</span>
+      </span>
+      <img
+        src={opensActivity ? CHEVRON_RIGHT_SRC : CHEVRON_DOWN_SRC}
+        alt=""
+        width={16}
+        height={16}
+        decoding="async"
+        aria-hidden="true"
+        data-open={isOpen ? 'true' : 'false'}
+        className={
+          opensActivity
+            ? 'h-4 w-4 shrink-0'
+            : 'search-venue-group__chevron h-4 w-4 shrink-0'
+        }
+      />
+    </>
+  );
 
   return (
     <article
       className={`search-venue-group rounded-xl border bg-white ${
         isSelected ? 'border-brand-500' : 'border-brand-100'
       }`}
-      aria-current={isSelected ? 'true' : undefined}
     >
-      <button
-        type="button"
-        className="flex w-full items-center gap-3 p-3 text-left"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={onToggle}
-      >
-        <Thumbnail listing={first} title={orgName} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink-900">{orgName}</span>
-          {place ? <span className="mt-0.5 block truncate text-xs text-ink-700">{place}</span> : null}
-          <span className="mt-0.5 block text-xs font-semibold text-ink-900">{count}</span>
-        </span>
-        <img
-          src={CHEVRON_SRC}
-          alt=""
-          width={16}
-          height={16}
-          decoding="async"
-          aria-hidden="true"
-          data-open={isOpen ? 'true' : 'false'}
-          className="search-venue-group__chevron h-4 w-4 shrink-0"
-        />
-      </button>
-      <div
-        id={panelId}
-        className="search-venue-group__panel"
-        data-open={isOpen ? 'true' : 'false'}
-      >
-        <div
-          className="search-venue-group__panel-inner"
-          inert={!isOpen}
-          aria-hidden={isOpen ? undefined : true}
+      {opensActivity ? (
+        <Link href={activityHref} className={headerClassName} aria-current={markCurrent ? 'true' : undefined}>
+          {headerBody}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className={headerClassName}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          aria-current={markCurrent ? 'true' : undefined}
+          onClick={onToggle}
         >
-          <div className={`${activitiesClassName} flex flex-col gap-2 px-3 pb-3`}>{children}</div>
+          {headerBody}
+        </button>
+      )}
+      {opensActivity ? null : (
+        <div
+          id={panelId}
+          className="search-venue-group__panel"
+          data-open={isOpen ? 'true' : 'false'}
+        >
+          <div
+            className="search-venue-group__panel-inner"
+            inert={!isOpen}
+            aria-hidden={isOpen ? undefined : true}
+          >
+            <div className={`${activitiesClassName} flex flex-col gap-2 px-3 pb-3`}>{children}</div>
+          </div>
         </div>
-      </div>
+      )}
     </article>
   );
 }

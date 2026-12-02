@@ -11,10 +11,6 @@ import { useFormValidation } from '../../hooks/use-form-validation';
 import { useOrganizationScope } from '../../hooks/use-organization-scope';
 import { useResourceEditor } from '../../hooks/use-resource-editor';
 import { getResourceApi, listResource, type ApiMode } from '../../lib/api-client-admin';
-import {
-  measureSearchCardOrgName,
-  searchCardNameWarning,
-} from '../../lib/search-card-org-name';
 import { normalizeKey } from '../../lib/string-utils';
 import {
   buildTranslationsPayload,
@@ -22,6 +18,7 @@ import {
 } from '../../lib/translations';
 import type { Organization } from '../../types/admin';
 import { OrganizationMergeDialog } from '../admin/data-quality/organization-merge-dialog';
+import { OrganizationNameField } from './organization-name-field';
 import {
   OrgEnrichmentScope,
   OrganizationEnrichButton,
@@ -157,22 +154,6 @@ export function OrganizationsPanel({
     ? organizationFormFromSnapshot(versionView.snapshot, panel.formState)
     : panel.formState;
   const editorOpen = panel.isDraftOpen || Boolean(panel.editingId);
-  const nameCardWarning = useMemo(
-    () =>
-      searchCardNameWarning(
-        [
-          editorForm.name,
-          editorForm.name_translations.zh,
-          editorForm.name_translations.yue,
-        ],
-        measureSearchCardOrgName
-      ),
-    [
-      editorForm.name,
-      editorForm.name_translations.zh,
-      editorForm.name_translations.yue,
-    ]
-  );
 
   const { orgParam, legacyOrgId, setOrg } = scope;
   useEffect(() => {
@@ -499,11 +480,9 @@ export function OrganizationsPanel({
   const editorFields = (
       <AdminFieldGrid columns={2}>
             <VersionField versionKey={['name', 'name_translations']} error={showNameError ? nameError : undefined}>
-              <LanguageToggleInput
+              <OrganizationNameField
+                key={panel.editingId ?? (panel.isDraftOpen ? 'draft' : 'closed')}
                 readOnly={locked}
-                id='org-name'
-                label='Name'
-                required
                 values={{
                   en: editorForm.name,
                   zh: editorForm.name_translations.zh,
@@ -513,11 +492,6 @@ export function OrganizationsPanel({
                 hasError={showNameError}
                 inputClassName={showNameError ? errorInputClassName : ''}
               />
-              {nameCardWarning ? (
-                <p role='status' className='mt-1 text-xs text-amber-800'>
-                  {nameCardWarning}
-                </p>
-              ) : null}
             </VersionField>
             <VersionField
               label='Manager'

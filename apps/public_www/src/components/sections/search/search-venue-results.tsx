@@ -29,8 +29,6 @@ interface SearchVenueResultsProps {
   readonly listings: readonly ActivityListing[];
   readonly labels: ListingCardLabels;
   readonly countLabel: string;
-  /** Singular count, used when the venue has one activity. */
-  readonly singleCountLabel: string;
   /** Closes the open venue when the search changes. */
   readonly resetKey: string;
 }
@@ -48,7 +46,6 @@ export function SearchVenueResults({
   listings,
   labels,
   countLabel,
-  singleCountLabel,
   resetKey,
 }: SearchVenueResultsProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -80,6 +77,19 @@ export function SearchVenueResults({
     <div className={GRID_CLASS_NAME}>
       {groups.map((group, groupIndex) => {
         const offset = offsets[groupIndex] ?? 0;
+        const single = group.listings[0];
+        if (group.listings.length === 1 && single) {
+          return (
+            <ListingCard
+              key={group.key}
+              locale={locale}
+              listing={single}
+              layout="grid"
+              labels={labels}
+              deferRendering={shouldDeferListingCardRender(offset)}
+            />
+          );
+        }
         const isOpen = expandedKey === group.key;
         const cards = group.listings.map((listing, index) => (
           <ListingCard
@@ -97,7 +107,6 @@ export function SearchVenueResults({
               locale={locale}
               listings={group.listings}
               countLabel={countLabel}
-              singleCountLabel={singleCountLabel}
               isOpen={isOpen}
               onToggle={() => setExpandedKey(isOpen ? null : group.key)}
             >

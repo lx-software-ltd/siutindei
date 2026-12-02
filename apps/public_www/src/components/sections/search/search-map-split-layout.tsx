@@ -300,9 +300,10 @@ function MapCardSheet({
                 isOpen={expandedKey === group.key}
                 isSelected={group.listings.some((listing) => listing.activity.id === selectedId)}
                 constrainHeight
+                navigateToActivity={group.listings.length === 1}
                 onToggle={() => onToggle(group)}
               >
-                {group.listings.map((listing) => (
+                {group.listings.length === 1 ? null : group.listings.map((listing) => (
                   <SearchMapListItem
                     key={listing.activity.id}
                     kind="summary"
@@ -410,7 +411,7 @@ export function SearchMapSplitLayout({
           (locationId === undefined || listing.location.id === locationId),
       ),
     );
-    setExpandedKey(group?.key ?? null);
+    setExpandedKey(group && group.listings.length > 1 ? group.key : null);
     if (listRef.current) {
       scrollListRowToTop(listRef.current, activityId, locationId);
     }
@@ -459,7 +460,7 @@ export function SearchMapSplitLayout({
                 key={group.key}
                 data-activity-id={single ? first.activity.id : undefined}
                 data-location-id={single ? first.location.id : undefined}
-                className="col-span-full"
+                className={single ? 'min-w-0' : 'col-span-full'}
               >
                 <SearchVenueGroup
                   locale={locale}
@@ -475,8 +476,8 @@ export function SearchMapSplitLayout({
                   {group.listings.map((listing) => (
                     <div
                       key={listing.activity.id}
-                      data-activity-id={listing.activity.id}
-                      data-location-id={listing.location.id}
+                      data-activity-id={single ? undefined : listing.activity.id}
+                      data-location-id={single ? undefined : listing.location.id}
                     >
                       <SearchMapListItem
                         kind="select"

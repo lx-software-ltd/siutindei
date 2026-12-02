@@ -32,7 +32,6 @@ function renderResults(
           listings={listings}
           labels={labels}
           countLabel={copy.venueActivitiesLabel}
-          singleCountLabel={copy.venueActivityLabel}
           resetKey={resetKey}
         />
       </SearchProvider>,
@@ -57,6 +56,7 @@ describe('SearchVenueResults', () => {
     ]);
 
     const header = screen.getByRole('button', { name: /Shared Studio/ });
+    expect(header.closest('.col-span-full')).not.toBeNull();
     expect(header).toHaveAttribute('aria-expanded', 'false');
     const panel = document.querySelector('.search-venue-group__panel');
     expect(panel).toHaveAttribute('data-open', 'false');
@@ -83,7 +83,7 @@ describe('SearchVenueResults', () => {
     expect(screen.queryByRole('link', { name: /Music class/ })).not.toBeInTheDocument();
   });
 
-  it('keeps a venue with one activity collapsed until it is opened', () => {
+  it('shows a one-activity organisation as a card in the grid', () => {
     renderResults([
       buildListing({
         activity: { id: 'solo', name: 'Solo class' },
@@ -91,16 +91,12 @@ describe('SearchVenueResults', () => {
       }),
     ]);
 
-    const header = screen.getByRole('button', { name: /Solo Studio/ });
-    expect(header).toHaveAttribute('aria-expanded', 'false');
-    expect(header).toHaveTextContent('1 activity');
-    expect(screen.queryByRole('link', { name: /Solo class/ })).not.toBeInTheDocument();
-
-    fireEvent.click(header);
-    expect(screen.getByRole('link', { name: /Solo class/ })).toHaveAttribute(
-      'href',
-      '/en/activity?id=solo',
-    );
+    const link = screen.getByRole('link', { name: /Solo class/ });
+    expect(link).toHaveAttribute('href', '/en/activity?id=solo');
+    expect(link.closest('.col-span-full')).toBeNull();
+    expect(link.closest('article')?.querySelector('[class*="aspect-square"]')).not.toBeNull();
+    expect(screen.getByText('Solo Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /1 activity/ })).not.toBeInTheDocument();
   });
 
   it('closes the open venue when the search changes', () => {
@@ -130,7 +126,6 @@ describe('SearchVenueResults', () => {
             listings={listings}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
-            singleCountLabel={copy.venueActivityLabel}
             resetKey="second"
           />
         </SearchProvider>,

@@ -479,11 +479,17 @@ test.describe('Organizations Panel', () => {
     const name = adminPage.locator('#org-name');
     await name.fill('Hong Kong Aqua Bound Centre');
     await expect(
-      adminPage.getByText('This name is too long for the search card.')
+      adminPage.getByText('This name may be cut off on the search card (English).')
     ).toBeVisible();
-    await name.fill('Art and Play');
+    const nameControl = name.locator('..');
+    await nameControl.getByRole('button', { name: 'Select Cantonese (yue)' }).click();
     await expect(
-      adminPage.getByText('This name is too long for the search card.')
+      adminPage.getByText('這個名稱在搜尋卡片上可能會被截斷（英文）。')
+    ).toBeVisible();
+    await nameControl.getByRole('button', { name: 'Select English (en)' }).click();
+    await name.fill('Cafe');
+    await expect(
+      adminPage.getByText('This name may be cut off on the search card (English).')
     ).toHaveCount(0);
   });
 
