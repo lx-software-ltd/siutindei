@@ -312,6 +312,24 @@ def test_hong_kong_day_filter_reads_local_day(seeded) -> None:
     assert _ids(weekend) == [seeded["early_id"]]
 
 
+def test_mixed_sort_pages_in_activity_hash_order(seeded) -> None:
+    from app.db.search_mix import activity_mix_key
+
+    full = fetch_search_response(_scope(seeded, sort="mixed"))
+    ids = _ids(full)
+    keys = [activity_mix_key(UUID(activity_id)) for activity_id in ids]
+    assert len(ids) > 1
+    assert keys == sorted(keys)
+    first = fetch_search_response(_scope(seeded, sort="mixed", limit=2))
+    assert first.next_cursor is not None
+    cursor = parse_cursor(first.next_cursor)
+    assert cursor is not None and cursor.sort == "mixed" and cursor.mix_key
+    second = fetch_search_response(
+        _scope(seeded, sort="mixed", limit=10, cursor=cursor)
+    )
+    assert _ids(first) + _ids(second) == ids
+
+
 def test_price_sort_pages_with_a_cursor(seeded) -> None:
     first = fetch_search_response(_scope(seeded, sort="price", limit=2))
     assert _ids(first) == [seeded["other_class_id"], seeded["early_id"]]
@@ -384,6 +402,9 @@ def test_parse_filters_reads_listing_parameters() -> None:
     assert filters.verified_only is True
 
     plain = parse_filters(_event({}))
+    assert plain.sort == "mixed"
+    assert parse_filters(_event({"sort": ["time"]})).sort == "time"
+    assert parse_filters(_event({"sort": ["mixed"]})).sort == "mixed"
     assert plain.kinds == ()
     assert (plain.age_min, plain.age_max) == (None, None)
     assert plain.verified_only is False
@@ -411,7 +432,50 @@ def test_parse_filters_rejects_bad_values(params, field) -> None:
 
 def test_cursor_from_another_sort_is_rejected() -> None:
     from app.api.search_page import encode_complete_cursor
+    from app.db.search_mix import activity_mix_key
 
     time_cursor = encode_complete_cursor(1, 120, uuid4())
+    mixed_cursor = encode_complete_cursor(
+        1,
+        120,
+        uuid4(),
+        sort="mixed",
+        mix_key=activity_mix_key(uuid4()),
+    )
     with pytest.raises(CursorError):
         parse_filters(_event({"sort": ["price"], "cursor": [time_cursor]}))
+    with pytest.raises(CursorError):
+        parse_filters(_event({"sort": ["mixed"], "cursor": [time_cursor]}))
+    kept = parse_filters(_event({"cursor": [time_cursor]}))
+    assert kept.sort == "time"
+    assert kept.cursor is not None
+    assert kept.cursor.sort == "time"
+    continued = parse_filters(_event({"cursor": [mixed_cursor]}))
+    assert continued.sort == "mixed"
+    assert continued.cursor is not None
+    assert continued.cursor.sort == "mixed"
+
+
+def test_incomplete_cursor_from_another_sort_is_rejected() -> None:
+    from app.api.search_page import encode_incomplete_cursor
+    from app.db.search_mix import activity_mix_key
+
+    activity_id = uuid4()
+    time_cursor = encode_incomplete_cursor(activity_id, "Org", "Name")
+    mixed_cursor = encode_incomplete_cursor(
+        activity_id,
+        sort="mixed",
+        mix_key=activity_mix_key(activity_id),
+    )
+    with pytest.raises(CursorError):
+        parse_filters(_event({"sort": ["mixed"], "cursor": [time_cursor]}))
+    with pytest.raises(CursorError):
+        parse_filters(_event({"sort": ["time"], "cursor": [mixed_cursor]}))
+    kept = parse_filters(_event({"cursor": [time_cursor]}))
+    assert kept.sort == "time"
+    assert kept.cursor is not None
+    assert kept.cursor.phase == "incomplete"
+    continued = parse_filters(_event({"cursor": [mixed_cursor]}))
+    assert continued.sort == "mixed"
+    assert continued.cursor is not None
+    assert continued.cursor.sort == "mixed"

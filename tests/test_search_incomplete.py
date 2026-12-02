@@ -837,6 +837,91 @@ def test_incomplete_rows_are_ordered_by_name(monkeypatch, test_engine) -> None:
         )
 
 
+def test_mixed_incomplete_rows_follow_the_activity_hash(
+    monkeypatch, test_engine
+) -> None:
+    from app.db.search_mix import activity_mix_key
+
+    _patch_engine(monkeypatch, test_engine)
+    token = uuid4().hex[:8]
+    alpha_id = uuid4()
+    zulu_id = uuid4()
+    ordered = sorted((alpha_id, zulu_id), key=activity_mix_key)
+    with Session(test_engine) as session:
+        area = GeographicArea(
+            name=f"Mix area {token}", level="neighbourhood", active=True
+        )
+        category = ActivityCategory(name=f"Mix category {token}", display_order=0)
+        org = Organization(
+            name=f"Mix club {token}",
+            manager_id=_MANAGER,
+            description="Approved",
+            review_status="approved",
+        )
+        session.add_all([area, category, org])
+        session.flush()
+
+        def linked(activity_id: UUID, label: str) -> None:
+            place = Location(
+                org_id=org.id,
+                area_id=area.id,
+                address=f"{label} {token}",
+                lat=Decimal("22.200000"),
+                lng=Decimal("114.200000"),
+            )
+            session.add(place)
+            session.flush()
+            row = Activity(
+                id=activity_id,
+                org_id=org.id,
+                category_id=category.id,
+                name=f"{label} {token}",
+                description=label,
+                age_range=Range(5, 12, bounds="[]"),
+            )
+            session.add(row)
+            session.flush()
+            session.add(ActivityLocation(activity_id=row.id, location_id=place.id))
+
+        linked(alpha_id, "Alpha")
+        linked(zulu_id, "Zulu")
+        session.commit()
+        org_id, area_id, category_id = org.id, area.id, category.id
+    try:
+        first = fetch_search_response(
+            ActivitySearchFilters(
+                org_ids=(org_id,),
+                limit=1,
+                include_incomplete=True,
+                sort="mixed",
+            )
+        )
+        assert [item.activity.id for item in first.items] == [str(ordered[0])]
+        assert first.next_cursor
+        cursor = _parse_cursor(first.next_cursor)
+        assert cursor is not None and cursor.sort == "mixed"
+        second = fetch_search_response(
+            ActivitySearchFilters(
+                org_ids=(org_id,),
+                limit=10,
+                include_incomplete=True,
+                sort="mixed",
+                cursor=cursor,
+            )
+        )
+        assert [item.activity.id for item in second.items] == [str(ordered[1])]
+    finally:
+        _delete(
+            test_engine,
+            {
+                "approved_id": str(org_id),
+                "pending_id": str(uuid4()),
+                "area_id": str(area_id),
+                "category_id": str(category_id),
+            },
+        )
+
+
 def test_incomplete_cursor_is_ignored_without_the_flag(
     monkeypatch, test_engine
 ) -> None:

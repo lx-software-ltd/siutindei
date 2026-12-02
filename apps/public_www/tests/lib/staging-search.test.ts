@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { activityMixKey } from '@/lib/activities/mix-key';
 import {
   clearStagingFixtureCacheForTests,
   fetchStagingActivitySearch,
@@ -49,6 +50,28 @@ describe('fetchStagingActivitySearch', () => {
     clearStagingFixtureCacheForTests();
     delete process.env.NEXT_PUBLIC_SEARCH_AREA_SCOPE;
     clearSearchAreaScopeCacheForTests();
+  });
+
+  it('mixes the default order and keeps day and time when asked', async () => {
+    const mixed = await fetchStagingActivitySearch({ limit: 30 });
+    const timed = await fetchStagingActivitySearch({ sort: 'time', limit: 30 });
+    const keys = await Promise.all(
+      mixed.items.map((item) => activityMixKey(item.activity.id)),
+    );
+    expect(keys).toEqual([...keys].sort());
+    expect(mixed.items.map((item) => item.activity.id)).not.toEqual(
+      timed.items.map((item) => item.activity.id),
+    );
+
+    const first = await fetchStagingActivitySearch({ limit: 2 });
+    const second = await fetchStagingActivitySearch({
+      limit: 2,
+      cursor: first.nextCursor ?? undefined,
+    });
+    const both = await fetchStagingActivitySearch({ limit: 4 });
+    expect(
+      [...first.items, ...second.items].map((item) => item.activity.id),
+    ).toEqual(both.items.map((item) => item.activity.id));
   });
 
   it('returns at least 3000 listings without filters', async () => {

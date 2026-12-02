@@ -28,18 +28,18 @@ export function SearchSortSelect({
     <ChipSelect
       className={className}
       label={copy.sortLabel}
-      value={filters.sort === 'price' ? 'price' : 'time'}
-      emptyValue="time"
+      value={filters.sort === 'price' ? 'price' : filters.sort === 'time' ? 'time' : 'mixed'}
+      emptyValue="mixed"
       options={[
+        { value: 'mixed', label: optionLabel(copy.sortMixedLabel) },
         { value: 'time', label: optionLabel(copy.sortTimeLabel) },
         { value: 'price', label: optionLabel(copy.sortPriceLabel) },
       ]}
       onValueChange={(value) =>
-        onApply(
-          value === 'price'
-            ? { ...filters, sort: 'price' }
-            : { ...filters, sort: undefined },
-        )
+        onApply({
+          ...filters,
+          sort: value === 'time' || value === 'price' ? value : undefined,
+        })
       }
     />
   );

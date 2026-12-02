@@ -265,6 +265,7 @@
     "clearFiltersLabel": "Clear all",
     "allAgesLabel": "All ages",
     "sortLabel": "Sort by",
+    "sortMixedLabel": "Mixed",
     "sortTimeLabel": "Day and time",
     "sortPriceLabel": "Lowest price",
     "sortChoiceTemplate": "Sort: {choice}",

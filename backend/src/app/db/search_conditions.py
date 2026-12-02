@@ -22,7 +22,7 @@ from app.services.data_quality.list_params import ilike_pattern
 if TYPE_CHECKING:
     from app.db.queries import ActivitySearchFilters
 
-SEARCH_SORTS = frozenset({"time", "price"})
+SEARCH_SORTS = frozenset({"mixed", "time", "price"})
 HONG_KONG_UTC_OFFSET_MINUTES = 480
 MINUTES_PER_DAY = 1440
 # Rows with no comparable per-class price sort after every priced row.

@@ -42,6 +42,7 @@ from app.db.queries import (
     ActivitySearchFilters,
     build_search_query,
 )
+from app.db.search_mix import activity_mix_key
 from app.exceptions import CursorError
 from app.services.description_boilerplate import (
     hides_template_description,
@@ -73,12 +74,14 @@ def load_search_rows(
         page = complete_rows[:requested]
         last_row = page[-1]
         schedule = last_row._mapping[ActivitySchedule]
+        activity = last_row._mapping[Activity]
         return page, encode_complete_cursor(
             last_row._mapping["order_day_of_week"],
             last_row._mapping["order_start_minutes"],
             schedule.id,
             sort=filters.sort,
             price_key=last_row._mapping["order_price"],
+            mix_key=activity_mix_key(activity.id) if filters.sort == "mixed" else None,
         )
     if not filters.include_incomplete:
         return complete_rows, None
@@ -87,7 +90,7 @@ def load_search_rows(
         probe, _probe_cursor = _incomplete_page(session, filters, 1, loaded=loaded)
         if not probe:
             return complete_rows, None
-        return complete_rows, encode_incomplete_cursor(None)
+        return complete_rows, encode_incomplete_cursor(None, sort=filters.sort)
     extra, extra_cursor = _incomplete_page(session, filters, remaining, loaded=loaded)
     return [*complete_rows, *extra], extra_cursor
 
@@ -134,7 +137,13 @@ def _incomplete_page(
     page = rows[:limit]
     activity = page[-1]._mapping[Activity]
     organization = page[-1]._mapping[Organization]
-    return page, encode_incomplete_cursor(activity.id, organization.name, activity.name)
+    return page, encode_incomplete_cursor(
+        activity.id,
+        organization.name,
+        activity.name,
+        sort=filters.sort,
+        mix_key=activity_mix_key(activity.id) if filters.sort == "mixed" else None,
+    )
 
 
 @dataclass(frozen=True)
@@ -360,6 +369,7 @@ def parse_cursor(value: str | None) -> ActivitySearchCursor | None:
         phase = str(payload.get("phase") or "complete")
         if phase == "incomplete":
             raw_activity = payload.get("activity_id")
+            sort = _cursor_sort(payload.get("sort"))
             return ActivitySearchCursor(
                 day_of_week_utc=0,
                 start_minutes_utc=0,
@@ -368,10 +378,16 @@ def parse_cursor(value: str | None) -> ActivitySearchCursor | None:
                 activity_id=UUID(str(raw_activity)) if raw_activity else None,
                 org_name=_cursor_text(payload.get("org_name")),
                 activity_name=_cursor_text(payload.get("activity_name")),
+                sort=sort,
+                mix_key=_cursor_mix_key(
+                    payload.get("mix_key"), required=bool(raw_activity)
+                )
+                if sort == "mixed"
+                else None,
             )
         if phase != "complete":
             raise CursorError("Malformed cursor payload")
-        sort = str(payload.get("sort") or "time")
+        sort = _cursor_sort(payload.get("sort"))
         raw_price = payload.get("price_key")
         return ActivitySearchCursor(
             day_of_week_utc=payload["day_of_week_utc"],
@@ -379,6 +395,9 @@ def parse_cursor(value: str | None) -> ActivitySearchCursor | None:
             schedule_id=UUID(payload["schedule_id"]),
             sort=sort,
             price_key=Decimal(str(raw_price)) if raw_price is not None else None,
+            mix_key=_cursor_mix_key(payload.get("mix_key"), required=True)
+            if sort == "mixed"
+            else None,
         )
     except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
         raise CursorError("Malformed cursor payload") from exc
@@ -400,6 +419,7 @@ def encode_complete_cursor(
     *,
     sort: str = "time",
     price_key: Decimal | None = None,
+    mix_key: str | None = None,
 ) -> str:
     """Encode a cursor that continues the complete rows in ``sort`` order."""
     payload: dict[str, Any] = {
@@ -408,7 +428,10 @@ def encode_complete_cursor(
         "day_of_week_utc": day_of_week_utc,
         "start_minutes_utc": start_minutes_utc,
     }
-    if sort != "time":
+    if sort == "mixed":
+        payload["sort"] = "mixed"
+        payload["mix_key"] = mix_key
+    elif sort != "time":
         payload["sort"] = sort
         payload["price_key"] = None if price_key is None else str(price_key)
     return _encode_cursor_payload(payload)
@@ -418,6 +441,9 @@ def encode_incomplete_cursor(
     activity_id: UUID | None,
     org_name: str | None = None,
     activity_name: str | None = None,
+    *,
+    sort: str = "time",
+    mix_key: str | None = None,
 ) -> str:
     """Encode a cursor that continues the approved incomplete rows."""
     payload: dict[str, Any] = {
@@ -427,7 +453,27 @@ def encode_incomplete_cursor(
     if activity_id is not None:
         payload["org_name"] = org_name or ""
         payload["activity_name"] = activity_name or ""
+    if sort == "mixed":
+        payload["sort"] = "mixed"
+        if mix_key is not None:
+            payload["mix_key"] = mix_key
     return _encode_cursor_payload(payload)
+
+
+def _cursor_sort(value: Any) -> str:
+    sort = str(value or "time")
+    if sort not in {"mixed", "time", "price"}:
+        raise ValueError("sort")
+    return sort
+
+
+def _cursor_mix_key(value: Any, *, required: bool) -> str | None:
+    text = "" if value is None else str(value)
+    if len(text) == 64 and all(char in "0123456789abcdef" for char in text):
+        return text
+    if required or text:
+        raise ValueError("mix_key")
+    return None
 
 
 def _cursor_text(value: Any) -> str | None:

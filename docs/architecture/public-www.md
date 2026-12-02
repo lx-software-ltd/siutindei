@@ -169,7 +169,13 @@ Source: [`apps/public_www`](../../apps/public_www).
   a pin for each of them, and the list beside it shows the ones inside the
   current map view, with no further page to load. Page sizes live in
   `src/lib/activities/search-limits.ts`. `search-client.ts` sorts query
-  params so CloudFront cache keys are stable. In-app links open
+  params so CloudFront cache keys are stable. Omitting `sort` orders
+  results by the SHA-256 hex of the activity id. `sort=time` orders by
+  day and time, and `sort=price` orders by the lowest price. The activity
+  detail page requests `sort=time`. The related-activities carousel omits
+  `sort` and follows the mixed default. List view keeps activities that
+  arrived together in one venue card, and adds a later page as new cards
+  at the end. In-app links open
   `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
   staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
   the activity-detail static map, map markers on the search map view, and CSP

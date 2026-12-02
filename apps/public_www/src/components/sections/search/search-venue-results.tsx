@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { Locale } from '@/content/locales';
 import { ListingCard, type ListingCardLabels } from '@/components/sections/listings/listing-card';
-import { groupListingsByVenue } from '@/lib/activities/group-by-venue';
+import {
+  extendVenueGroups,
+  groupListingsByVenue,
+  type VenueGroup,
+} from '@/lib/activities/group-by-venue';
 import type { ActivityListing } from '@/lib/activities/types';
 import { shouldDeferListingCardRender } from '@/lib/listing-image';
 
@@ -45,7 +49,24 @@ export function SearchVenueResults({
   resetKey,
 }: SearchVenueResultsProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const groups = useMemo(() => groupListingsByVenue(listings), [listings]);
+  const [shown, setShown] = useState<{
+    resetKey: string;
+    listings: readonly ActivityListing[];
+    groups: readonly VenueGroup[];
+  } | null>(null);
+  const matches =
+    shown !== null && shown.resetKey === resetKey && shown.listings === listings;
+  let groups: readonly VenueGroup[];
+  if (matches) {
+    groups = shown.groups;
+  } else {
+    const prior = shown !== null && shown.resetKey === resetKey ? shown.groups : [];
+    groups =
+      prior.length === 0
+        ? groupListingsByVenue(listings)
+        : extendVenueGroups(prior, listings);
+    setShown({ resetKey, listings, groups });
+  }
   const offsets = useMemo(() => cardOffsets(groups), [groups]);
 
   useEffect(() => {
