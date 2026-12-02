@@ -47,6 +47,7 @@ from app.db.search_conditions import (
     price_sort_key,
     text_query_condition,
 )
+from app.db.search_mix import activity_mix_key_column
 from app.services.schedule_dates import hong_kong_today, schedule_search_conditions
 from app.utils.logging import get_logger
 
@@ -73,6 +74,7 @@ class ActivitySearchCursor:
     activity_name: str | None = None
     sort: str = "time"
     price_key: Decimal | None = None
+    mix_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,8 @@ class ActivitySearchFilters:
     days_of_week_hkt: Sequence[int] = ()
     free_trial: bool = False
     class_price_max: Decimal | None = None
+    # Direct callers keep schedule order. parse_filters sets "mixed"
+    # when a public request omits sort.
     sort: str = "time"
     include_total: bool = False
     kinds: Sequence[str] = ()
@@ -128,7 +132,7 @@ def validate_filters(filters: ActivitySearchFilters) -> None:
         raise ValueError(f"limit must be between 1 and {MAX_SEARCH_LIMIT}.")
 
     if filters.sort not in SEARCH_SORTS:
-        raise ValueError("sort must be time or price.")
+        raise ValueError("sort must be mixed, time, or price.")
 
 
 def build_search_query(filters: ActivitySearchFilters) -> Select:
@@ -273,11 +277,17 @@ def _order_columns(entry_subquery: sa.Subquery, sort: str = "time") -> list:
     ]
     if sort == "price":
         return [price_sort_key(), *columns]
+    if sort == "mixed":
+        return [activity_mix_key_column(Activity.id), ActivitySchedule.id]
     return columns
 
 
 def _cursor_values(cursor: ActivitySearchCursor, sort: str = "time") -> list:
     """Return ordering values for the cursor comparison."""
+    if sort == "mixed":
+        if not cursor.mix_key:
+            raise ValueError("mixed cursor is missing mix_key.")
+        return [cursor.mix_key, cursor.schedule_id]
     values: list = [
         cursor.day_of_week_utc,
         cursor.start_minutes_utc,

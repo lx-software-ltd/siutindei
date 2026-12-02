@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupListingsByVenue } from '@/lib/activities/group-by-venue';
+import { extendVenueGroups, groupListingsByVenue } from '@/lib/activities/group-by-venue';
 import type { ActivityListing, ActivityListingVariant } from '@/lib/activities/types';
 
 import { buildListing, buildLocation, buildPricing } from '../helpers/listing-fixture';
@@ -115,5 +115,30 @@ describe('groupListingsByVenue', () => {
       ['Art', 250],
     ]);
     expect(groups[1]?.listings[0]?.location.id).toBe('causeway');
+  });
+});
+
+describe('extendVenueGroups', () => {
+  it('keeps the first card and adds a later activity at the end', () => {
+    const location = buildLocation({ id: 'studio' });
+    const art = buildListing({
+      activity: { id: 'art', name: 'Art' },
+      organization: { id: 'org' },
+      location,
+      pricing: buildPricing({ amount: 100 }),
+    });
+    const music = buildListing({
+      activity: { id: 'music', name: 'Music' },
+      organization: { id: 'org' },
+      location,
+      pricing: buildPricing({ amount: 80 }),
+    });
+    const first = groupListingsByVenue([art]);
+    const next = extendVenueGroups(first, [art, music]);
+
+    expect(next).toHaveLength(2);
+    expect(next[0]?.listings.map((listing) => listing.activity.id)).toEqual(['art']);
+    expect(next[1]?.listings.map((listing) => listing.activity.id)).toEqual(['music']);
+    expect(extendVenueGroups(next, [art, music])).toHaveLength(2);
   });
 });

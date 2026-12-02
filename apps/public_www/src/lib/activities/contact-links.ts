@@ -1,3 +1,4 @@
+import { referOutboundHref, type ReferralCopy } from './outbound-referral';
 import type { OrganizationContact } from './types';
 
 export type ContactLinkKind =
@@ -143,16 +144,25 @@ function whatsappUrl(
   return `https://wa.me/${digits}`;
 }
 
+/** `?` and `#` would add a mailto recipient or drop the address after the fragment. */
+function isPublishableEmail(value: string): boolean {
+  return /^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(value);
+}
+
 /** Every contact the organiser published, as display text and a safe href. */
-export function contactLinks(contact: OrganizationContact | null | undefined): readonly ContactLink[] {
+export function contactLinks(
+  contact: OrganizationContact | null | undefined,
+  referral: ReferralCopy,
+): readonly ContactLink[] {
   if (!contact) {
     return [];
   }
   const links: ContactLink[] = [];
+  const referred = (href: string): string => referOutboundHref(href, referral);
   if (contact.website) {
     const href = safeWebUrl(contact.website);
     if (href) {
-      links.push({ kind: 'website', href, text: displayHost(href) });
+      links.push({ kind: 'website', href: referred(href), text: displayHost(href) });
     }
   }
   if (contact.phoneNumber) {
@@ -163,13 +173,17 @@ export function contactLinks(contact: OrganizationContact | null | undefined): r
       text: phone.display,
     });
   }
-  if (contact.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
-    links.push({ kind: 'email', href: `mailto:${contact.email}`, text: contact.email });
+  if (contact.email && isPublishableEmail(contact.email)) {
+    links.push({
+      kind: 'email',
+      href: referred(`mailto:${contact.email}`),
+      text: contact.email,
+    });
   }
   if (contact.whatsapp) {
     const href = whatsappUrl(contact.whatsapp, contact.phoneCountryCode);
     if (href) {
-      links.push({ kind: 'whatsapp', href, text: 'WhatsApp' });
+      links.push({ kind: 'whatsapp', href: referred(href), text: 'WhatsApp' });
     }
   }
   for (const kind of ['instagram', 'facebook', 'tiktok', 'twitter', 'xiaohongshu'] as const) {
@@ -181,7 +195,7 @@ export function contactLinks(contact: OrganizationContact | null | undefined): r
     if (href) {
       links.push({
         kind,
-        href,
+        href: referred(href),
         text: looksLikeUrl(value) ? displayHost(href) : `@${stripHandle(value)}`,
       });
     }

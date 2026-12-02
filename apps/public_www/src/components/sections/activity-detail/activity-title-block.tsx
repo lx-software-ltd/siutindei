@@ -75,7 +75,7 @@ export function ActivityTitleBlock({
           {categoryLabel}
         </p>
       ) : null}
-      <h1 className="text-2xl font-bold leading-tight text-ink-900 sm:text-4xl short:text-xl">
+      <h1 className="text-2xl font-bold leading-tight text-ink-900 sm:text-4xl short:line-clamp-2 short:text-xl">
         {title}
       </h1>
       <p className="flex items-center gap-2 text-base font-medium text-ink-700 short:text-sm">
@@ -89,7 +89,7 @@ export function ActivityTitleBlock({
             className="h-8 w-8 rounded-full border border-brand-100 bg-white object-contain"
           />
         ) : null}
-        <a href="#organiser" className="hover:underline">
+        <a href="#organiser" className="min-w-0 hover:underline short:truncate">
           {organiserName}
         </a>
       </p>

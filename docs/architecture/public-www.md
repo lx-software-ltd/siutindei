@@ -169,7 +169,13 @@ Source: [`apps/public_www`](../../apps/public_www).
   a pin for each of them, and the list beside it shows the ones inside the
   current map view, with no further page to load. Page sizes live in
   `src/lib/activities/search-limits.ts`. `search-client.ts` sorts query
-  params so CloudFront cache keys are stable. In-app links open
+  params so CloudFront cache keys are stable. Omitting `sort` orders
+  results by the SHA-256 hex of the activity id. `sort=time` orders by
+  day and time, and `sort=price` orders by the lowest price. The activity
+  detail page requests `sort=time`. The related-activities carousel omits
+  `sort` and follows the mixed default. List view keeps activities that
+  arrived together in one venue card, and adds a later page as new cards
+  at the end. In-app links open
   `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
   staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
   the activity-detail static map, map markers on the search map view, and CSP
@@ -311,20 +317,47 @@ Source: [`apps/public_www`](../../apps/public_www).
   forwards to the static page when one exists. `/activity/` and `/search/`
   are `noindex, follow`. With no catalogue the build exports placeholder
   pages, which `scripts/prune-export-placeholders.mjs` deletes.
+- **Organiser referrals:** a link to an organiser's own channel tells that
+  organiser the visit came from Siu Tin Dei
+  (`src/lib/activities/outbound-referral.ts`). A website gains
+  `utm_source=siutindei` and `utm_medium=referral` appended to the query
+  the organiser already published, unless it already has `utm_source` or
+  a signed query (`signature`, `sig`, `md5`, `x-amz-*`, `x-goog-*`). The
+  existing parameters keep their encoding. Social, video, and messaging
+  hosts are not given those parameters, because an extra query does not
+  reach the organiser and can stop the app opening the profile. The
+  anchor drops `noreferrer` and keeps `noopener`. Dropping `noreferrer`
+  is what lets the browser send a referrer. CloudFront already sends
+  `Referrer-Policy: strict-origin-when-cross-origin`, so the destination
+  receives `Referer: https://siutindei.com` and not the activity path.
+  The anchor's `referrerpolicy` repeats that policy so a stricter page
+  policy cannot drop the origin. A phone chat (`wa.me/<digits>` or
+  `api.whatsapp.com/send`) prefills `whatsappReferral` from the activity
+  page copy when the message does not already name the site. A business
+  short link (`wa.me/message/…`) is left as the business wrote it. An
+  email link sets `emailReferralSubject` from that same copy when none
+  is set. A phone number and a WeChat id have no URL to decorate. The
+  site's own footer, partner, and enquiry WhatsApp are not organiser
+  channels and stay as they are.
 - **Crawlers:** `robots.ts` admits AI search and user-action fetchers
   (`AI_SEARCH_USER_AGENTS`) and disallows training crawlers
   (`AI_TRAINING_USER_AGENTS`). The Cloudflare policy enforces the same
   split (`ai_search` / `ai_user` disabled, `ai_training: block`).
   Optional GTM / Meta Pixel via `NEXT_PUBLIC_GTM_ID` /
-  `NEXT_PUBLIC_META_PIXEL_ID` and host allow-lists; CSP `script-src` /
-  `connect-src` extended at build time when those env vars are set
-  (`scripts/inject-csp-meta.mjs`). `deploy-public-www-staging.yml` and
-  `promote-public-www.yml` pass `NEXT_PUBLIC_GTM_ID` /
-  `NEXT_PUBLIC_GTM_ALLOWED_HOSTS`, `NEXT_PUBLIC_META_PIXEL_ID`, and
-  `NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS` into the pre-build and build
-  steps. The pixel names are repository variables. Only the
-  GTM container public ID (`GTM-…`) belongs in those vars — GA4 `G-` and
-  Google Ads `AW-` IDs stay in the GTM container, not git.
+  `NEXT_PUBLIC_META_PIXEL_ID` and host allow-lists. Tags are emitted only
+  when the build host is a production host on that list: staging (badge
+  or a hostname containing `staging`) and localhost do not load the
+  scripts, so they do not send data to the production property or pixel.
+  CSP
+  `script-src` / `connect-src` extended at build time when those env
+  vars are set (`scripts/inject-csp-meta.mjs`).
+  `deploy-public-www-staging.yml` and `promote-public-www.yml` pass
+  `NEXT_PUBLIC_GTM_ID` / `NEXT_PUBLIC_GTM_ALLOWED_HOSTS`,
+  `NEXT_PUBLIC_META_PIXEL_ID`, and `NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS`
+  into the pre-build and build steps. The pixel names are repository
+  variables. Only the GTM container public ID (`GTM-…`) belongs in those
+  vars — GA4 `G-` and Google Ads `AW-` IDs stay in the GTM container,
+  not git.
 - **Analytics consent:** GTM and the Meta Pixel are consent-gated. The init
   scripts (`public/scripts/init-gtm.js`, `init-meta-pixel.js`) only load the
   vendor scripts when `localStorage` key `siutindei-analytics-consent` is
