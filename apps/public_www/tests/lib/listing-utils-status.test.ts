@@ -5,6 +5,7 @@ import {
   googleMapsPlaceUrl,
   isTemplateDescription,
   isTemporarilyClosed,
+  listingImageUrls,
   listingScheduleLabel,
 } from '@/lib/activities/listing-utils';
 import type { ActivityListing } from '@/lib/activities/types';
@@ -155,5 +156,28 @@ describe('listing status helpers', () => {
       'Schedule to be confirmed',
     );
     expect(listingScheduleLabel('zh-HK', incomplete)).toBe('時間待定');
+  });
+});
+
+describe('listingImageUrls', () => {
+  it('leaves the organisation logo out of the activity gallery', () => {
+    const logo = 'https://images.example.com/logo.png';
+    const photos = [
+      'https://images.example.com/a.jpg',
+      'https://images.example.com/b.jpg',
+    ];
+    const listing = buildListing({
+      mediaUrls: [logo, ...photos, ''],
+      logoMediaUrl: logo,
+    });
+
+    expect(listingImageUrls(listing)).toEqual(photos);
+  });
+
+  it('returns no gallery image when the logo is the only media', () => {
+    const logo = 'https://images.example.com/logo.png';
+    const listing = buildListing({ mediaUrls: [logo], logoMediaUrl: logo });
+
+    expect(listingImageUrls(listing)).toEqual([]);
   });
 });

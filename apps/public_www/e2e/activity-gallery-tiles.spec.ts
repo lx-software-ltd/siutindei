@@ -278,3 +278,64 @@ test('a listing tile covers the photo and overlays the logo in the bottom-right 
     });
   }
 });
+
+test('the activity gallery leaves the organisation logo out of the carousel', async ({ page }) => {
+  const fixture = await page.request.get('/fixtures/activity_search_staging.json');
+  const payload = (await fixture.json()) as {
+    items: Array<{
+      activity: { id: string };
+      pricing: unknown;
+      organization: { media_urls?: string[]; logo_media_url?: string | null };
+    }>;
+  };
+  const activity = payload.items.find((item) => item.pricing);
+  if (!activity) {
+    throw new Error('staging fixture has no priced activity');
+  }
+  await servePictures(page);
+  let media = [LOGO, PORTRAIT, WIDE];
+  await page.route('**/fixtures/activity_search_staging.json', async (route) => {
+    const json = (await (await route.fetch()).json()) as typeof payload;
+    for (const item of json.items) {
+      if (item.activity.id === activity.activity.id && item.organization) {
+        item.organization.media_urls = media;
+        item.organization.logo_media_url = LOGO;
+      }
+    }
+    await route.fulfill({ json });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/en/activity?id=${encodeURIComponent(activity.activity.id)}`);
+  const gallery = page.getByRole('region', { name: 'Photos' });
+  await expect(gallery).toBeVisible({ timeout: 30_000 });
+  await expect(gallery.locator(`img[src="${LOGO}"]`)).toHaveCount(0);
+  const phoneSlide = gallery.locator('.snap-start').locator(`img[src="${PORTRAIT}"]`);
+  await expect(phoneSlide).toBeVisible();
+  await expect(gallery.locator('.snap-start')).toHaveCount(2);
+  await expect(page.locator('#organiser').locator(`img[src="${LOGO}"]`)).toBeVisible();
+  if (existsSync('/opt/cursor/artifacts')) {
+    await page.screenshot({
+      path: '/opt/cursor/artifacts/activity-gallery-no-logo-phone.png',
+    });
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(gallery.locator(`img[src="${LOGO}"]`)).toHaveCount(0);
+  const mosaicPhoto = gallery.locator('.md\\:grid').locator(`img[src="${WIDE}"]`);
+  await expect(mosaicPhoto).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show all 2 photos' })).toBeVisible();
+  if (existsSync('/opt/cursor/artifacts')) {
+    await page.screenshot({
+      path: '/opt/cursor/artifacts/activity-gallery-no-logo-desktop.png',
+    });
+  }
+
+  media = [LOGO];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByText('Photo coming soon')).toBeVisible({ timeout: 30_000 });
+  const frame = page.locator('.activity-gallery__frame');
+  await expect(frame.locator(`img[src="${LOGO}"]`)).toHaveCount(0);
+  await expect(page.locator('#organiser').locator(`img[src="${LOGO}"]`)).toBeVisible();
+});
