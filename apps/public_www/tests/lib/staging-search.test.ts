@@ -55,7 +55,9 @@ describe('fetchStagingActivitySearch', () => {
   it('mixes the default order and keeps day and time when asked', async () => {
     const mixed = await fetchStagingActivitySearch({ limit: 30 });
     const timed = await fetchStagingActivitySearch({ sort: 'time', limit: 30 });
-    const keys = mixed.items.map((item) => activityMixKey(item.activity.id));
+    const keys = await Promise.all(
+      mixed.items.map((item) => activityMixKey(item.activity.id)),
+    );
     expect(keys).toEqual([...keys].sort());
     expect(mixed.items.map((item) => item.activity.id)).not.toEqual(
       timed.items.map((item) => item.activity.id),

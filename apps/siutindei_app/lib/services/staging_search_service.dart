@@ -51,41 +51,59 @@ class StagingSearchService {
             as Map<String, dynamic>? ??
         {};
 
-    var matched = items.where(
-      (item) => _matches(item, filters, areaDescendants),
-    );
-    final sorted = matched.toList()..sort(_compareMix);
+    final keyed = items
+        .where((item) => _matches(item, filters, areaDescendants))
+        .map((item) {
+          final activity = item['activity'] as Map<String, dynamic>;
+          final sort = item['_sort'] as Map<String, dynamic>;
+          return (
+            item: item,
+            key: activityMixKey(activity['id'] as String),
+            scheduleId: sort['schedule_id'] as String,
+          );
+        })
+        .toList();
+    keyed.sort((left, right) {
+      final keyCompare = left.key.compareTo(right.key);
+      if (keyCompare != 0) {
+        return keyCompare;
+      }
+      return left.scheduleId.compareTo(right.scheduleId);
+    });
 
     var startIndex = 0;
     if (filters.cursor != null && filters.cursor!.isNotEmpty) {
       final parsed = _decodeCursor(filters.cursor!);
       if (parsed != null) {
-        startIndex = sorted.indexWhere(
-          (item) => _compareMixKey(_mixKey(item), parsed) > 0,
+        startIndex = keyed.indexWhere(
+          (entry) =>
+              _compareMixKey((entry.key, entry.scheduleId), parsed) > 0,
         );
         if (startIndex < 0) {
-          startIndex = sorted.length;
+          startIndex = keyed.length;
         }
       }
     }
 
     final limit = filters.limit;
-    final slice = sorted.skip(startIndex).take(limit + 1).toList();
+    final slice = keyed.skip(startIndex).take(limit + 1).toList();
     final hasMore = slice.length > limit;
     final page = slice.take(limit).toList();
     String? nextCursor;
     if (hasMore && page.isNotEmpty) {
-      final lastKey = _mixKey(page.last);
+      final last = page.last;
       nextCursor = _encodeCursor(
-        mixKey: lastKey.$1,
-        scheduleId: lastKey.$2,
+        mixKey: last.key,
+        scheduleId: last.scheduleId,
       );
     }
 
     return ActivitySearchResponse(
       items: page
           .map(
-            (item) => ActivitySearchResult.fromJson(_apiItemFromFixture(item)),
+            (entry) => ActivitySearchResult.fromJson(
+              _apiItemFromFixture(entry.item),
+            ),
           )
           .toList(),
       nextCursor: nextCursor,
@@ -151,22 +169,6 @@ class StagingSearchService {
     }
 
     return true;
-  }
-
-  static (String, String) _mixKey(Map<String, dynamic> item) {
-    final activity = item['activity'] as Map<String, dynamic>;
-    final sort = item['_sort'] as Map<String, dynamic>;
-    return (
-      activityMixKey(activity['id'] as String),
-      sort['schedule_id'] as String,
-    );
-  }
-
-  static int _compareMix(
-    Map<String, dynamic> left,
-    Map<String, dynamic> right,
-  ) {
-    return _compareMixKey(_mixKey(left), _mixKey(right));
   }
 
   static int _compareMixKey((String, String) left, (String, String) right) {

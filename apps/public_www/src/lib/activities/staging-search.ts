@@ -443,7 +443,7 @@ export async function fetchStagingActivitySearch(
     return pageByPrice(matched, params, limit, total);
   }
   if (params.sort !== 'time') {
-    return pageByMix(matched, params, limit, total);
+    return await pageByMix(matched, params, limit, total);
   }
 
   let startIndex = 0;
@@ -476,25 +476,45 @@ export async function fetchStagingActivitySearch(
   };
 }
 
-function mixTuple(item: StagingFixtureItem): [string, string] {
-  return [activityMixKey(item.activity.id), item._sort.schedule_id];
+interface MixEntry {
+  readonly item: StagingFixtureItem;
+  readonly key: string;
+  readonly scheduleId: string;
 }
 
-function pageByMix(
+function scheduleBefore(left: string, right: string): number {
+  if (left < right) {
+    return -1;
+  }
+  if (left > right) {
+    return 1;
+  }
+  return 0;
+}
+
+function continuesMix(entry: MixEntry, cursorKey: string, cursorSchedule: string): boolean {
+  return entry.key > cursorKey || (entry.key === cursorKey && entry.scheduleId > cursorSchedule);
+}
+
+async function pageByMix(
   matched: readonly StagingFixtureItem[],
   params: ActivitySearchParams,
   limit: number,
   total: number | null,
-): ActivitySearchResponse {
-  const ordered = matched
-    .map((item) => ({ item, key: activityMixKey(item.activity.id) }))
-    .sort((left, right) => {
-      if (left.key !== right.key) {
-        return left.key < right.key ? -1 : 1;
-      }
-      return left.item._sort.schedule_id.localeCompare(right.item._sort.schedule_id);
-    })
-    .map((entry) => entry.item);
+): Promise<ActivitySearchResponse> {
+  const keyed = await Promise.all(
+    matched.map(async (item) => ({
+      item,
+      key: await activityMixKey(item.activity.id),
+      scheduleId: item._sort.schedule_id,
+    })),
+  );
+  keyed.sort((left, right) => {
+    if (left.key !== right.key) {
+      return left.key < right.key ? -1 : 1;
+    }
+    return scheduleBefore(left.scheduleId, right.scheduleId);
+  });
   const payload = params.cursor ? decodeCursorPayload(params.cursor) : null;
   let start = 0;
   if (
@@ -505,25 +525,22 @@ function pageByMix(
   ) {
     const cursorKey = payload.mix_key;
     const cursorSchedule = payload.schedule_id;
-    const found = ordered.findIndex((item) => {
-      const [key, scheduleId] = mixTuple(item);
-      return key > cursorKey || (key === cursorKey && scheduleId > cursorSchedule);
-    });
-    start = found < 0 ? ordered.length : found;
+    const found = keyed.findIndex((entry) => continuesMix(entry, cursorKey, cursorSchedule));
+    start = found < 0 ? keyed.length : found;
   }
-  const page = ordered.slice(start, start + limit);
-  const hasMore = ordered.length > start + limit;
+  const page = keyed.slice(start, start + limit);
+  const hasMore = keyed.length > start + limit;
   const last = page[page.length - 1];
   return {
-    items: page.map((item) =>
-      listingFromFixture(item, params.view === 'card' ? 'card' : 'full'),
+    items: page.map((entry) =>
+      listingFromFixture(entry.item, params.view === 'card' ? 'card' : 'full'),
     ),
     nextCursor:
       hasMore && last
         ? encodeCursorPayload({
             sort: 'mixed',
-            mix_key: activityMixKey(last.activity.id),
-            schedule_id: last._sort.schedule_id,
+            mix_key: last.key,
+            schedule_id: last.scheduleId,
           })
         : null,
     total,
