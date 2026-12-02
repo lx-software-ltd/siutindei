@@ -472,6 +472,27 @@ test.describe('Organizations Panel', () => {
     await expect(adminPage.getByText('Name is required.')).toBeVisible();
   });
 
+  test('warns when the organization name is too long for the search card', async ({
+    adminPage,
+  }) => {
+    await adminPage.getByRole('button', { name: 'New organization', exact: true }).click();
+    const name = adminPage.locator('#org-name');
+    await name.fill('Hong Kong Aqua Bound Centre');
+    await expect(
+      adminPage.getByText('This name may be cut off on the search card (English).')
+    ).toBeVisible();
+    const nameControl = name.locator('..');
+    await nameControl.getByRole('button', { name: 'Select Cantonese (yue)' }).click();
+    await expect(
+      adminPage.getByText('這個名稱在搜尋卡片上可能會被截斷（英文）。')
+    ).toBeVisible();
+    await nameControl.getByRole('button', { name: 'Select English (en)' }).click();
+    await name.fill('Cafe');
+    await expect(
+      adminPage.getByText('This name may be cut off on the search card (English).')
+    ).toHaveCount(0);
+  });
+
   test('should create without a manager and default it on the server', async ({
     adminPage,
   }) => {

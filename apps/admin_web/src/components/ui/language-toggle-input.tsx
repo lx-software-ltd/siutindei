@@ -24,6 +24,7 @@ interface LanguageToggleInputProps {
   error?: string;
   inputClassName?: string;
   readOnly?: boolean;
+  onActiveLanguageChange?: (language: LanguageCode) => void;
 }
 
 export function LanguageToggleInput({
@@ -39,6 +40,7 @@ export function LanguageToggleInput({
   error = '',
   inputClassName = '',
   readOnly = false,
+  onActiveLanguageChange,
 }: LanguageToggleInputProps) {
   const [activeLanguage, setActiveLanguage] = useState<LanguageCode>('en');
 
@@ -102,7 +104,10 @@ export function LanguageToggleInput({
               <button
                 key={option.code}
                 type='button'
-                onClick={() => setActiveLanguage(option.code)}
+                onClick={() => {
+                  setActiveLanguage(option.code);
+                  onActiveLanguageChange?.(option.code);
+                }}
                 className={`admin-focus relative flex h-5 items-center justify-center rounded border px-1 py-0 box-border transition ${
                   isActive
                     ? 'border-ink-900 bg-white ring-2 ring-ink-900'
