@@ -32,6 +32,7 @@ function renderResults(
           listings={listings}
           labels={labels}
           countLabel={copy.venueActivitiesLabel}
+          singleCountLabel={copy.venueActivityLabel}
           resetKey={resetKey}
         />
       </SearchProvider>,
@@ -83,7 +84,7 @@ describe('SearchVenueResults', () => {
     expect(screen.queryByRole('link', { name: /Music class/ })).not.toBeInTheDocument();
   });
 
-  it('shows a one-activity organisation as a card in the grid', () => {
+  it('keeps a one-activity organisation collapsed, the same as several', () => {
     renderResults([
       buildListing({
         activity: { id: 'solo', name: 'Solo class' },
@@ -91,12 +92,21 @@ describe('SearchVenueResults', () => {
       }),
     ]);
 
+    const header = screen.getByRole('button', { name: /Solo Studio/ });
+    expect(header).toHaveTextContent('1 activity');
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(header.closest('.col-span-full')).not.toBeNull();
+    expect(header.querySelector('.search-venue-group__chevron')).toHaveAttribute(
+      'data-open',
+      'false',
+    );
+    expect(screen.queryByRole('link', { name: /Solo class/ })).not.toBeInTheDocument();
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
     const link = screen.getByRole('link', { name: /Solo class/ });
     expect(link).toHaveAttribute('href', '/en/activity?id=solo');
-    expect(link.closest('.col-span-full')).toBeNull();
     expect(link.closest('article')?.querySelector('[class*="aspect-square"]')).not.toBeNull();
-    expect(screen.getByText('Solo Studio')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /1 activity/ })).not.toBeInTheDocument();
   });
 
   it('closes the open venue when the search changes', () => {
@@ -126,6 +136,7 @@ describe('SearchVenueResults', () => {
             listings={listings}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
+            singleCountLabel={copy.venueActivityLabel}
             resetKey="second"
           />
         </SearchProvider>,
