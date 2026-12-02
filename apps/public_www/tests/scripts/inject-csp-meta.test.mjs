@@ -49,4 +49,16 @@ describe('buildCspDirectives search override', () => {
       "connect-src 'self' https://www-staging.example.com",
     );
   });
+
+  it('adds Google Analytics and Meta Pixel origins when IDs are set', () => {
+    rememberEnv();
+    process.env.NEXT_PUBLIC_GTM_ID = 'GTM-TEST123';
+    process.env.NEXT_PUBLIC_META_PIXEL_ID = '1234567890';
+
+    const policy = buildCspDirectives([]);
+    expect(policy).toContain('https://www.googletagmanager.com');
+    expect(policy).toContain('https://www.google-analytics.com');
+    expect(policy).toContain('https://connect.facebook.net');
+    expect(policy).toContain('https://www.facebook.com');
+  });
 });
