@@ -35,6 +35,8 @@ const QUERY_FREE_SUFFIXES = [
 
 const WHATSAPP_CHAT_HOSTS = new Set(['wa.me', 'api.whatsapp.com']);
 
+const SITE_LABELS = ['siutindei', 'com'] as const;
+
 const WHATSAPP_INTRO: Record<Locale, string> = {
   en: 'Hi, I found you on Siu Tin Dei (siutindei.com).',
   'zh-HK': '你好，我在小天地 Siu Tin Dei（siutindei.com）看到你們。',
@@ -106,6 +108,34 @@ function withWebsiteReferral(href: string): string {
   return withQuery(url);
 }
 
+function hostIsOurs(hostname: string): boolean {
+  const labels = hostname.toLowerCase().split('.').filter((label) => label.length > 0);
+  if (labels.length < SITE_LABELS.length) {
+    return false;
+  }
+  const start = labels.length - SITE_LABELS.length;
+  return SITE_LABELS.every((label, index) => labels[start + index] === label);
+}
+
+/** True when the message already names this site, and not a lookalike host. */
+function alreadyNamesSite(text: string): boolean {
+  const pieces = text.split(/[^A-Za-z0-9.-]+/);
+  for (const piece of pieces) {
+    const candidate = piece.replace(/^\.+|\.+$/g, '');
+    if (!candidate.includes('.')) {
+      continue;
+    }
+    try {
+      if (hostIsOurs(new URL(`https://${candidate}`).hostname)) {
+        return true;
+      }
+    } catch {
+      // A token that is not a host does not name the site.
+    }
+  }
+  return false;
+}
+
 function withWhatsappReferral(href: string, locale: Locale): string {
   let url: URL;
   try {
@@ -117,7 +147,7 @@ function withWhatsappReferral(href: string, locale: Locale): string {
     return href;
   }
   const existing = url.searchParams.get('text') ?? '';
-  if (/siutindei\.com/i.test(existing)) {
+  if (alreadyNamesSite(existing)) {
     return href;
   }
   const intro = WHATSAPP_INTRO[locale];

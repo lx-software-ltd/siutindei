@@ -64,6 +64,21 @@ describe('referOutboundHref', () => {
     expect(referOutboundHref(site, 'en')).toBe(site);
   });
 
+  it('treats a lookalike host as a message that still needs the referral', () => {
+    const href = referOutboundHref(
+      'https://wa.me/85291234567?text=See%20notsiutindei.com.evil',
+      'en',
+    );
+    expect(new URL(href).searchParams.get('text')).toBe(
+      `${ENGLISH_INTRO}\nSee notsiutindei.com.evil`,
+    );
+    const named = referOutboundHref(
+      'https://wa.me/85291234567?text=See%20www.siutindei.com',
+      'en',
+    );
+    expect(named).toBe('https://wa.me/85291234567?text=See%20www.siutindei.com');
+  });
+
   it('names the site in Chinese for a Hong Kong WhatsApp and email', () => {
     const whatsapp = referOutboundHref('https://api.whatsapp.com/send?phone=85291234567', 'zh-HK');
     expect(new URL(whatsapp).searchParams.get('text')).toBe(CHINESE_INTRO);
