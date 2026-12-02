@@ -1,5 +1,6 @@
 import type { Locale } from '@/content/locales';
 import { contactLinks, type ContactLinkKind } from '@/lib/activities/contact-links';
+import { externalAnchorProps } from '@/lib/activities/outbound-referral';
 import { descriptionParagraphs } from '@/lib/activities/detail-view';
 import type { OrganizationContact } from '@/lib/activities/types';
 import { formatTemplate } from '@/lib/format-template';
@@ -56,7 +57,7 @@ export function ActivityOrganiser({
   updatedAt,
   copy,
 }: ActivityOrganiserProps) {
-  const links = contactLinks(contact);
+  const links = contactLinks(contact, locale);
   const paragraphs = descriptionParagraphs(description);
   const updated = formatUpdated(locale, updatedAt);
   const kindLabels = copy.contactKindLabels as Record<ContactLinkKind, string>;
@@ -110,9 +111,7 @@ export function ActivityOrganiser({
                   {link.href ? (
                     <a
                       href={link.href}
-                      {...(link.href.startsWith('http')
-                        ? { target: '_blank', rel: 'noreferrer noopener nofollow' }
-                        : {})}
+                      {...externalAnchorProps(link.href)}
                       className={`link-unadorned ${className} hover:bg-brand-50`}
                     >
                       {body}
