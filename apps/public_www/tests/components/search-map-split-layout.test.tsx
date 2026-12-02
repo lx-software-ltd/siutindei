@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -191,6 +194,8 @@ describe('SearchMapSplitLayout', () => {
     expect(selected).toHaveAttribute('aria-current', 'true');
     expect(selected.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
     expect(selected.closest('article')?.querySelector('.search-venue-group__panel')).toBeNull();
+    expect(selected.closest('article')).toHaveClass('search-venue-group--up');
+    expect(sheet.querySelector('ul')).toHaveClass('items-end');
     const other = cards.getByRole('link', { name: /Harbour music/ });
     expect(other).not.toHaveAttribute('aria-current');
 
@@ -434,16 +439,89 @@ describe('SearchMapSplitLayout', () => {
 
     const sheet = document.querySelector<HTMLElement>('.search-map-split-layout__sheet');
     expect(sheet).not.toBeNull();
-    expect(within(sheet as HTMLElement).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
-      'href',
-      '/en/activity?id=act-2',
-    );
+    expect(within(sheet as HTMLElement).queryByRole('link', { name: /Harbour music/ })).toBeNull();
+    expect(document.querySelector('.search-map-split-layout__card')).toBeNull();
 
     fireEvent.click(header);
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(list.querySelector('.search-venue-group__panel')).toBeInTheDocument();
     expect(within(list).queryByRole('link', { name: /Harbour music/ })).not.toBeInTheDocument();
     expect(within(sheet as HTMLElement).queryByRole('link', { name: /Harbour music/ })).toBeNull();
+  });
+
+  it('opens the map card upward and leaves the list closed', () => {
+    const shared = (id: string, name: string): ActivityListing => {
+      const listing = buildListing(id, name, 22.32);
+      return {
+        ...listing,
+        organization: { ...listing.organization, id: 'org-shared', name: 'Shared Studio' },
+        location: { ...listing.location, id: 'loc-shared' },
+      };
+    };
+    const { copy } = renderLayout({
+      listings: [shared('act-1', 'Kowloon art'), shared('act-2', 'Harbour music')],
+      selectedId: 'act-1',
+    });
+
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const listHeader = within(list).getByRole('button', { name: /Shared Studio/ });
+    const card = document.querySelector('.search-map-split-layout__card') as HTMLElement;
+    const cardHeader = within(card).getByRole('button', { name: /Shared Studio/ });
+
+    fireEvent.click(cardHeader);
+    expect(cardHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(card.querySelector('.search-venue-group--up')).not.toBeNull();
+    expect(listHeader).toHaveAttribute('aria-expanded', 'false');
+    expect(within(card).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-2',
+    );
+
+    fireEvent.click(listHeader);
+    expect(listHeader).toHaveAttribute('aria-expanded', 'true');
+    expect(cardHeader).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+    expect(cardHeader).toHaveAttribute('aria-expanded', 'false');
+    expect(listHeader).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('closes the phone card when a swipe rests on another organisation', () => {
+    vi.useFakeTimers();
+    const shared = (id: string, name: string): ActivityListing => {
+      const listing = buildListing(id, name, 22.32);
+      return {
+        ...listing,
+        organization: { ...listing.organization, id: 'org-shared', name: 'Shared Studio' },
+        location: { ...listing.location, id: 'loc-shared' },
+      };
+    };
+    renderLayout({
+      listings: [
+        shared('act-1', 'Kowloon art'),
+        shared('act-2', 'Harbour music'),
+        buildListing('act-3', 'Solo hall', 22.28),
+      ],
+      selectedId: 'act-1',
+    });
+
+    const sheet = document.querySelector('.search-map-split-layout__sheet') as HTMLElement;
+    const header = within(sheet).getByRole('button', { name: /Shared Studio/ });
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.scroll(layOutCardRow(CARD_PITCH));
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('sizes the enlarged map with the same offset as the split panes', () => {
+    const css = readFileSync(resolve(__dirname, '../../src/app/globals.css'), 'utf8');
+    expect(css).toContain(
+      '.search-map-split-layout--expanded .search-map-split-layout__map {\n  height: calc(100dvh - 15rem);',
+    );
   });
 
   it('mounts the map canvas on the first load before listings arrive', () => {

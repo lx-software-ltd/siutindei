@@ -279,7 +279,7 @@ function MapCardSheet({
       <ul
         ref={trackRef}
         aria-label={ariaLabel}
-        className="listing-carousel__track flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1"
+        className="listing-carousel__track flex snap-x snap-mandatory items-end gap-2 overflow-x-auto px-4 pb-1"
       >
         {groups.map((group) => {
           const represented = representedListing(group, selectedId);
@@ -297,6 +297,7 @@ function MapCardSheet({
                 isOpen={expandedKey === group.key}
                 isSelected={group.listings.some((listing) => listing.activity.id === selectedId)}
                 constrainHeight
+                expandUp
                 onToggle={() => onToggle(group)}
               >
                 {group.listings.length === 1 ? null : group.listings.map((listing) => (
@@ -330,7 +331,8 @@ export function SearchMapSplitLayout({
   resetKey = '',
 }: SearchMapSplitLayoutProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [listExpandedKey, setListExpandedKey] = useState<string | null>(null);
+  const [overlayExpandedKey, setOverlayExpandedKey] = useState<string | null>(null);
   const [pinnedLocationId, setPinnedLocationId] = useState<string | null>(null);
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [boundsKey, setBoundsKey] = useState(resetKey);
@@ -355,7 +357,8 @@ export function SearchMapSplitLayout({
     setBounds((current) => (current && boundsEqual(current, next) ? current : next));
   }
   useEffect(() => {
-    setExpandedKey(null);
+    setListExpandedKey(null);
+    setOverlayExpandedKey(null);
     setPinnedLocationId(null);
   }, [resetKey]);
   const mappableCount = listingsWithCoordinates(venueListings).length;
@@ -372,6 +375,10 @@ export function SearchMapSplitLayout({
       group.listings.some((listing) => listing.activity.id === selectedId),
     ) ??
     null;
+  const selectedGroupKey = selectedGroup?.key ?? null;
+  useEffect(() => {
+    setOverlayExpandedKey(null);
+  }, [selectedGroupKey]);
   const showMapCards = !isLoading && visibleGroups.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
     imageFallback: copy.imageFallbackLabel,
@@ -379,15 +386,28 @@ export function SearchMapSplitLayout({
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
 
-  function toggleGroup(group: VenueGroup) {
-    const opening = expandedKey !== group.key;
-    setExpandedKey(opening ? group.key : null);
+  function toggleList(group: VenueGroup) {
+    const opening = listExpandedKey !== group.key;
+    setListExpandedKey(opening ? group.key : null);
     if (!opening) {
       return;
     }
     const first = group.listings[0];
     onSelect(first.activity.id);
     setPinnedLocationId(first.location.id);
+  }
+
+  function toggleOverlay(group: VenueGroup) {
+    setOverlayExpandedKey((current) => (current === group.key ? null : group.key));
+  }
+
+  function selectFromSheet(activityId: string) {
+    onSelect(activityId);
+    const group = groups.find((entry) =>
+      entry.listings.some((listing) => listing.activity.id === activityId),
+    );
+    setPinnedLocationId(group?.listings[0]?.location.id ?? null);
+    setOverlayExpandedKey(null);
   }
 
   function selectFromPin(activityId: string, locationId?: string) {
@@ -400,7 +420,8 @@ export function SearchMapSplitLayout({
           (locationId === undefined || listing.location.id === locationId),
       ),
     );
-    setExpandedKey(group && group.listings.length > 1 ? group.key : null);
+    setListExpandedKey(group && group.listings.length > 1 ? group.key : null);
+    setOverlayExpandedKey(null);
     if (listRef.current) {
       scrollListRowToTop(listRef.current, activityId, locationId);
     }
@@ -455,11 +476,11 @@ export function SearchMapSplitLayout({
                   locale={locale}
                   listings={group.listings}
                   countLabel={copy.venueActivitiesLabel}
-                  isOpen={expandedKey === group.key}
+                  isOpen={listExpandedKey === group.key}
                   isSelected={group.listings.some(
                     (listing) => listing.activity.id === selectedId,
                   )}
-                  onToggle={() => toggleGroup(group)}
+                  onToggle={() => toggleList(group)}
                 >
                   {group.listings.map((listing) => (
                     <div
@@ -544,9 +565,9 @@ export function SearchMapSplitLayout({
             locale={locale}
             groups={visibleGroups}
             selectedId={selectedId}
-            expandedKey={expandedKey}
-            onToggle={toggleGroup}
-            onSelect={onSelect}
+            expandedKey={overlayExpandedKey}
+            onToggle={toggleOverlay}
+            onSelect={selectFromSheet}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
             ariaLabel={copy.resultsLabel}
@@ -558,12 +579,12 @@ export function SearchMapSplitLayout({
               locale={locale}
               listings={selectedGroup.listings}
               countLabel={copy.venueActivitiesLabel}
-              isOpen={expandedKey === selectedGroup.key}
+              isOpen={overlayExpandedKey === selectedGroup.key}
               isSelected
               expandUp
               constrainHeight
               className="shadow-lg"
-              onToggle={() => toggleGroup(selectedGroup)}
+              onToggle={() => toggleOverlay(selectedGroup)}
             >
               {selectedGroup.listings.map((listing) => (
                 <SearchMapListItem
