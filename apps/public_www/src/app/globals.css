@@ -261,6 +261,26 @@ body {
   transform: rotate(180deg);
 }
 
+/* Pinned to the bottom of the map: the organisation stays put and the
+   activities grow upward. min-height lets the closed panel collapse
+   inside the flex column. */
+.search-venue-group--up {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.search-venue-group--up .search-venue-group__panel {
+  min-height: 0;
+}
+
+.search-venue-group--up .search-venue-group__chevron {
+  transform: rotate(180deg);
+}
+
+.search-venue-group--up .search-venue-group__chevron[data-open='true'] {
+  transform: rotate(0deg);
+}
+
 .search-venue-group__activities--sheet {
   max-height: 40vh;
   overflow-y: auto;

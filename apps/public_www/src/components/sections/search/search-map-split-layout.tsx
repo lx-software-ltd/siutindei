@@ -355,10 +355,6 @@ export function SearchMapSplitLayout({
     () => groups.flatMap((group) => group.listings),
     [groups],
   );
-  const visibleListings = useMemo(
-    () => visibleGroups.flatMap((group) => group.listings),
-    [visibleGroups],
-  );
 
   function handleBoundsChange(next: MapBounds) {
     setBounds((current) => (current && boundsEqual(current, next) ? current : next));
@@ -369,13 +365,17 @@ export function SearchMapSplitLayout({
   }, [resetKey]);
   const mappableCount = listingsWithCoordinates(venueListings).length;
   const mapsEnabled = isGoogleMapsEnabled();
-  const selectedListing =
-    visibleListings.find(
-      (listing) =>
-        listing.activity.id === selectedId &&
-        (pinnedLocationId === null || listing.location.id === pinnedLocationId),
+  const selectedGroup =
+    visibleGroups.find((group) =>
+      group.listings.some(
+        (listing) =>
+          listing.activity.id === selectedId &&
+          (pinnedLocationId === null || listing.location.id === pinnedLocationId),
+      ),
     ) ??
-    visibleListings.find((listing) => listing.activity.id === selectedId) ??
+    visibleGroups.find((group) =>
+      group.listings.some((listing) => listing.activity.id === selectedId),
+    ) ??
     null;
   const showMapCards = !isLoading && visibleGroups.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
@@ -428,7 +428,7 @@ export function SearchMapSplitLayout({
   const layoutClassName = isExpanded
     ? 'search-map-split-layout search-map-split-layout--expanded'
     : 'search-map-split-layout';
-  const summaryCardClassName = isExpanded
+  const mapCardClassName = isExpanded
     ? 'search-map-split-layout__card absolute bottom-4 left-4 z-20 hidden w-[min(24rem,calc(100%-2rem))] md:block short:hidden'
     : 'search-map-split-layout__card absolute bottom-4 left-4 z-20 hidden w-[min(24rem,calc(100%-2rem))] md:block lg:hidden short:hidden';
 
@@ -567,14 +567,32 @@ export function SearchMapSplitLayout({
             ariaLabel={copy.resultsLabel}
           />
         ) : null}
-        {showMapCards && selectedListing ? (
-          <div className={summaryCardClassName}>
-            <SearchMapListItem
-              kind="summary"
+        {showMapCards && selectedGroup ? (
+          <div className={mapCardClassName}>
+            <SearchVenueGroup
               locale={locale}
-              listing={selectedListing}
-              labels={labels}
-            />
+              listings={selectedGroup.listings}
+              countLabel={copy.venueActivitiesLabel}
+              singleCountLabel={copy.venueActivityLabel}
+              isOpen={expandedKey === selectedGroup.key}
+              isSelected
+              expandUp
+              constrainHeight
+              className="shadow-lg"
+              onToggle={() => toggleGroup(selectedGroup)}
+            >
+              {selectedGroup.listings.map((listing) => (
+                <SearchMapListItem
+                  key={listing.activity.id}
+                  kind="select"
+                  locale={locale}
+                  listing={listing}
+                  isSelected={selectedId === listing.activity.id}
+                  labels={labels}
+                  onSelect={() => selectActivity(listing.activity.id, listing.location.id)}
+                />
+              ))}
+            </SearchVenueGroup>
           </div>
         ) : null}
       </div>
