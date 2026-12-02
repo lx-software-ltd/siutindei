@@ -29,10 +29,16 @@ interface SearchVenueGroupProps {
   /** Caps the open list so a phone card leaves the map on screen. */
   readonly constrainHeight?: boolean;
   /**
+   * Activities open above the header. The header stays first in the document.
+   * Used when the card is pinned to the bottom of the map.
+   */
+  readonly expandUp?: boolean;
+  /**
    * One activity on the phone map opens that activity. The row still shows
    * the organisation, the place, and the count.
    */
   readonly navigateToActivity?: boolean;
+  readonly className?: string;
   readonly children: ReactNode;
 }
 
@@ -84,7 +90,9 @@ export function SearchVenueGroup({
   onToggle,
   isSelected = false,
   constrainHeight = false,
+  expandUp = false,
   navigateToActivity = false,
+  className,
   children,
 }: SearchVenueGroupProps) {
   const panelId = useId();
@@ -99,9 +107,13 @@ export function SearchVenueGroup({
     singleCountLabel && singleCountLabel !== countLabel ? singleCountLabel : undefined;
   const countTemplate = listings.length === 1 && distinctSingular ? distinctSingular : countLabel;
   const count = formatTemplate(countTemplate, { count: listings.length });
-  const activitiesClassName = constrainHeight
-    ? 'search-venue-group__activities search-venue-group__activities--sheet'
-    : 'search-venue-group__activities';
+  const activitiesClassName = [
+    'search-venue-group__activities flex flex-col gap-2 px-3 pb-3',
+    constrainHeight ? 'search-venue-group__activities--sheet' : '',
+    expandUp ? 'pt-3' : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' ');
   const opensActivity = navigateToActivity && listings.length === 1;
   const headerClassName = opensActivity
     ? 'link-unadorned flex w-full items-center gap-3 p-3 text-left'
@@ -135,9 +147,14 @@ export function SearchVenueGroup({
 
   return (
     <article
-      className={`search-venue-group rounded-xl border bg-white ${
-        isSelected ? 'border-brand-500' : 'border-brand-100'
-      }`}
+      className={[
+        'search-venue-group rounded-xl border bg-white',
+        expandUp ? 'search-venue-group--up' : '',
+        isSelected ? 'border-brand-500' : 'border-brand-100',
+        className ?? '',
+      ]
+        .filter((part) => part !== '')
+        .join(' ')}
     >
       {opensActivity ? (
         <Link href={activityHref} className={headerClassName} aria-current={markCurrent ? 'true' : undefined}>
@@ -166,7 +183,7 @@ export function SearchVenueGroup({
             inert={!isOpen}
             aria-hidden={isOpen ? undefined : true}
           >
-            <div className={`${activitiesClassName} flex flex-col gap-2 px-3 pb-3`}>{children}</div>
+            <div className={activitiesClassName}>{children}</div>
           </div>
         </div>
       )}

@@ -155,20 +155,31 @@ describe('SearchMapSplitLayout', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the list, the phone card row, and a capped summary card for the selected pin', () => {
+  it('shows the selected organisation on the map and opens its activity', () => {
     const { copy } = renderLayout();
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
     expect(list).toHaveClass('search-map-split-layout__list');
+    expect(list.querySelector('.search-venue-group--up')).toBeNull();
     expect(document.querySelector('.search-map-split-layout__sheet')).not.toBeNull();
 
     const card = document.querySelector('.search-map-split-layout__card');
     expect(card).toHaveClass('md:block', 'lg:hidden', 'short:hidden');
+    expect(card?.querySelector('.search-venue-group--up')).not.toBeNull();
 
-    const summaryLink = within(card as HTMLElement).getByRole('link', { name: /Kowloon art/ });
-    expect(summaryLink).toHaveAttribute('href', '/en/activity?id=act-1');
-    expect(summaryLink).toHaveTextContent('HK$180 / class');
-    expect(summaryLink).toHaveTextContent(copy.viewLabel);
+    const header = within(card as HTMLElement).getByRole('button', { name: /Kowloon art/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(header).toHaveTextContent('1 activity');
+    expect(within(card as HTMLElement).queryByRole('link', { name: /Kowloon art/ })).toBeNull();
+
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(within(card as HTMLElement).getByRole('link', { name: `${copy.viewLabel}: Kowloon art` })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-1',
+    );
+    expect(within(card as HTMLElement).getByText('HK$180 / class')).toBeInTheDocument();
+    expect(list.querySelector('.search-venue-group__panel[data-open="true"]')).not.toBeNull();
 
     const enlarge = screen.getByRole('button', { name: copy.enlargeMapLabel });
     expect(enlarge).toHaveClass('hidden', 'lg:inline-flex');
@@ -377,7 +388,9 @@ describe('SearchMapSplitLayout', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.enlargeMapLabel }));
 
     expect(document.querySelector('.search-map-split-layout--expanded')).not.toBeNull();
-    expect(document.querySelector('.search-map-split-layout__card')).not.toHaveClass('lg:hidden');
+    const card = document.querySelector('.search-map-split-layout__card');
+    expect(card).not.toHaveClass('lg:hidden');
+    expect(card?.querySelector('.search-venue-group--up')).not.toBeNull();
 
     const reduce = screen.getByRole('button', { name: copy.reduceMapLabel });
     expect(reduce.querySelector('img')).toHaveAttribute('src', '/images/ui/reduce-map.svg');
