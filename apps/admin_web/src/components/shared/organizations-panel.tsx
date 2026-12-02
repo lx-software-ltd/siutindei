@@ -18,6 +18,7 @@ import {
 } from '../../lib/translations';
 import type { Organization } from '../../types/admin';
 import { OrganizationMergeDialog } from '../admin/data-quality/organization-merge-dialog';
+import { OrganizationNameField } from './organization-name-field';
 import {
   OrgEnrichmentScope,
   OrganizationEnrichButton,
@@ -479,11 +480,9 @@ export function OrganizationsPanel({
   const editorFields = (
       <AdminFieldGrid columns={2}>
             <VersionField versionKey={['name', 'name_translations']} error={showNameError ? nameError : undefined}>
-              <LanguageToggleInput
+              <OrganizationNameField
+                key={panel.editingId ?? (panel.isDraftOpen ? 'draft' : 'closed')}
                 readOnly={locked}
-                id='org-name'
-                label='Name'
-                required
                 values={{
                   en: editorForm.name,
                   zh: editorForm.name_translations.zh,

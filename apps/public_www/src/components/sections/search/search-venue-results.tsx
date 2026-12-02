@@ -77,13 +77,13 @@ export function SearchVenueResults({
     <div className={GRID_CLASS_NAME}>
       {groups.map((group, groupIndex) => {
         const offset = offsets[groupIndex] ?? 0;
-        if (group.listings.length === 1) {
-          const listing = group.listings[0];
+        const single = group.listings[0];
+        if (group.listings.length === 1 && single) {
           return (
             <ListingCard
               key={group.key}
               locale={locale}
-              listing={listing}
+              listing={single}
               layout="grid"
               labels={labels}
               deferRendering={shouldDeferListingCardRender(offset)}
