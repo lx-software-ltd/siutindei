@@ -302,12 +302,11 @@ function MapCardSheet({
                 {group.listings.length === 1 ? null : group.listings.map((listing) => (
                   <SearchMapListItem
                     key={listing.activity.id}
-                    kind="summary"
-                    compact
                     locale={locale}
                     listing={listing}
                     isSelected={selectedId === listing.activity.id}
                     labels={labels}
+                    className="shadow-lg"
                   />
                 ))}
               </SearchVenueGroup>
@@ -376,7 +375,6 @@ export function SearchMapSplitLayout({
   const showMapCards = !isLoading && visibleGroups.length > 0 && mappableCount > 0;
   const labels: SearchMapListItemLabels = {
     imageFallback: copy.imageFallbackLabel,
-    view: copy.viewLabel,
     locationsCount: copy.locationsCountLabel,
     detailsOnRequest: copy.detailsOnRequestLabel,
   };
@@ -390,11 +388,6 @@ export function SearchMapSplitLayout({
     const first = group.listings[0];
     onSelect(first.activity.id);
     setPinnedLocationId(first.location.id);
-  }
-
-  function selectActivity(activityId: string, locationId: string) {
-    onSelect(activityId);
-    setPinnedLocationId(locationId);
   }
 
   function selectFromPin(activityId: string, locationId?: string) {
@@ -456,7 +449,7 @@ export function SearchMapSplitLayout({
                 key={group.key}
                 data-activity-id={single ? first.activity.id : undefined}
                 data-location-id={single ? first.location.id : undefined}
-                className={single ? 'min-w-0' : 'col-span-full'}
+                className="min-w-0"
               >
                 <SearchVenueGroup
                   locale={locale}
@@ -475,12 +468,10 @@ export function SearchMapSplitLayout({
                       data-location-id={single ? undefined : listing.location.id}
                     >
                       <SearchMapListItem
-                        kind="select"
                         locale={locale}
                         listing={listing}
                         isSelected={selectedId === listing.activity.id}
                         labels={labels}
-                        onSelect={() => selectActivity(listing.activity.id, listing.location.id)}
                         className="h-full"
                       />
                     </div>
@@ -577,12 +568,10 @@ export function SearchMapSplitLayout({
               {selectedGroup.listings.map((listing) => (
                 <SearchMapListItem
                   key={listing.activity.id}
-                  kind="select"
                   locale={locale}
                   listing={listing}
                   isSelected={selectedId === listing.activity.id}
                   labels={labels}
-                  onSelect={() => selectActivity(listing.activity.id, listing.location.id)}
                 />
               ))}
             </SearchVenueGroup>

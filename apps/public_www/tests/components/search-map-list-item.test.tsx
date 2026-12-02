@@ -7,7 +7,6 @@ import { buildListing } from '../helpers/listing-fixture';
 
 const labels = {
   imageFallback: 'Photo coming soon',
-  view: 'View',
   locationsCount: '{count} locations',
   detailsOnRequest: 'Details on request',
 };
@@ -16,7 +15,6 @@ describe('SearchMapListItem', () => {
   it('covers the thumbnail and contains a logo', () => {
     const photo = render(
       <SearchMapListItem
-        kind="summary"
         locale="en"
         listing={buildListing({
           organization: { mediaUrls: ['https://images.example.com/wide.jpg'] },
@@ -35,7 +33,6 @@ describe('SearchMapListItem', () => {
 
     const logo = render(
       <SearchMapListItem
-        kind="summary"
         locale="en"
         listing={buildListing({
           organization: { mediaUrls: [], logoMediaUrl: 'https://images.example.com/logo.png' },
@@ -52,7 +49,6 @@ describe('SearchMapListItem', () => {
 
     const both = render(
       <SearchMapListItem
-        kind="summary"
         locale="en"
         listing={buildListing({
           organization: {

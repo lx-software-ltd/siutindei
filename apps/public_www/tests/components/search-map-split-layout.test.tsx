@@ -419,13 +419,17 @@ describe('SearchMapSplitLayout', () => {
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
     const header = within(list).getByRole('button', { name: /Shared Studio/ });
-    expect(header.closest('li')).toHaveClass('col-span-full');
+    expect(header.closest('li')).toHaveClass('min-w-0');
+    expect(header.closest('li')).not.toHaveClass('col-span-full');
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(list.querySelector('.search-venue-group__panel')).toHaveAttribute('data-open', 'false');
-    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: /Harbour music/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
-    expect(within(list).getByRole('button', { name: /Harbour music/ })).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-2',
+    );
     expect(list.querySelector('.search-venue-group__panel')).toHaveAttribute('data-open', 'true');
 
     const sheet = document.querySelector<HTMLElement>('.search-map-split-layout__sheet');
@@ -438,7 +442,7 @@ describe('SearchMapSplitLayout', () => {
     fireEvent.click(header);
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(list.querySelector('.search-venue-group__panel')).toBeInTheDocument();
-    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: /Harbour music/ })).not.toBeInTheDocument();
     expect(within(sheet as HTMLElement).queryByRole('link', { name: /Harbour music/ })).toBeNull();
   });
 
