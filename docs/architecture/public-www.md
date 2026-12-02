@@ -311,6 +311,28 @@ Source: [`apps/public_www`](../../apps/public_www).
   forwards to the static page when one exists. `/activity/` and `/search/`
   are `noindex, follow`. With no catalogue the build exports placeholder
   pages, which `scripts/prune-export-placeholders.mjs` deletes.
+- **Organiser referrals:** a link to an organiser's own channel tells that
+  organiser the visit came from Siu Tin Dei
+  (`src/lib/activities/outbound-referral.ts`). A website gains
+  `utm_source=siutindei` and `utm_medium=referral` appended to the query
+  the organiser already published, unless it already has `utm_source` or
+  a signed query (`signature`, `sig`, `md5`, `x-amz-*`, `x-goog-*`). The
+  existing parameters keep their encoding. Social, video, and messaging
+  hosts are not given those parameters, because an extra query does not
+  reach the organiser and can stop the app opening the profile. The
+  anchor drops `noreferrer` and keeps `noopener`. Dropping `noreferrer`
+  is what lets the browser send a referrer. CloudFront already sends
+  `Referrer-Policy: strict-origin-when-cross-origin`, so the destination
+  receives `Referer: https://siutindei.com` and not the activity path.
+  The anchor's `referrerpolicy` repeats that policy so a stricter page
+  policy cannot drop the origin. A phone chat (`wa.me/<digits>` or
+  `api.whatsapp.com/send`) prefills `whatsappReferral` from the activity
+  page copy when the message does not already name the site. A business
+  short link (`wa.me/message/…`) is left as the business wrote it. An
+  email link sets `emailReferralSubject` from that same copy when none
+  is set. A phone number and a WeChat id have no URL to decorate. The
+  site's own footer, partner, and enquiry WhatsApp are not organiser
+  channels and stay as they are.
 - **Crawlers:** `robots.ts` admits AI search and user-action fetchers
   (`AI_SEARCH_USER_AGENTS`) and disallows training crawlers
   (`AI_TRAINING_USER_AGENTS`). The Cloudflare policy enforces the same
