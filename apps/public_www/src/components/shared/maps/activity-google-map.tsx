@@ -15,10 +15,13 @@ import { getGoogleMapsConfig } from '@/lib/google-maps/config';
 import {
   fanShifts,
   groupMarkers,
-  markerIconSrc,
   nextIdInGroup,
   type MarkerGroup,
 } from '@/lib/google-maps/marker-groups';
+import {
+  createOrganizationPin,
+  type OrganizationPin,
+} from '@/lib/google-maps/organization-pin';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import type { ActivityListing } from '@/lib/activities/types';
 import { formatTemplate } from '@/lib/format-template';
@@ -46,11 +49,6 @@ interface ActivityGoogleMapProps {
    */
   readonly oneFingerPanQuery?: string;
 }
-
-const MARKER_WIDTH = 32;
-const SELECTED_MARKER_WIDTH = 44;
-const MARKER_ASPECT = 80 / 64;
-const SELECTED_Z_INDEX = 1000;
 
 function hasSize(element: HTMLElement): boolean {
   return element.clientWidth > 0 && element.clientHeight > 0;
@@ -90,36 +88,6 @@ function gestureHandlingFor(query: string | undefined): 'auto' | 'greedy' {
     return 'auto';
   }
   return window.matchMedia(query).matches ? 'greedy' : 'auto';
-}
-
-function absoluteUrl(src: string): string {
-  if (typeof window === 'undefined') {
-    return src;
-  }
-  return new URL(src, window.location.origin).href;
-}
-
-interface MarkerAppearance {
-  readonly icon: google.maps.Icon;
-  readonly zIndex: number;
-}
-
-function markerAppearance(
-  group: MarkerGroup,
-  selectedId: string | null,
-  shiftPx: number,
-): MarkerAppearance {
-  const isSelected = selectedId !== null && group.ids.includes(selectedId);
-  const width = isSelected ? SELECTED_MARKER_WIDTH : MARKER_WIDTH;
-  const height = Math.round(width * MARKER_ASPECT);
-  return {
-    icon: {
-      url: absoluteUrl(markerIconSrc(isSelected)),
-      scaledSize: new google.maps.Size(width, height),
-      anchor: new google.maps.Point(width / 2 - shiftPx, height),
-    },
-    zIndex: isSelected ? SELECTED_Z_INDEX : 1,
-  };
 }
 
 function markerTitle(
@@ -166,15 +134,17 @@ function coordinatesFor(
 }
 
 interface PlacedMarker {
-  readonly marker: google.maps.Marker;
+  readonly pin: OrganizationPin;
   group: MarkerGroup;
   shiftPx: number;
 }
 
 function applyAppearance(placed: PlacedMarker, selectedId: string | null): void {
-  const appearance = markerAppearance(placed.group, selectedId, placed.shiftPx);
-  placed.marker.setIcon(appearance.icon);
-  placed.marker.setZIndex(appearance.zIndex);
+  placed.pin.setAppearance({
+    selected: selectedId !== null && placed.group.ids.includes(selectedId),
+    shiftPx: placed.shiftPx,
+    logoUrl: placed.group.logoUrl,
+  });
 }
 
 function syncMarkers(options: {
@@ -202,38 +172,42 @@ function syncMarkers(options: {
     seen.add(group.key);
     const title = markerTitle(group, listings, locale, manyActivitiesLabel);
     const shiftPx = shifts.get(group.key) ?? 0;
+    const currentId = selectedId();
     const existing = markers.get(group.key);
     if (existing) {
       existing.group = group;
       existing.shiftPx = shiftPx;
-      existing.marker.setPosition(position);
-      existing.marker.setTitle(title);
-      applyAppearance(existing, selectedId());
+      existing.pin.setPosition(position);
+      existing.pin.setTitle(title);
+      applyAppearance(existing, currentId);
       continue;
     }
-    const appearance = markerAppearance(group, selectedId(), shiftPx);
     const placed: PlacedMarker = {
-      marker: new google.maps.Marker({
-        map,
+      pin: createOrganizationPin({
         position,
         title,
-        icon: appearance.icon,
+        appearance: {
+          selected: currentId !== null && group.ids.includes(currentId),
+          shiftPx,
+          logoUrl: group.logoUrl,
+        },
+        onSelect: () => undefined,
       }),
       group,
       shiftPx,
     };
-    placed.marker.setZIndex(appearance.zIndex);
-    placed.marker.addListener('click', () => {
+    placed.pin.setOnSelect(() => {
       const activityId = nextIdInGroup(placed.group, selectedId());
       const index = placed.group.ids.indexOf(activityId);
       onSelect(activityId, placed.group.locationIds[index]);
     });
+    placed.pin.setMap(map);
     markers.set(group.key, placed);
   }
 
   for (const [key, placed] of markers) {
     if (!seen.has(key)) {
-      placed.marker.setMap(null);
+      placed.pin.setMap(null);
       markers.delete(key);
     }
   }
@@ -420,7 +394,15 @@ export function ActivityGoogleMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) {
+    if (!map) {
+      return;
+    }
+
+    for (const placed of markersRef.current.values()) {
+      applyAppearance(placed, selectedId);
+    }
+
+    if (!selectedId) {
       return;
     }
 
@@ -428,10 +410,6 @@ export function ActivityGoogleMap({
     const coordinate = listing ? listingCoordinate(listing) : null;
     if (!coordinate) {
       return;
-    }
-
-    for (const placed of markersRef.current.values()) {
-      applyAppearance(placed, selectedId);
     }
 
     map.panTo(new google.maps.LatLng(coordinate.lat, coordinate.lng));

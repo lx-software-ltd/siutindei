@@ -12,6 +12,8 @@ export interface MarkerGroup {
   readonly ids: readonly string[];
   /** Location of each activity in `ids`, in the same order. */
   readonly locationIds: readonly string[];
+  /** Organisation logo drawn in the pin head. Null keeps a plain pin. */
+  readonly logoUrl: string | null;
 }
 
 /** Brand yellow (`--color-brand-500`). The selected pin uses a heavier outline. */
@@ -45,6 +47,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lng: number;
       ids: string[];
       locationIds: string[];
+      logoUrl: string | null;
     }
   >();
   for (const listing of listings) {
@@ -54,8 +57,12 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     }
     const placeKey = placeKeyFor(coordinate.lat, coordinate.lng);
     const key = `${listing.organization.id}|${placeKey}`;
+    const logoUrl = listing.organization.logoMediaUrl || null;
     const group = groups.get(key);
     if (group) {
+      if (!group.logoUrl && logoUrl) {
+        group.logoUrl = logoUrl;
+      }
       if (!group.ids.includes(listing.activity.id)) {
         group.ids.push(listing.activity.id);
         group.locationIds.push(listing.location.id);
@@ -69,6 +76,7 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
       lng: coordinate.lng,
       ids: [listing.activity.id],
       locationIds: [listing.location.id],
+      logoUrl,
     });
   }
   return [...groups].map(([key, group]) => ({
@@ -79,10 +87,11 @@ export function groupMarkers(listings: readonly ActivityListing[]): readonly Mar
     lng: group.lng,
     ids: group.ids,
     locationIds: group.locationIds,
+    logoUrl: group.logoUrl,
   }));
 }
 
-/** Every search pin is brand yellow, with no category glyph inside. */
+/** Brand-yellow pin artwork. The organisation logo is drawn on top of the head. */
 export function markerIconSrc(isSelected: boolean): string {
   return isSelected ? MARKER_PIN_SELECTED_SRC : MARKER_PIN_SRC;
 }

@@ -92,6 +92,57 @@ body {
   background-color: var(--color-brand-50);
 }
 
+/* The tip sits on the place. The logo badge is centred on the pin head
+   (viewBox circle at y=30 of 80). */
+.map-pin {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  background-image: url('/images/markers/pin.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  z-index: 1;
+}
+
+.map-pin--selected {
+  background-image: url('/images/markers/pin-selected.svg');
+  z-index: 1000;
+}
+
+.map-pin:focus-visible {
+  outline: 2px solid var(--color-ink-900);
+  outline-offset: 2px;
+}
+
+.map-pin__badge {
+  position: absolute;
+  left: 50%;
+  top: 37.5%;
+  width: 56%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.map-pin__logo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  display: block;
+}
+
 /*
  * Search map layout. Phones: the map fills the screen under the header and
  * the filter row, with a swipeable card row over it, and the page does not
