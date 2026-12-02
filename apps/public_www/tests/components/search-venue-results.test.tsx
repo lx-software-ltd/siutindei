@@ -83,7 +83,7 @@ describe('SearchVenueResults', () => {
     expect(screen.queryByRole('link', { name: /Music class/ })).not.toBeInTheDocument();
   });
 
-  it('shows a one-activity organisation as a card in the grid', () => {
+  it('opens a one-activity organisation on its activity page', () => {
     renderResults([
       buildListing({
         activity: { id: 'solo', name: 'Solo class' },
@@ -91,12 +91,17 @@ describe('SearchVenueResults', () => {
       }),
     ]);
 
-    const link = screen.getByRole('link', { name: /Solo class/ });
-    expect(link).toHaveAttribute('href', '/en/activity?id=solo');
-    expect(link.closest('.col-span-full')).toBeNull();
-    expect(link.closest('article')?.querySelector('[class*="aspect-square"]')).not.toBeNull();
-    expect(screen.getByText('Solo Studio')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /1 activity/ })).not.toBeInTheDocument();
+    const header = screen.getByRole('link', { name: /Solo Studio/ });
+    expect(header).toHaveAttribute('href', '/en/activity?id=solo');
+    expect(header).toHaveTextContent('Solo class');
+    expect(header).toHaveTextContent('Ages 3–6');
+    expect(header).toHaveTextContent('HK$180');
+    expect(header).not.toHaveTextContent('1 activity');
+    expect(header).not.toHaveAttribute('aria-expanded');
+    expect(header.closest('.col-span-full')).toBeNull();
+    expect(header.closest('.min-w-0')).not.toBeNull();
+    expect(header.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
+    expect(document.querySelector('.search-venue-group__panel')).toBeNull();
   });
 
   it('closes the open venue when the search changes', () => {

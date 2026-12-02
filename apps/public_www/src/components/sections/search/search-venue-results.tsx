@@ -77,37 +77,29 @@ export function SearchVenueResults({
     <div className={GRID_CLASS_NAME}>
       {groups.map((group, groupIndex) => {
         const offset = offsets[groupIndex] ?? 0;
-        const single = group.listings[0];
-        if (group.listings.length === 1 && single) {
-          return (
-            <ListingCard
-              key={group.key}
-              locale={locale}
-              listing={single}
-              layout="grid"
-              labels={labels}
-              deferRendering={shouldDeferListingCardRender(offset)}
-            />
-          );
-        }
         const isOpen = expandedKey === group.key;
-        const cards = group.listings.map((listing, index) => (
-          <ListingCard
-            key={`${group.key}:${listing.activity.id}`}
-            locale={locale}
-            listing={listing}
-            layout="grid"
-            labels={labels}
-            deferRendering={shouldDeferListingCardRender(offset + index)}
-          />
-        ));
+        const cards =
+          group.listings.length === 1
+            ? null
+            : group.listings.map((listing, index) => (
+                <ListingCard
+                  key={`${group.key}:${listing.activity.id}`}
+                  locale={locale}
+                  listing={listing}
+                  layout="grid"
+                  labels={labels}
+                  deferRendering={shouldDeferListingCardRender(offset + index)}
+                />
+              ));
+        const single = group.listings.length === 1;
         return (
-          <div key={group.key} className="col-span-full">
+          <div key={group.key} className={single ? 'min-w-0' : 'col-span-full'}>
             <SearchVenueGroup
               locale={locale}
               listings={group.listings}
               countLabel={countLabel}
               isOpen={isOpen}
+              showFacts={single}
               onToggle={() => setExpandedKey(isOpen ? null : group.key)}
             >
               <div className={GRID_CLASS_NAME}>{cards}</div>

@@ -283,7 +283,6 @@
     "anyPriceLabel": "任何價錢",
     "priceUpToLabel": "每堂 {amount} 或以下",
     "filtersLabel": "篩選",
-    "viewLabel": "查看",
     "locationsCountLabel": "{count} 個地點",
     "detailsOnRequestLabel": "詳情請查詢",
     "resultsLabel": "搜尋結果",
@@ -291,8 +290,7 @@
     "previousLabel": "上一個",
     "nextLabel": "下一個",
     "mapPinManyLabel": "{name}。此處有 {count} 個活動。再按一下到下一個。",
-    "venueActivitiesLabel": "{count} 個活動",
-    "venueActivityLabel": "{count} 個活動"
+    "venueActivitiesLabel": "{count} 個活動"
   },
   "activityDetail": {
     "loadingLabel": "載入活動中...",

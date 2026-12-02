@@ -150,22 +150,42 @@ Source: [`apps/public_www`](../../apps/public_www).
   rim. Nearby organisations each get a pin, spread a short distance in
   organisation-id order so they stay near the place. A pin that holds
   several activities says so, and that another tap moves to the next one.
-  Below the `lg` breakpoint the map is full-width, with pins for the
-  filtered results and the selected organisation's card at the bottom.
-  The card shows the organisation. Opening it shows that venue's activities
-  above the organisation, so the card grows up the map. Tapping an activity
-  opens its page. Tapping a pin selects that organisation's activity. When the list is its
-  own scroll box, that row moves to the top, under the list padding.
-  Tapping a row selects it and leaves the scroll position alone. The list
-  opens the same organisation downward. On phones the map fills the screen under the header and the
+  Every search card is one organisation at one place. One activity in the
+  results names that activity and does not say "1 activity". In the results
+  grid it also shows the age and the price, and it fills one cell. A venue
+  with several activities spans the row there. On the map the one-activity
+  card stays a short link. Two or more say how many and open in place. In
+  the two-column list beside the map, a closed card takes one cell and an
+  open card spans both. A card pinned over the map opens upward and its
+  header stays put. The first activities sit against that header. That is
+  the phone row, the card at the bottom of the map below `lg`, and the same
+  card when the map is enlarged. List view and the list beside the map open
+  downward. The card on the map and the list keep separate open rows. On the
+  list beside the map, the row selects that activity's pin and the chevron
+  opens the page. A card over the map is the link to the page. Opening a
+  card on the phone row selects its pin and brings that card to the centre.
+  Tapping a pin selects that organisation's activity and, when the venue has
+  several activities, opens its list row. A pin tap does not open a card over
+  the map. When the list is its own scroll box, that row moves to the top,
+  under the list padding. Tapping an organisation with several activities
+  selects it and leaves the scroll position alone.
+  On phones the map fills the screen under the header and the
   filter row: the page does not scroll, the footer is hidden, and one
   finger pans the map (`gestureHandling: 'greedy'`, since Google Maps asks
   for two fingers only on a page that scrolls). A row of cards sits over
-  the map. A tapped pin brings its card to the centre, and swiping to a
-  card selects its pin. Landscape phones too short for that
+  the map, and closed cards stay on the bottom edge while one is open.
+  A tapped pin brings its card to the centre, and swiping to a
+  card selects its pin and closes the open card. Landscape phones too short for that
   (`short:`) keep the scrolling layout. From `lg` (iPad landscape and computer) the default is a
-  list beside the map, with enlarge/reduce controls. Enlarge hides the list
-  and keeps the same organisation card on the map, still opening upward. The home carousels request `view=card` and page
+  list beside the map, with enlarge/reduce controls. From 1024px up, a mouse
+  pointer or keyboard focus on a list card draws that organisation's pin at
+  the selected size and does not move the map. The pointer and the keyboard
+  are tracked apart, so the pin stays highlighted while the card still has
+  focus. The highlight clears when that card leaves the list or the search
+  changes. A touch does not highlight. Enlarge hides the list
+  and keeps the organisation card on the map, still opening upward. The
+  enlarged map uses the same height offset as the split panes, so that card
+  stays inside the viewport. The home carousels request `view=card` and page
   with the API `cursor` (Load more). The search page follows that cursor
   until every matching organisation and activity is loaded. The map keeps
   a pin for each of them, and the list beside it shows the ones inside the

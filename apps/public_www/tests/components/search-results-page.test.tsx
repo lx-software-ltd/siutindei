@@ -224,6 +224,21 @@ describe('SearchResultsPage', () => {
     expect(document.querySelector('.search-page')).not.toHaveClass('search-page--map');
   });
 
+  it('opens a one-activity organisation on its activity page', async () => {
+    currentSearchParams.value = new URLSearchParams('view=list');
+    vi.mocked(fetchActivitySearch).mockResolvedValue({
+      items: [buildListing()],
+      nextCursor: null,
+    });
+    renderPage();
+
+    const header = await screen.findByRole('link', { name: /Studio/ });
+    expect(header).toHaveAttribute('href', '/en/activity?id=act-1');
+    expect(header).toHaveTextContent('Kowloon art');
+    expect(header).not.toHaveTextContent('1 activity');
+    expect(header).not.toHaveAttribute('aria-expanded');
+  });
+
   it('switches from the list to the map when view=list', async () => {
     currentSearchParams.value = new URLSearchParams('view=list');
     const copy = renderPage();
@@ -399,9 +414,12 @@ describe('SearchResultsPage', () => {
     const copy = renderPage();
 
     const results = await screen.findByRole('region', { name: copy.resultsLabel });
-    expect(await within(results).findAllByRole('button', { name: /Studio/ })).toHaveLength(2);
-    expect(within(results).getAllByRole('button', { name: /1 activity/ })).toHaveLength(2);
-    expect(within(results).queryByRole('link', { name: /Kowloon art/ })).not.toBeInTheDocument();
+    expect(await within(results).findAllByRole('link', { name: /Studio/ })).toHaveLength(2);
+    expect(within(results).getByRole('link', { name: /Harbour music/ })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-2',
+    );
+    expect(within(results).queryByText('1 activity')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
     expect(fetchActivitySearch).toHaveBeenCalledTimes(2);
   });
@@ -411,20 +429,16 @@ describe('SearchResultsPage', () => {
       items: [buildListing()],
       nextCursor: null,
     });
-    const copy = renderPage();
+    renderPage();
 
     const card = await waitFor(() => {
       const element = document.querySelector<HTMLElement>('.search-map-split-layout__card');
       expect(element).not.toBeNull();
       return element as HTMLElement;
     });
-    const header = within(card).getByRole('button', { name: /Studio/ });
-    expect(header).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(header);
-    expect(within(card).getByRole('link', { name: `${copy.viewLabel}: Kowloon art` })).toHaveAttribute(
-      'href',
-      '/en/activity?id=act-1',
-    );
+    const header = within(card).getByRole('link', { name: /Kowloon art/ });
+    expect(header).toHaveAttribute('href', '/en/activity?id=act-1');
+    expect(header).not.toHaveTextContent('1 activity');
     expect(document.querySelector('.search-map-split-layout__list')).not.toBeNull();
     expect(document.querySelector('.search-map-split-layout')?.parentElement).toHaveClass(
       'lg:mx-auto',
@@ -461,16 +475,15 @@ describe('SearchResultsPage', () => {
     const toggle = await screen.findByRole('button', { name: copy.familyFoodLabel });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     const results = await screen.findByRole('region', { name: copy.resultsLabel });
-    await within(results).findByRole('button', { name: /Studio/ });
+    await within(results).findByRole('link', { name: /Studio/ });
     expect(within(results).queryByText('Harbour Cafe')).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    const cafeHeader = await within(results).findByRole('button', { name: /Harbour Cafe/ });
-    expect(cafeHeader).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(cafeHeader);
-    expect(within(results).getByText("High chairs · No kids' menu")).toBeInTheDocument();
-    expect(within(results).getByRole('button', { name: /Studio/ })).toBeInTheDocument();
+    const cafeHeader = await within(results).findByRole('link', { name: /Harbour Cafe/ });
+    expect(cafeHeader).toHaveAttribute('href', '/en/activity?id=eat-1');
+    expect(within(results).queryByText("High chairs · No kids' menu")).not.toBeInTheDocument();
+    expect(within(results).getByRole('link', { name: /Studio/ })).toBeInTheDocument();
     const foodRequest = vi
       .mocked(fetchActivitySearch)
       .mock.calls.map(([params]) => params)

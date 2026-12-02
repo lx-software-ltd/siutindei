@@ -10,30 +10,20 @@ import { LISTING_IMAGE_HEIGHT, LISTING_IMAGE_WIDTH } from '@/lib/listing-image';
 interface ActivityGalleryProps {
   readonly title: string;
   readonly imageUrls: readonly string[];
-  readonly isLogo: boolean;
-  /** When set, only this URL is contained. Other frames stay covered. */
+  /** Organisation logo. The gallery leaves this URL out of the carousel. */
   readonly logoUrl?: string | null;
   readonly fallbackIconSrc: string;
   readonly copy: ActivityDetailCopy;
 }
 
-const LOGO_FRAME_CLASS = 'absolute inset-0 h-full w-full bg-white object-contain p-8';
 const PHOTO_FRAME_CLASS = 'absolute inset-0 h-full w-full object-cover';
 
-function frameContainsLogo(
-  url: string,
-  isLogo: boolean,
+function galleryPhotos(
+  imageUrls: readonly string[],
+  failed: ReadonlySet<string>,
   logoUrl: string | null | undefined,
-): boolean {
-  return logoUrl ? url === logoUrl : isLogo;
-}
-
-function frameClassName(
-  url: string,
-  isLogo: boolean,
-  logoUrl: string | null | undefined,
-): string {
-  return frameContainsLogo(url, isLogo, logoUrl) ? LOGO_FRAME_CLASS : PHOTO_FRAME_CLASS;
+): readonly string[] {
+  return imageUrls.filter((url) => !failed.has(url) && url !== logoUrl);
 }
 
 const MOSAIC_SMALL_TILES = 4;
@@ -60,7 +50,6 @@ function FallbackTile({
 export function ActivityGallery({
   title,
   imageUrls,
-  isLogo,
   logoUrl = null,
   fallbackIconSrc,
   copy,
@@ -69,7 +58,7 @@ export function ActivityGallery({
   const [current, setCurrent] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
-  const photos = imageUrls.filter((url) => !failed.has(url));
+  const photos = galleryPhotos(imageUrls, failed, logoUrl);
 
   function markFailed(url: string) {
     setFailed((previous) => new Set(previous).add(url));
@@ -95,9 +84,6 @@ export function ActivityGallery({
   }
 
   const smallTiles = photos.slice(1, 1 + MOSAIC_SMALL_TILES);
-  const logoOnly =
-    photos.length > 0 &&
-    photos.every((url) => frameContainsLogo(url, isLogo, logoUrl));
   const counter = formatTemplate(copy.photoCounterLabel, {
     current: Math.min(current + 1, photos.length),
     total: photos.length,
@@ -121,7 +107,7 @@ export function ActivityGallery({
               loading={index === 0 ? 'eager' : 'lazy'}
               {...(index === 0 ? { fetchPriority: 'high' as const } : {})}
               onError={() => markFailed(url)}
-              className={frameClassName(url, isLogo, logoUrl)}
+              className={PHOTO_FRAME_CLASS}
             />
           </div>
         ))}
@@ -151,7 +137,7 @@ export function ActivityGallery({
             height={LISTING_IMAGE_HEIGHT}
             decoding="async"
             onError={() => markFailed(photos[0])}
-            className={frameClassName(photos[0], isLogo, logoUrl)}
+            className={PHOTO_FRAME_CLASS}
           />
         </button>
         {smallTiles.map((url, index) => (
@@ -169,7 +155,7 @@ export function ActivityGallery({
               loading="lazy"
               decoding="async"
               onError={() => markFailed(url)}
-              className={frameClassName(url, isLogo, logoUrl)}
+              className={PHOTO_FRAME_CLASS}
             />
           </button>
         ))}
@@ -195,11 +181,7 @@ export function ActivityGallery({
                 height={LISTING_IMAGE_HEIGHT}
                 loading="lazy"
                 decoding="async"
-                className={
-                  logoOnly
-                    ? LOGO_FRAME_CLASS
-                    : 'absolute inset-0 h-full w-full object-contain'
-                }
+                className="absolute inset-0 h-full w-full object-contain"
               />
             </li>
           ))}

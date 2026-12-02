@@ -38,4 +38,5 @@ the plan turns out to be wrong.
 | [`2026-11-27-dependabot-batch.md`](2026-11-27-dependabot-batch.md) | Open one pull request for routine Dependabot updates |
 | [`popular-organization-spread.md`](popular-organization-spread.md) | Space popular tiles so one organisation does not fill four in a row |
 | [`mixed-activity-search-order.md`](mixed-activity-search-order.md) | Default search order is a stable mix of activity ids |
-| [`search-card-single-activity.md`](search-card-single-activity.md) | Collapse a one-activity organisation, and warn when its name is too long for the card |
+| [`search-card-single-activity.md`](search-card-single-activity.md) | Warn when an organisation name is too long for the search card |
+| [`search-cards-by-organisation.md`](search-cards-by-organisation.md) | Search cards: one activity opens its page, map cards open upward |
