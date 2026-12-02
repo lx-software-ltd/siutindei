@@ -472,6 +472,21 @@ test.describe('Organizations Panel', () => {
     await expect(adminPage.getByText('Name is required.')).toBeVisible();
   });
 
+  test('warns when the organization name is too long for the search card', async ({
+    adminPage,
+  }) => {
+    await adminPage.getByRole('button', { name: 'New organization', exact: true }).click();
+    const name = adminPage.locator('#org-name');
+    await name.fill('Hong Kong Aqua Bound Centre');
+    await expect(
+      adminPage.getByText('This name is too long for the search card.')
+    ).toBeVisible();
+    await name.fill('Art and Play');
+    await expect(
+      adminPage.getByText('This name is too long for the search card.')
+    ).toHaveCount(0);
+  });
+
   test('should create without a manager and default it on the server', async ({
     adminPage,
   }) => {

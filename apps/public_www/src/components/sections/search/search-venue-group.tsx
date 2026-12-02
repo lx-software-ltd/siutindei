@@ -17,6 +17,8 @@ interface SearchVenueGroupProps {
   readonly locale: Locale;
   readonly listings: readonly ActivityListing[];
   readonly countLabel: string;
+  /** Singular count, used when the venue has one activity. */
+  readonly singleCountLabel?: string;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   /** Selected activity in this group, so the header matches the pin. */
@@ -69,6 +71,7 @@ export function SearchVenueGroup({
   locale,
   listings,
   countLabel,
+  singleCountLabel,
   isOpen,
   onToggle,
   isSelected = false,
@@ -82,7 +85,9 @@ export function SearchVenueGroup({
   }
   const orgName = listingOrgName(locale, first);
   const place = shortPlaceLabel(locale, first.location);
-  const count = formatTemplate(countLabel, { count: listings.length });
+  const countTemplate =
+    listings.length === 1 && singleCountLabel ? singleCountLabel : countLabel;
+  const count = formatTemplate(countTemplate, { count: listings.length });
   const activitiesClassName = constrainHeight
     ? 'search-venue-group__activities search-venue-group__activities--sheet'
     : 'search-venue-group__activities';
@@ -92,6 +97,7 @@ export function SearchVenueGroup({
       className={`search-venue-group rounded-xl border bg-white ${
         isSelected ? 'border-brand-500' : 'border-brand-100'
       }`}
+      aria-current={isSelected ? 'true' : undefined}
     >
       <button
         type="button"

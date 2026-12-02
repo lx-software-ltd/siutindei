@@ -32,6 +32,7 @@ function renderResults(
           listings={listings}
           labels={labels}
           countLabel={copy.venueActivitiesLabel}
+          singleCountLabel={copy.venueActivityLabel}
           resetKey={resetKey}
         />
       </SearchProvider>,
@@ -82,7 +83,7 @@ describe('SearchVenueResults', () => {
     expect(screen.queryByRole('link', { name: /Music class/ })).not.toBeInTheDocument();
   });
 
-  it('leaves a venue with one activity as its own card', () => {
+  it('keeps a venue with one activity collapsed until it is opened', () => {
     renderResults([
       buildListing({
         activity: { id: 'solo', name: 'Solo class' },
@@ -90,7 +91,12 @@ describe('SearchVenueResults', () => {
       }),
     ]);
 
-    expect(screen.queryByRole('button', { name: /Solo Studio/ })).not.toBeInTheDocument();
+    const header = screen.getByRole('button', { name: /Solo Studio/ });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(header).toHaveTextContent('1 activity');
+    expect(screen.queryByRole('link', { name: /Solo class/ })).not.toBeInTheDocument();
+
+    fireEvent.click(header);
     expect(screen.getByRole('link', { name: /Solo class/ })).toHaveAttribute(
       'href',
       '/en/activity?id=solo',
@@ -124,6 +130,7 @@ describe('SearchVenueResults', () => {
             listings={listings}
             labels={labels}
             countLabel={copy.venueActivitiesLabel}
+            singleCountLabel={copy.venueActivityLabel}
             resetKey="second"
           />
         </SearchProvider>,

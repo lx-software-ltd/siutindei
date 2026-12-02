@@ -399,8 +399,9 @@ describe('SearchResultsPage', () => {
     const copy = renderPage();
 
     const results = await screen.findByRole('region', { name: copy.resultsLabel });
-    expect(await within(results).findByText('Kowloon art')).toBeInTheDocument();
-    expect(await within(results).findByText('Harbour music')).toBeInTheDocument();
+    expect(await within(results).findAllByRole('button', { name: /Studio/ })).toHaveLength(2);
+    expect(within(results).getAllByRole('button', { name: /1 activity/ })).toHaveLength(2);
+    expect(within(results).queryByRole('link', { name: /Kowloon art/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
     expect(fetchActivitySearch).toHaveBeenCalledTimes(2);
   });
@@ -440,7 +441,12 @@ describe('SearchResultsPage', () => {
         kind: 'eat',
         facts: { high_chairs: true, kids_menu: false },
       },
-      organization: { ...buildListing().organization, id: 'org-2', parentVerified: true },
+      organization: {
+        ...buildListing().organization,
+        id: 'org-2',
+        name: 'Harbour Cafe',
+        parentVerified: true,
+      },
     };
     vi.mocked(fetchActivitySearch).mockImplementation(async (params) => ({
       items: params.kinds?.includes('eat') ? [cafe] : [buildListing()],
@@ -452,14 +458,16 @@ describe('SearchResultsPage', () => {
     const toggle = await screen.findByRole('button', { name: copy.familyFoodLabel });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     const results = await screen.findByRole('region', { name: copy.resultsLabel });
-    await within(results).findByText('Kowloon art');
+    await within(results).findByRole('button', { name: /Studio/ });
     expect(within(results).queryByText('Harbour Cafe')).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(await within(results).findByText('Harbour Cafe')).toBeInTheDocument();
+    const cafeHeader = await within(results).findByRole('button', { name: /Harbour Cafe/ });
+    expect(cafeHeader).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(cafeHeader);
     expect(within(results).getByText("High chairs · No kids' menu")).toBeInTheDocument();
-    expect(within(results).getByText('Kowloon art')).toBeInTheDocument();
+    expect(within(results).getByRole('button', { name: /Studio/ })).toBeInTheDocument();
     const foodRequest = vi
       .mocked(fetchActivitySearch)
       .mock.calls.map(([params]) => params)

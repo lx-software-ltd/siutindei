@@ -242,6 +242,7 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
                 listings={listings}
                 resetKey={searchKey}
                 countLabel={copy.venueActivitiesLabel}
+                singleCountLabel={copy.venueActivityLabel}
                 labels={{
                   parentVerified: copy.parentVerifiedLabel,
                   freeTrial: copy.freeTrialLabel,

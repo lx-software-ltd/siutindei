@@ -73,7 +73,7 @@ function buildListing(
     },
     organization: {
       id: `org-${id}`,
-      name: 'Studio',
+      name,
       description: null,
       nameTranslations: {},
       mediaUrls: [],
@@ -174,24 +174,29 @@ describe('SearchMapSplitLayout', () => {
     expect(enlarge).toHaveClass('hidden', 'lg:inline-flex');
   });
 
-  it('opens the activity from a phone card and marks the one whose pin is selected', () => {
+  it('keeps a one-activity phone card collapsed until it is opened', () => {
     const { copy } = renderLayout();
 
     const sheet = document.querySelector<HTMLElement>('.search-map-split-layout__sheet');
     expect(sheet).not.toBeNull();
     const cards = within(sheet as HTMLElement);
 
-    const selected = cards.getByRole('link', { name: /Kowloon art/ });
-    expect(selected).toHaveAttribute('href', '/en/activity?id=act-1');
+    const selected = cards.getByRole('button', { name: /Kowloon art/ });
+    expect(selected).toHaveAttribute('aria-expanded', 'false');
+    expect(selected).toHaveTextContent('1 activity');
     expect(selected.closest('article')).toHaveAttribute('aria-current', 'true');
-    const other = cards.getByRole('link', { name: /Harbour music/ });
-    expect(other).toHaveAttribute('href', '/en/activity?id=act-2');
+    const other = cards.getByRole('button', { name: /Harbour music/ });
+    expect(other).toHaveAttribute('aria-expanded', 'false');
     expect(other.closest('article')).not.toHaveAttribute('aria-current');
-
-    // The whole card is the link, so it needs no select button or View pill.
-    expect(cards.queryByRole('button')).toBeNull();
+    expect(cards.queryByRole('link', { name: /Kowloon art/ })).not.toBeInTheDocument();
     expect(selected).not.toHaveTextContent(copy.viewLabel);
-    expect(selected.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
+    expect(selected.querySelector('img[src="/images/ui/chevron-down.svg"]')).not.toBeNull();
+
+    fireEvent.click(selected);
+    expect(cards.getByRole('link', { name: /Kowloon art/ })).toHaveAttribute(
+      'href',
+      '/en/activity?id=act-1',
+    );
   });
 
   it('selects the pin of the card a swipe comes to rest on', () => {
@@ -336,8 +341,8 @@ describe('SearchMapSplitLayout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Report the north of the map' }));
 
-    expect(within(list).getByText('Kowloon art')).toBeInTheDocument();
-    expect(within(list).queryByText('Harbour music')).not.toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
   });
 
