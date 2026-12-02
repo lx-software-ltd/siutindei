@@ -362,6 +362,8 @@
     "chooseVenueLabel": "Choose a venue",
     "organiserHeading": "Organiser",
     "contactHeading": "Contact the organiser",
+    "whatsappReferral": "Hi, I found you on Siu Tin Dei (siutindei.com).",
+    "emailReferralSubject": "From Siu Tin Dei (siutindei.com)",
     "contactKindLabels": {
       "website": "Website",
       "phone": "Phone",

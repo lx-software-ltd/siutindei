@@ -137,6 +137,66 @@ export function getMetaPixelAllowedHosts(): string {
   return trimEnv(process.env.NEXT_PUBLIC_META_PIXEL_ALLOWED_HOSTS);
 }
 
+function normalizeHostList(configuredHosts: string): string[] {
+  const seen = new Set<string>();
+  const hosts: string[] = [];
+  for (const part of configuredHosts.split(',')) {
+    const host = part.trim().toLowerCase();
+    if (host === '' || seen.has(host)) {
+      continue;
+    }
+    seen.add(host);
+    hosts.push(host);
+  }
+  return hosts;
+}
+
+function isLocalOrStagingHost(host: string): boolean {
+  return (
+    host === 'localhost'
+    || host === '127.0.0.1'
+    || host === '::1'
+    || host.endsWith('.localhost')
+    || host.includes('staging')
+  );
+}
+
+function siteHostFromEnv(): string {
+  const raw = trimEnv(process.env.NEXT_PUBLIC_SITE_ORIGIN);
+  if (raw === '') {
+    return '';
+  }
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** Allow-list with local and staging names removed. */
+export function productionAnalyticsHosts(configuredHosts: string): string {
+  return normalizeHostList(configuredHosts)
+    .filter((host) => !isLocalOrStagingHost(host))
+    .join(',');
+}
+
+/**
+ * True only when this build is the production site and its host is on the
+ * allow-list. Staging and local builds do not load Google or Meta tags.
+ */
+export function isProductionAnalyticsBuild(configuredHosts: string): boolean {
+  if (readBooleanEnv(process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED)) {
+    return false;
+  }
+  const siteHost = siteHostFromEnv();
+  if (siteHost === '' || isLocalOrStagingHost(siteHost)) {
+    return false;
+  }
+  return productionAnalyticsHosts(configuredHosts)
+    .split(',')
+    .includes(siteHost);
+}
+
 export function resolvePublicSiteConfig(): PublicSiteConfig {
   const { email, whatsappUrl, whatsappDisplay, instagramUrl, facebookUrl } =
     getSiteConfig().contact;

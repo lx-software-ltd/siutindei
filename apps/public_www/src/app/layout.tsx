@@ -18,8 +18,10 @@ import {
   getMetaPixelAllowedHosts,
   getMetaPixelId,
   getSiteConfig,
+  isProductionAnalyticsBuild,
+  productionAnalyticsHosts,
 } from '@/lib/site-config';
-import { getSiteHost, getSiteOrigin } from '@/lib/seo';
+import { getSiteOrigin } from '@/lib/seo';
 import './globals.css';
 
 const GTM_ID = getGtmId();
@@ -41,21 +43,11 @@ const chromeCopy = {
 } as const;
 
 function resolveGtmAllowedHosts(): string {
-  const configuredHosts = getGtmAllowedHosts();
-  if (configuredHosts === '') {
-    return getSiteHost();
-  }
-
-  return configuredHosts;
+  return productionAnalyticsHosts(getGtmAllowedHosts());
 }
 
 function resolveMetaPixelAllowedHosts(): string {
-  const configuredHosts = getMetaPixelAllowedHosts();
-  if (configuredHosts === '') {
-    return getSiteHost();
-  }
-
-  return configuredHosts;
+  return productionAnalyticsHosts(getMetaPixelAllowedHosts());
 }
 
 const siteConfig = getSiteConfig();
@@ -97,6 +89,11 @@ interface RootLayoutProps {
 }
 
 export default function RootLayout({ children }: RootLayoutProps) {
+  const gtmEnabled =
+    GTM_ID !== '' && isProductionAnalyticsBuild(getGtmAllowedHosts());
+  const metaPixelEnabled =
+    META_PIXEL_ID !== ''
+    && isProductionAnalyticsBuild(getMetaPixelAllowedHosts());
   const gtmAllowedHosts = resolveGtmAllowedHosts();
   const metaPixelAllowedHosts = resolveMetaPixelAllowedHosts();
 
@@ -104,13 +101,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html
       lang="en"
       suppressHydrationWarning
-      {...(GTM_ID
+      {...(gtmEnabled
         ? {
             'data-gtm-id': GTM_ID,
             'data-gtm-allowed-hosts': gtmAllowedHosts,
           }
         : {})}
-      {...(META_PIXEL_ID
+      {...(metaPixelEnabled
         ? {
             'data-meta-pixel-id': META_PIXEL_ID,
             'data-meta-pixel-allowed-hosts': metaPixelAllowedHosts,
