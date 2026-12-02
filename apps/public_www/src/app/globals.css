@@ -178,6 +178,9 @@ body {
   }
 }
 
+/* The list fraction, the short-landscape 5/12 split below, and the
+   name row (h-16 w-16, gap-3, p-3, 16px chevron, px-4 sm:px-6 lg:px-4)
+   are copied by apps/admin_web/src/lib/search-card-org-name.ts. */
 @media (min-width: 1024px) {
   .search-map-split-layout:not(.search-map-split-layout--expanded) {
     display: grid;

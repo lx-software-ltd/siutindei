@@ -56,6 +56,7 @@ describe('SearchVenueResults', () => {
     ]);
 
     const header = screen.getByRole('button', { name: /Shared Studio/ });
+    expect(header.closest('.col-span-full')).not.toBeNull();
     expect(header).toHaveAttribute('aria-expanded', 'false');
     const panel = document.querySelector('.search-venue-group__panel');
     expect(panel).toHaveAttribute('data-open', 'false');
@@ -82,7 +83,7 @@ describe('SearchVenueResults', () => {
     expect(screen.queryByRole('link', { name: /Music class/ })).not.toBeInTheDocument();
   });
 
-  it('leaves a venue with one activity as its own card', () => {
+  it('shows a one-activity organisation as a card in the grid', () => {
     renderResults([
       buildListing({
         activity: { id: 'solo', name: 'Solo class' },
@@ -90,11 +91,12 @@ describe('SearchVenueResults', () => {
       }),
     ]);
 
-    expect(screen.queryByRole('button', { name: /Solo Studio/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Solo class/ })).toHaveAttribute(
-      'href',
-      '/en/activity?id=solo',
-    );
+    const link = screen.getByRole('link', { name: /Solo class/ });
+    expect(link).toHaveAttribute('href', '/en/activity?id=solo');
+    expect(link.closest('.col-span-full')).toBeNull();
+    expect(link.closest('article')?.querySelector('[class*="aspect-square"]')).not.toBeNull();
+    expect(screen.getByText('Solo Studio')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /1 activity/ })).not.toBeInTheDocument();
   });
 
   it('closes the open venue when the search changes', () => {

@@ -73,7 +73,7 @@ function buildListing(
     },
     organization: {
       id: `org-${id}`,
-      name: 'Studio',
+      name,
       description: null,
       nameTranslations: {},
       mediaUrls: [],
@@ -174,7 +174,7 @@ describe('SearchMapSplitLayout', () => {
     expect(enlarge).toHaveClass('hidden', 'lg:inline-flex');
   });
 
-  it('opens the activity from a phone card and marks the one whose pin is selected', () => {
+  it('opens a one-activity phone card in one tap and keeps it off the map', () => {
     const { copy } = renderLayout();
 
     const sheet = document.querySelector<HTMLElement>('.search-map-split-layout__sheet');
@@ -183,15 +183,44 @@ describe('SearchMapSplitLayout', () => {
 
     const selected = cards.getByRole('link', { name: /Kowloon art/ });
     expect(selected).toHaveAttribute('href', '/en/activity?id=act-1');
-    expect(selected.closest('article')).toHaveAttribute('aria-current', 'true');
-    const other = cards.getByRole('link', { name: /Harbour music/ });
-    expect(other).toHaveAttribute('href', '/en/activity?id=act-2');
-    expect(other.closest('article')).not.toHaveAttribute('aria-current');
-
-    // The whole card is the link, so it needs no select button or View pill.
-    expect(cards.queryByRole('button')).toBeNull();
-    expect(selected).not.toHaveTextContent(copy.viewLabel);
+    expect(selected).toHaveTextContent('1 activity');
+    expect(selected).toHaveAttribute('aria-current', 'true');
     expect(selected.querySelector('img[src="/images/ui/chevron-right.svg"]')).not.toBeNull();
+    expect(selected.closest('article')?.querySelector('.search-venue-group__panel')).toBeNull();
+    const other = cards.getByRole('link', { name: /Harbour music/ });
+    expect(other).not.toHaveAttribute('aria-current');
+
+    const list = screen.getByRole('region', { name: copy.resultsLabel });
+    const row = within(list).getByRole('button', { name: /Kowloon art/ });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(row.closest('article')).not.toHaveAttribute('aria-current');
+    expect(row.closest('li')).not.toHaveClass('col-span-full');
+    expect(list.querySelectorAll('[data-activity-id="act-1"]')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: copy.mapAriaLabel }));
+    expect(within(list).getByRole('button', { name: /Harbour music/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(list.querySelector('.search-venue-group__panel[data-open="true"]')).toBeNull();
+  });
+
+  it('counts one Chinese activity with the shared label', () => {
+    const copy = getContent('zh-HK').searchPage;
+    render(
+      <SearchMapSplitLayout
+        locale="zh-HK"
+        copy={copy}
+        listings={listings}
+        selectedId="act-1"
+        onSelect={vi.fn()}
+        isLoading={false}
+      />,
+    );
+
+    expect(copy.venueActivityLabel).toBe(copy.venueActivitiesLabel);
+    expect(screen.getAllByText('1 個活動').length).toBeGreaterThan(0);
   });
 
   it('selects the pin of the card a swipe comes to rest on', () => {
@@ -325,9 +354,10 @@ describe('SearchMapSplitLayout', () => {
     expect(
       within(list).getByRole('link', { name: `${copy.viewLabel}: Harbour music` }),
     ).toHaveAttribute('href', '/en/activity?id=act-2');
-    expect(
-      within(list).getByRole('button', { name: /Kowloon art/ }).closest('article'),
-    ).toHaveAttribute('aria-current', 'true');
+    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
   });
 
   it('lists every organisation inside the visible map area', () => {
@@ -336,8 +366,8 @@ describe('SearchMapSplitLayout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Report the north of the map' }));
 
-    expect(within(list).getByText('Kowloon art')).toBeInTheDocument();
-    expect(within(list).queryByText('Harbour music')).not.toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: /Kowloon art/ })).toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: copy.loadMoreLabel })).not.toBeInTheDocument();
   });
 
@@ -382,6 +412,7 @@ describe('SearchMapSplitLayout', () => {
 
     const list = screen.getByRole('region', { name: copy.resultsLabel });
     const header = within(list).getByRole('button', { name: /Shared Studio/ });
+    expect(header.closest('li')).toHaveClass('col-span-full');
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(list.querySelector('.search-venue-group__panel')).toHaveAttribute('data-open', 'false');
     expect(within(list).queryByRole('button', { name: /Harbour music/ })).not.toBeInTheDocument();
