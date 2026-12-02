@@ -54,19 +54,24 @@ describe('choice icons', () => {
     );
   });
 
-  it('maps every age group to the original age PNGs', () => {
+  it('maps every age group to its own drawing', () => {
     expect(Object.keys(AGE_ICON_SRC)).toEqual(
       homeWizardChoices.ageGroups.map((group) => group.id),
     );
     expect(AGE_ICON_SRC).toEqual({
-      '0-1': '/images/ages/baby.png',
-      '1-2': '/images/ages/baby.png',
-      '3-5': '/images/ages/toddler.png',
-      '6-11': '/images/ages/child.png',
-      '12-18': '/images/ages/child.png',
+      '0-1': '/images/ages/rattle.svg',
+      '1-2': '/images/ages/shoes.svg',
+      '3-5': '/images/ages/crayon.svg',
+      '6-11': '/images/ages/school-bag.svg',
+      '12-18': '/images/ages/backpack.svg',
     });
+    const sources = new Set(Object.values(AGE_ICON_SRC));
+    expect(sources.size).toBe(homeWizardChoices.ageGroups.length);
     for (const group of homeWizardChoices.ageGroups) {
-      expect(iconSrcForAge(group.id)).toMatch(/^\/images\/ages\/.+\.png$/);
+      expect(iconSrcForAge(group.id)).toMatch(/^\/images\/ages\/.+\.svg$/);
+    }
+    for (const name of ['baby.png', 'toddler.png', 'child.png']) {
+      expect(existsSync(resolve(__dirname, '../../public/images/ages', name))).toBe(false);
     }
   });
 
