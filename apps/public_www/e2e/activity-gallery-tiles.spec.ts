@@ -334,7 +334,9 @@ test('the activity gallery leaves the organisation logo out of the carousel', as
   media = [LOGO];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await expect(page.getByText('Photo coming soon')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.activity-gallery__frame').getByText('Photo coming soon')).toBeVisible({
+    timeout: 30_000,
+  });
   const frame = page.locator('.activity-gallery__frame');
   await expect(frame.locator(`img[src="${LOGO}"]`)).toHaveCount(0);
   await expect(page.locator('#organiser').locator(`img[src="${LOGO}"]`)).toBeVisible();
