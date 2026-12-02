@@ -84,7 +84,7 @@ export function buildActivitySearchRequest(
   if (params.classPriceMax !== undefined) {
     url.searchParams.set('class_price_max', String(params.classPriceMax));
   }
-  if (params.sort && params.sort !== 'time') {
+  if (params.sort === 'time' || params.sort === 'price') {
     url.searchParams.set('sort', params.sort);
   }
   if (params.includeTotal && !params.cursor) {
@@ -172,6 +172,7 @@ export async function fetchActivityListingById(
       {
         activityId,
         limit: ACTIVITY_DETAIL_PAGE_LIMIT,
+        sort: 'time',
         ...(cursor ? { cursor } : {}),
       },
       { highPriority: page === 0 },

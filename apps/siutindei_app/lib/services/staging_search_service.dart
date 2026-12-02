@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/amplify_config.dart';
 import '../models/activity_models.dart';
+import 'activity_mix_key.dart';
 
 /// Loads and queries the staging activity search JSON fixture over HTTP.
 class StagingSearchService {
@@ -50,67 +51,59 @@ class StagingSearchService {
             as Map<String, dynamic>? ??
         {};
 
-    var matched = items.where(
-      (item) => _matches(item, filters, areaDescendants),
-    );
-    final sorted = matched.toList()
-      ..sort((left, right) {
-        final leftSort = left['_sort'] as Map<String, dynamic>;
-        final rightSort = right['_sort'] as Map<String, dynamic>;
-        final dayCompare = (leftSort['day_of_week_utc'] as int).compareTo(
-          rightSort['day_of_week_utc'] as int,
-        );
-        if (dayCompare != 0) {
-          return dayCompare;
-        }
-        final startCompare = (leftSort['start_minutes_utc'] as int).compareTo(
-          rightSort['start_minutes_utc'] as int,
-        );
-        if (startCompare != 0) {
-          return startCompare;
-        }
-        return (leftSort['schedule_id'] as String).compareTo(
-          rightSort['schedule_id'] as String,
-        );
-      });
+    final keyed = items
+        .where((item) => _matches(item, filters, areaDescendants))
+        .map((item) {
+          final activity = item['activity'] as Map<String, dynamic>;
+          final sort = item['_sort'] as Map<String, dynamic>;
+          return (
+            item: item,
+            key: activityMixKey(activity['id'] as String),
+            scheduleId: sort['schedule_id'] as String,
+          );
+        })
+        .toList();
+    keyed.sort((left, right) {
+      final keyCompare = left.key.compareTo(right.key);
+      if (keyCompare != 0) {
+        return keyCompare;
+      }
+      return left.scheduleId.compareTo(right.scheduleId);
+    });
 
     var startIndex = 0;
     if (filters.cursor != null && filters.cursor!.isNotEmpty) {
       final parsed = _decodeCursor(filters.cursor!);
       if (parsed != null) {
-        startIndex = sorted.indexWhere((item) {
-          final sort = item['_sort'] as Map<String, dynamic>;
-          final key = (
-            sort['day_of_week_utc'] as int,
-            sort['start_minutes_utc'] as int,
-            sort['schedule_id'] as String,
-          );
-          return _compareSortKey(key, parsed) > 0;
-        });
+        startIndex = keyed.indexWhere(
+          (entry) =>
+              _compareMixKey((entry.key, entry.scheduleId), parsed) > 0,
+        );
         if (startIndex < 0) {
-          startIndex = sorted.length;
+          startIndex = keyed.length;
         }
       }
     }
 
     final limit = filters.limit;
-    final slice = sorted.skip(startIndex).take(limit + 1).toList();
+    final slice = keyed.skip(startIndex).take(limit + 1).toList();
     final hasMore = slice.length > limit;
     final page = slice.take(limit).toList();
     String? nextCursor;
     if (hasMore && page.isNotEmpty) {
-      final lastSort = page.last['_sort'] as Map<String, dynamic>;
+      final last = page.last;
       nextCursor = _encodeCursor(
-        dayOfWeekUtc: lastSort['day_of_week_utc'] as int,
-        startMinutesUtc: lastSort['start_minutes_utc'] as int,
-        scheduleId: lastSort['schedule_id'] as String,
+        mixKey: last.key,
+        scheduleId: last.scheduleId,
       );
     }
 
     return ActivitySearchResponse(
       items: page
           .map(
-            (item) => ActivitySearchResult.fromJson(_apiItemFromFixture(item)),
+            (entry) => ActivitySearchResult.fromJson(
+              _apiItemFromFixture(entry.item),
+            ),
           )
           .toList(),
       nextCursor: nextCursor,
@@ -178,47 +171,40 @@ class StagingSearchService {
     return true;
   }
 
-  static (int, int, String)? _decodeCursor(String cursor) {
+  static int _compareMixKey((String, String) left, (String, String) right) {
+    final keyCompare = left.$1.compareTo(right.$1);
+    if (keyCompare != 0) {
+      return keyCompare;
+    }
+    return left.$2.compareTo(right.$2);
+  }
+
+  static (String, String)? _decodeCursor(String cursor) {
     try {
       var normalized = cursor.replaceAll('-', '+').replaceAll('_', '/');
       final padding = '=' * ((4 - normalized.length % 4) % 4);
       final decoded = utf8.decode(base64.decode(normalized + padding));
       final payload = jsonDecode(decoded) as Map<String, dynamic>;
+      final mixKey = payload['mix_key'] as String?;
       final scheduleId = payload['schedule_id'] as String?;
-      final day = payload['day_of_week_utc'] as int?;
-      final start = payload['start_minutes_utc'] as int?;
-      if (scheduleId == null || day == null || start == null) {
+      if (mixKey == null || scheduleId == null) {
         return null;
       }
-      return (day, start, scheduleId);
+      return (mixKey, scheduleId);
     } on FormatException {
       return null;
     }
   }
 
   static String _encodeCursor({
-    required int dayOfWeekUtc,
-    required int startMinutesUtc,
+    required String mixKey,
     required String scheduleId,
   }) {
     final payload = jsonEncode({
+      'sort': 'mixed',
+      'mix_key': mixKey,
       'schedule_id': scheduleId,
-      'day_of_week_utc': dayOfWeekUtc,
-      'start_minutes_utc': startMinutesUtc,
     });
     return base64Url.encode(utf8.encode(payload)).replaceAll('=', '');
-  }
-
-  static int _compareSortKey(
-    (int, int, String) left,
-    (int, int, String) right,
-  ) {
-    if (left.$1 != right.$1) {
-      return left.$1.compareTo(right.$1);
-    }
-    if (left.$2 != right.$2) {
-      return left.$2.compareTo(right.$2);
-    }
-    return left.$3.compareTo(right.$3);
   }
 }

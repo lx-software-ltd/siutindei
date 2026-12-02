@@ -86,7 +86,7 @@ describe('buildActivitySearchRequest refinements', () => {
     expect(parsed.get('include_total')).toBe('true');
   });
 
-  it('asks for the total only on the first page and omits the default sort', () => {
+  it('asks for the total only on the first page and sends day-and-time sort', () => {
     const { url } = buildActivitySearchRequest(
       { cursor: 'next', includeTotal: true, sort: 'time' },
       config,
@@ -94,7 +94,13 @@ describe('buildActivitySearchRequest refinements', () => {
 
     const parsed = new URL(url).searchParams;
     expect(parsed.has('include_total')).toBe(false);
-    expect(parsed.has('sort')).toBe(false);
+    expect(parsed.get('sort')).toBe('time');
+  });
+
+  it('omits the mixed default sort', () => {
+    const { url } = buildActivitySearchRequest({ sort: 'mixed' }, config);
+
+    expect(new URL(url).searchParams.has('sort')).toBe(false);
   });
 });
 

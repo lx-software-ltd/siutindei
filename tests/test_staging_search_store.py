@@ -187,6 +187,24 @@ def test_staging_new_filters_match_the_database_rules(small_fixture) -> None:
     ]
 
 
+def test_staging_mixed_sort_pages_by_activity_hash(small_fixture) -> None:
+    from app.db.search_mix import activity_mix_key
+
+    fetch = staging_search_store.fetch_staging_search_response
+    full = fetch(ActivitySearchFilters(sort="mixed", limit=10))
+    ids = [item.activity.id for item in full.items]
+    keys = [activity_mix_key(UUID(activity_id)) for activity_id in ids]
+    assert keys == sorted(keys)
+    assert len(ids) == 3
+    first = fetch(ActivitySearchFilters(sort="mixed", limit=1))
+    cursor = _decode(first.next_cursor)
+    assert cursor is not None and cursor.sort == "mixed" and cursor.mix_key
+    second = fetch(ActivitySearchFilters(sort="mixed", limit=10, cursor=cursor))
+    assert [item.activity.id for item in first.items] + [
+        item.activity.id for item in second.items
+    ] == ids
+
+
 def test_staging_price_sort_total_and_detail_fields(small_fixture) -> None:
     fetch = staging_search_store.fetch_staging_search_response
     first = fetch(ActivitySearchFilters(sort="price", limit=2, include_total=True))

@@ -265,6 +265,7 @@
     "clearFiltersLabel": "Clear all",
     "allAgesLabel": "All ages",
     "sortLabel": "Sort by",
+    "sortMixedLabel": "Mixed",
     "sortTimeLabel": "Day and time",
     "sortPriceLabel": "Lowest price",
     "sortChoiceTemplate": "Sort: {choice}",
@@ -361,6 +362,8 @@
     "chooseVenueLabel": "Choose a venue",
     "organiserHeading": "Organiser",
     "contactHeading": "Contact the organiser",
+    "whatsappReferral": "Hi, I found you on Siu Tin Dei (siutindei.com).",
+    "emailReferralSubject": "From Siu Tin Dei (siutindei.com)",
     "contactKindLabels": {
       "website": "Website",
       "phone": "Phone",

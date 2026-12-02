@@ -147,21 +147,34 @@ describe('ActivityDetailPage', () => {
     expect(screen.queryByText('Times are Hong Kong time.')).not.toBeInTheDocument();
     expect(screen.queryByText('以上為香港時間。')).not.toBeInTheDocument();
     const website = screen.getByRole('link', { name: /^Website/ });
-    expect(website).toHaveAttribute('href', 'https://studio.example.com/');
+    expect(website).toHaveAttribute(
+      'href',
+      'https://studio.example.com/?utm_source=siutindei&utm_medium=referral',
+    );
+    expect(website).toHaveAttribute('rel', 'noopener nofollow');
+    expect(website).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     expect(website).toHaveClass('min-w-0', 'overflow-hidden');
     expect(website.closest('li')).toHaveClass('min-w-0');
     expect(within(website).getByText('studio.example.com')).toHaveClass(
       'underline',
       'underline-offset-2',
     );
+    const email = screen.getByRole('link', { name: /^Email/ });
+    expect(new URL(email.getAttribute('href') ?? '').searchParams.get('subject')).toBe(
+      copy.emailReferralSubject,
+    );
+    expect(email).not.toHaveAttribute('target');
     const phone = screen.getByRole('link', { name: /^Phone/ });
     expect(phone).toHaveAttribute('href', 'tel:+85228131872');
+    expect(phone).not.toHaveAttribute('target');
     expect(within(phone).getByText('+852 2813 1872')).toHaveClass(
       'underline',
       'underline-offset-2',
     );
     const instagram = screen.getByRole('link', { name: /examplestudio/ });
     expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/examplestudio');
+    expect(instagram).toHaveAttribute('rel', 'noopener nofollow');
+    expect(instagram).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     expect(within(instagram).getByText('@examplestudio')).toHaveClass('underline');
     const wechat = screen.getByText('beach-chat');
     expect(wechat.closest('a')).toBeNull();

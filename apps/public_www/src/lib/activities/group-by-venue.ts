@@ -49,3 +49,54 @@ export function groupListingsByVenue(
     listings: groups.get(key) ?? [],
   }));
 }
+
+function venueBaseKey(key: string): string {
+  const split = key.indexOf('#');
+  return split < 0 ? key : key.slice(0, split);
+}
+
+/**
+ * Keep cards already on screen, and put activities that arrive later
+ * in new cards at the end. A venue that arrived together stays one card.
+ * Calling this again with the same listings does not add another card.
+ */
+export function extendVenueGroups(
+  existing: readonly VenueGroup[],
+  listings: readonly ActivityListing[],
+): readonly VenueGroup[] {
+  const fresh = groupListingsByVenue(listings);
+  const freshByKey = new Map(fresh.map((group) => [group.key, group]));
+  const placed = new Set<string>();
+  const kept = existing.map((group) => {
+    const base = venueBaseKey(group.key);
+    const known = new Set(group.listings.map((listing) => listing.activity.id));
+    for (const activityId of known) {
+      placed.add(`${base}|${activityId}`);
+    }
+    const source = freshByKey.get(base);
+    if (!source) {
+      return group;
+    }
+    const refreshed = source.listings.filter((listing) => known.has(listing.activity.id));
+    return refreshed.length === group.listings.length
+      ? { key: group.key, listings: refreshed }
+      : group;
+  });
+  const extras: VenueGroup[] = [];
+  for (const group of fresh) {
+    const newcomers = group.listings.filter(
+      (listing) => !placed.has(`${group.key}|${listing.activity.id}`),
+    );
+    if (newcomers.length === 0) {
+      continue;
+    }
+    const already = existing.some((item) => venueBaseKey(item.key) === group.key);
+    extras.push({
+      key: already
+        ? `${group.key}#${newcomers.map((listing) => listing.activity.id).join(',')}`
+        : group.key,
+      listings: newcomers,
+    });
+  }
+  return [...kept, ...extras];
+}

@@ -40,6 +40,7 @@ from app.db.search_conditions import (
     price_conditions,
     text_query_condition,
 )
+from app.db.search_mix import activity_mix_key_column
 
 
 def incomplete_activity_ids_query(filters: ActivitySearchFilters) -> Select:
@@ -64,25 +65,12 @@ def build_incomplete_search_query(
     """
 
     picked = _picked_incomplete_subquery(filters)
+    order = _incomplete_order(picked, filters.sort)
     paged = select(picked)
-    if (
-        after is not None
-        and after.phase == "incomplete"
-        and after.activity_id is not None
-        and after.org_name is not None
-        and after.activity_name is not None
-    ):
-        paged = paged.where(
-            sa.tuple_(picked.c.org_sort, picked.c.activity_sort, picked.c.activity_id)
-            > sa.tuple_(
-                func.lower(after.org_name),
-                func.lower(after.activity_name),
-                sa.literal(after.activity_id),
-            )
-        )
-    paged = paged.order_by(
-        picked.c.org_sort, picked.c.activity_sort, picked.c.activity_id
-    ).limit(filters.limit)
+    after_clause = _incomplete_after(picked, filters.sort, after)
+    if after_clause is not None:
+        paged = paged.where(after_clause)
+    paged = paged.order_by(*order).limit(filters.limit)
     page = paged.subquery("incomplete_page")
     return (
         select(Activity, Organization, Location, ActivityPricing, ActivitySchedule)
@@ -92,7 +80,38 @@ def build_incomplete_search_query(
         .join(Location, Location.id == page.c.location_id)
         .outerjoin(ActivitySchedule, ActivitySchedule.id == page.c.schedule_id)
         .outerjoin(ActivityPricing, ActivityPricing.id == page.c.pricing_id)
-        .order_by(page.c.org_sort, page.c.activity_sort, page.c.activity_id)
+        .order_by(*_incomplete_order(page, filters.sort))
+    )
+
+
+def _incomplete_order(page: Any, sort: str) -> tuple[Any, ...]:
+    """Name order for time and price. Activity hash for mixed."""
+
+    if sort == "mixed":
+        return (page.c.mix_sort, page.c.activity_id)
+    return (page.c.org_sort, page.c.activity_sort, page.c.activity_id)
+
+
+def _incomplete_after(picked: Any, sort: str, after: ActivitySearchCursor | None):
+    """Rows strictly after an incomplete cursor, or None at the start."""
+
+    if after is None or after.phase != "incomplete" or after.activity_id is None:
+        return None
+    if sort == "mixed":
+        if not after.mix_key:
+            return None
+        return sa.tuple_(picked.c.mix_sort, picked.c.activity_id) > sa.tuple_(
+            sa.literal(after.mix_key),
+            sa.literal(after.activity_id),
+        )
+    if after.org_name is None or after.activity_name is None:
+        return None
+    return sa.tuple_(
+        picked.c.org_sort, picked.c.activity_sort, picked.c.activity_id
+    ) > sa.tuple_(
+        func.lower(after.org_name),
+        func.lower(after.activity_name),
+        sa.literal(after.activity_id),
     )
 
 
@@ -111,6 +130,11 @@ def _picked_incomplete_subquery(filters: ActivitySearchFilters) -> sa.Subquery:
             ActivityPricing.id.label("pricing_id"),
             func.lower(Organization.name).label("org_sort"),
             func.lower(Activity.name).label("activity_sort"),
+            *(
+                [activity_mix_key_column(Activity.id).label("mix_sort")]
+                if filters.sort == "mixed"
+                else []
+            ),
         )
         .select_from(Activity)
         .join(Organization, Organization.id == Activity.org_id)

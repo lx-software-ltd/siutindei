@@ -265,6 +265,7 @@
     "clearFiltersLabel": "全部清除",
     "allAgesLabel": "所有年齡",
     "sortLabel": "排序",
+    "sortMixedLabel": "混合",
     "sortTimeLabel": "日子及時間",
     "sortPriceLabel": "最低價錢",
     "sortChoiceTemplate": "排序：{choice}",
@@ -361,6 +362,8 @@
     "chooseVenueLabel": "選擇地點",
     "organiserHeading": "主辦機構",
     "contactHeading": "聯絡主辦機構",
+    "whatsappReferral": "你好，我在小天地 Siu Tin Dei（siutindei.com）看到你們。",
+    "emailReferralSubject": "來自小天地 Siu Tin Dei（siutindei.com）",
     "contactKindLabels": {
       "website": "網站",
       "phone": "電話",
