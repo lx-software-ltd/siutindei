@@ -11,16 +11,20 @@ from sqlalchemy import func
 
 
 def activity_mix_key(activity_id: UUID) -> str:
-    """Lowercase MD5 hex of the canonical activity id.
+    """Lowercase SHA-256 hex of the canonical activity id.
 
-    PostgreSQL ``md5(id::text)`` returns this same string, so a cursor
-    built in Python continues a page ordered in SQL.
+    PostgreSQL ``encode(digest(id::text, 'sha256'), 'hex')`` returns
+    this same string, so a cursor built in Python continues a page
+    ordered in SQL. The digest only orders rows.
     """
 
-    return hashlib.md5(str(activity_id).encode("ascii")).hexdigest()
+    return hashlib.sha256(str(activity_id).encode("ascii")).hexdigest()
 
 
 def activity_mix_key_column(activity_id_column: object) -> Any:
     """SQL twin of ``activity_mix_key`` for an activity id column."""
 
-    return func.md5(sa.cast(activity_id_column, sa.Text))
+    return func.encode(
+        func.digest(sa.cast(activity_id_column, sa.Text), "sha256"),
+        "hex",
+    )

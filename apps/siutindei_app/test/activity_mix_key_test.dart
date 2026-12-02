@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siutindei_app/services/activity_mix_key.dart';
 
 void main() {
-  test('activityMixKey matches the MD5 of the activity id', () {
+  test('activityMixKey matches the SHA-256 of the activity id', () {
     expect(
       activityMixKey('00000000-0000-4000-8000-000000000001'),
-      '459c7999f440244b163b38e375fededd',
+      '11e594f481958c10e3015d0bf0447a22f068a8a647f475df15ce2c7ab4b8f3f1',
     );
     expect(
       activityMixKey(''),
-      'd41d8cd98f00b204e9800998ecf8427e',
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     );
   });
 }

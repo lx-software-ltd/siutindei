@@ -469,7 +469,7 @@ def _cursor_sort(value: Any) -> str:
 
 def _cursor_mix_key(value: Any, *, required: bool) -> str | None:
     text = "" if value is None else str(value)
-    if len(text) == 32 and all(char in "0123456789abcdef" for char in text):
+    if len(text) == 64 and all(char in "0123456789abcdef" for char in text):
         return text
     if required or text:
         raise ValueError("mix_key")

@@ -1,99 +1,110 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// MD5 hex of an activity id. Matches PostgreSQL `md5(id::text)`.
+/// SHA-256 hex of an activity id. Matches PostgreSQL
+/// `encode(digest(id::text, 'sha256'), 'hex')`. The digest only
+/// orders search rows.
 String activityMixKey(String activityId) {
-  return _md5Hex(utf8.encode(activityId));
+  return _sha256Hex(utf8.encode(activityId));
 }
 
-const List<int> _shift = <int>[
-  7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, //
-  5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
-  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
-  6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
-];
-
-const List<int> _sine = <int>[
-  0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, //
-  0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
-  0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
-  0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
-  0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
-  0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
-  0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
-  0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
-  0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
-  0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
-  0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
-  0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
-  0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
-  0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
-  0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
-  0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+const List<int> _k = <int>[
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, //
+  0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+  0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+  0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+  0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
+  0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ];
 
 int _mask(int value) => value & 0xFFFFFFFF;
 
-String _md5Hex(List<int> bytes) {
-  final length = (((bytes.length + 8) >> 6) << 6) + 64;
-  final data = Uint8List(length);
+int _rotr(int value, int bits) {
+  final int masked = _mask(value);
+  return _mask((masked >> bits) | (masked << (32 - bits)));
+}
+
+String _sha256Hex(List<int> bytes) {
+  final int length = ((bytes.length + 8) >> 6 << 6) + 64;
+  final Uint8List data = Uint8List(length);
   data.setRange(0, bytes.length, bytes);
   data[bytes.length] = 0x80;
-  final view = ByteData.sublistView(data);
-  view.setUint32(length - 8, bytes.length * 8, Endian.little);
+  final ByteData view = data.buffer.asByteData();
+  final int bits = bytes.length * 8;
+  view.setUint32(length - 8, bits ~/ 0x100000000);
+  view.setUint32(length - 4, _mask(bits));
 
-  var a0 = 0x67452301;
-  var b0 = 0xefcdab89;
-  var c0 = 0x98badcfe;
-  var d0 = 0x10325476;
-
-  for (var offset = 0; offset < length; offset += 64) {
-    final words = List<int>.generate(
-      16,
-      (index) => view.getUint32(offset + index * 4, Endian.little),
-    );
-    var a = a0;
-    var b = b0;
-    var c = c0;
-    var d = d0;
-    for (var index = 0; index < 64; index += 1) {
-      final step = _step(index, b, c, d);
-      final sum = _mask(a + step.$1 + _sine[index] + words[step.$2]);
-      final rotated = _rotateLeft(sum, _shift[index]);
-      a = d;
+  final List<int> hash = <int>[
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, //
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  final List<int> words = List<int>.filled(64, 0);
+  for (int offset = 0; offset < length; offset += 64) {
+    for (int index = 0; index < 16; index += 1) {
+      words[index] = view.getUint32(offset + index * 4);
+    }
+    for (int index = 16; index < 64; index += 1) {
+      final int earlier = words[index - 15];
+      final int recent = words[index - 2];
+      final int small = _rotr(earlier, 7) ^
+          _rotr(earlier, 18) ^
+          (earlier >> 3);
+      final int large =
+          _rotr(recent, 17) ^ _rotr(recent, 19) ^ (recent >> 10);
+      words[index] = _mask(
+        words[index - 16] + small + words[index - 7] + large,
+      );
+    }
+    int a = hash[0];
+    int b = hash[1];
+    int c = hash[2];
+    int d = hash[3];
+    int e = hash[4];
+    int f = hash[5];
+    int g = hash[6];
+    int h = hash[7];
+    for (int index = 0; index < 64; index += 1) {
+      final int upper = _rotr(e, 6) ^ _rotr(e, 11) ^ _rotr(e, 25);
+      final int choose = _mask((e & f) ^ (~e & g));
+      final int first = _mask(h + upper + choose + _k[index] + words[index]);
+      final int lower = _rotr(a, 2) ^ _rotr(a, 13) ^ _rotr(a, 22);
+      final int majority = _mask((a & b) ^ (a & c) ^ (b & c));
+      final int second = _mask(lower + majority);
+      h = g;
+      g = f;
+      f = e;
+      e = _mask(d + first);
       d = c;
       c = b;
-      b = _mask(b + rotated);
+      b = a;
+      a = _mask(first + second);
     }
-    a0 = _mask(a0 + a);
-    b0 = _mask(b0 + b);
-    c0 = _mask(c0 + c);
-    d0 = _mask(d0 + d);
+    hash[0] = _mask(hash[0] + a);
+    hash[1] = _mask(hash[1] + b);
+    hash[2] = _mask(hash[2] + c);
+    hash[3] = _mask(hash[3] + d);
+    hash[4] = _mask(hash[4] + e);
+    hash[5] = _mask(hash[5] + f);
+    hash[6] = _mask(hash[6] + g);
+    hash[7] = _mask(hash[7] + h);
   }
 
-  final digest = Uint8List(16);
-  final digestView = ByteData.sublistView(digest);
-  digestView.setUint32(0, a0, Endian.little);
-  digestView.setUint32(4, b0, Endian.little);
-  digestView.setUint32(8, c0, Endian.little);
-  digestView.setUint32(12, d0, Endian.little);
-  return digest.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-}
-
-(int, int) _step(int index, int b, int c, int d) {
-  if (index < 16) {
-    return (_mask((b & c) | (~b & d)), index);
+  final Uint8List digest = Uint8List(32);
+  final ByteData digestView = digest.buffer.asByteData();
+  for (int index = 0; index < 8; index += 1) {
+    digestView.setUint32(index * 4, hash[index]);
   }
-  if (index < 32) {
-    return (_mask((d & b) | (~d & c)), (5 * index + 1) % 16);
-  }
-  if (index < 48) {
-    return (_mask(b ^ c ^ d), (3 * index + 5) % 16);
-  }
-  return (_mask(c ^ (b | ~d)), (7 * index) % 16);
-}
-
-int _rotateLeft(int value, int bits) {
-  final masked = _mask(value);
-  return _mask((masked << bits) | (masked >> (32 - bits)));
+  return digest
+      .map((int byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
 }

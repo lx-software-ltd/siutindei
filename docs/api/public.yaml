@@ -345,7 +345,7 @@ paths:
           in: query
           required: false
           description: |
-            `mixed` (default) orders by a stable hash of the activity
+            `mixed` (default) orders by the SHA-256 hex of the activity
             id, then the schedule id. The same filters always return
             the same sequence. Two activities from one organisation can
             still sit next to each other. `time` orders by the first

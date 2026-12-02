@@ -23,12 +23,14 @@ filters are unchanged.
   its four-tile organisation gap.
 - Camps on the activities hub. Those stay soonest-first.
 - Admin activity lists.
-- A database index on the hash. Ordering uses `md5` in the query.
+- A database index on the hash. Ordering uses `digest` in the query.
 
 ## Files
 
-- `backend/src/app/db/search_mix.py` — MD5 of the activity id, the same
-  hex string as PostgreSQL `md5(id::text)`.
+- `backend/src/app/db/search_mix.py` — SHA-256 of the activity id, the
+  same hex string as PostgreSQL
+  `encode(digest(id::text, 'sha256'), 'hex')`. `pgcrypto` is already
+  enabled. The digest only orders rows.
 - `backend/src/app/db/queries.py` — complete rows for `sort=mixed`.
 - `backend/src/app/db/incomplete_search.py` — incomplete rows for
   `sort=mixed`. Time and price keep organisation name, then activity

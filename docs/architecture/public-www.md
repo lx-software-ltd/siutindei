@@ -170,7 +170,7 @@ Source: [`apps/public_www`](../../apps/public_www).
   current map view, with no further page to load. Page sizes live in
   `src/lib/activities/search-limits.ts`. `search-client.ts` sorts query
   params so CloudFront cache keys are stable. Omitting `sort` orders
-  results by a stable hash of the activity id. `sort=time` orders by
+  results by the SHA-256 hex of the activity id. `sort=time` orders by
   day and time, and `sort=price` orders by the lowest price. In-app links open
   `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
   staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
