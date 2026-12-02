@@ -4,6 +4,8 @@ import {
   getCopyrightYear,
   getSearchConfig,
   getSiteConfig,
+  isProductionAnalyticsBuild,
+  productionAnalyticsHosts,
 } from '@/lib/site-config';
 
 describe('getCopyrightYear', () => {
@@ -91,6 +93,70 @@ describe('public contacts', () => {
       whatsappUrl: 'https://wa.me/85200000000',
       whatsappDisplay: '+852 9446 0861',
     });
+  });
+});
+
+describe('production analytics hosts', () => {
+  const envKeys = [
+    'NEXT_PUBLIC_SITE_ORIGIN',
+    'NEXT_PUBLIC_STAGING_BADGE_ENABLED',
+  ] as const;
+  const original: Record<string, string | undefined> = {};
+
+  afterEach(() => {
+    for (const key of envKeys) {
+      if (original[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = original[key];
+      }
+    }
+  });
+
+  function rememberEnv(): void {
+    for (const key of envKeys) {
+      original[key] = process.env[key];
+    }
+  }
+
+  it('keeps production hosts and drops staging and localhost', () => {
+    expect(
+      productionAnalyticsHosts(
+        ' siutindei.com, www.siutindei.com, www-staging.siutindei.com, localhost ',
+      ),
+    ).toBe('siutindei.com,www.siutindei.com');
+  });
+
+  it('enables analytics only for the production origin', () => {
+    rememberEnv();
+    process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED = 'false';
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'https://siutindei.com';
+
+    expect(
+      isProductionAnalyticsBuild('siutindei.com,www.siutindei.com'),
+    ).toBe(true);
+  });
+
+  it('stays off for staging even when that host is listed', () => {
+    rememberEnv();
+    process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED = 'true';
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'https://www-staging.siutindei.com';
+
+    expect(
+      isProductionAnalyticsBuild(
+        'siutindei.com,www.siutindei.com,www-staging.siutindei.com',
+      ),
+    ).toBe(false);
+  });
+
+  it('stays off for localhost', () => {
+    rememberEnv();
+    delete process.env.NEXT_PUBLIC_STAGING_BADGE_ENABLED;
+    process.env.NEXT_PUBLIC_SITE_ORIGIN = 'http://localhost:3100';
+
+    expect(
+      isProductionAnalyticsBuild('siutindei.com,localhost'),
+    ).toBe(false);
   });
 });
 
