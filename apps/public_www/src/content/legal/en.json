@@ -42,7 +42,7 @@
         "heading": "3. Cookies and analytics",
         "paragraphs": [
           "The website uses a small amount of strictly necessary local storage, for example to remember your language choice and your analytics preference. This storage does not track you.",
-          "With your consent, we also use optional analytics and marketing measurement tools (Google Tag Manager and the Meta Pixel). These tools are only loaded after you accept them in the consent banner. If you decline, they are not loaded.",
+          "With your consent, we also use optional analytics and marketing measurement tools (Google Tag Manager and the Meta Pixel). These tools are only loaded after you accept them in the consent banner. If you decline, they are not loaded. After you accept, the pixel records page views, activity views, searches, and enquiry clicks such as WhatsApp.",
           "You can change your decision at any time by clearing this website's site data in your browser, after which the consent banner will be shown again."
         ],
         "bullets": []

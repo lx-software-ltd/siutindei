@@ -92,7 +92,10 @@ describe('DiscoveryHomePage', () => {
     expect(partner).toHaveAttribute('target', '_blank');
     fireEvent.click(partner);
     expect(window.dataLayer).toEqual([
-      { event: 'generate_lead', lead_type: 'whatsapp_partner' },
+      expect.objectContaining({
+        event: 'generate_lead',
+        lead_type: 'whatsapp_partner',
+      }),
     ]);
     expect(screen.getByRole('heading', { level: 2, name: content.features.title })).toBeInTheDocument();
     expect(screen.getByText(content.pages.about.intro[0])).toBeInTheDocument();
