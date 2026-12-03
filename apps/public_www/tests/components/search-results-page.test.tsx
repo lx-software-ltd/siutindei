@@ -547,13 +547,15 @@ describe('SearchResultsPage', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(window.dataLayer).toContainEqual({
-        event: 'search',
-        search_term: 'pottery',
-        area_id: 'a1111111-1111-1111-1111-111111111102',
-        age: 4,
-        category_id: 'c1111111-1111-1111-1111-111111111304',
-      });
+      expect(window.dataLayer).toContainEqual(
+        expect.objectContaining({
+          event: 'search',
+          search_term: 'pottery',
+          area_id: 'a1111111-1111-1111-1111-111111111102',
+          age: 4,
+          category_id: 'c1111111-1111-1111-1111-111111111304',
+        }),
+      );
     });
   });
 

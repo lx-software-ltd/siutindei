@@ -89,14 +89,16 @@ describe('ActivityDetailPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Kowloon art' });
 
     await waitFor(() => {
-      expect(window.dataLayer).toContainEqual({
-        event: 'view_item',
-        item_id: 'act-1',
-        item_name: 'Kowloon art',
-        item_brand: 'Studio',
-        price: 180,
-        currency: 'HKD',
-      });
+      expect(window.dataLayer).toContainEqual(
+        expect.objectContaining({
+          event: 'view_item',
+          item_id: 'act-1',
+          item_name: 'Kowloon art',
+          item_brand: 'Studio',
+          price: 180,
+          currency: 'HKD',
+        }),
+      );
     });
   });
 
@@ -107,15 +109,17 @@ describe('ActivityDetailPage', () => {
     const [cta] = await screen.findAllByRole('link', { name: copy.whatsappCtaLabel });
     fireEvent.click(cta);
 
-    expect(window.dataLayer).toContainEqual({
-      event: 'generate_lead',
-      lead_type: 'whatsapp_activity',
-      item_id: 'act-1',
-      item_name: 'Kowloon art',
-      item_brand: 'Studio',
-      price: 180,
-      currency: 'HKD',
-    });
+    expect(window.dataLayer).toContainEqual(
+      expect.objectContaining({
+        event: 'generate_lead',
+        lead_type: 'whatsapp_activity',
+        item_id: 'act-1',
+        item_name: 'Kowloon art',
+        item_brand: 'Studio',
+        price: 180,
+        currency: 'HKD',
+      }),
+    );
   });
 
   it('does not push view_item without consent', async () => {

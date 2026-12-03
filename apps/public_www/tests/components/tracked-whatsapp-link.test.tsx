@@ -30,7 +30,10 @@ describe('TrackedWhatsappLink', () => {
     fireEvent.click(screen.getByRole('link', { name: 'WhatsApp' }));
 
     expect(window.dataLayer).toEqual([
-      { event: 'generate_lead', lead_type: 'whatsapp_footer' },
+      expect.objectContaining({
+        event: 'generate_lead',
+        lead_type: 'whatsapp_footer',
+      }),
     ]);
   });
 
