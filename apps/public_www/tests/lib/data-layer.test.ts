@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { ANALYTICS_CONSENT_STORAGE_KEY } from '@/lib/analytics/consent';
+import {
+  ANALYTICS_CONSENT_STORAGE_KEY,
+  ANALYTICS_TRACK_EVENT,
+} from '@/lib/analytics/consent';
 import {
   itemFieldsFromListing,
   pushDataLayerEvent,
@@ -90,12 +93,29 @@ describe('dataLayer helpers', () => {
 
   it('pushes generate_lead after consent is granted', () => {
     window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
+    const received: unknown[] = [];
+    window.addEventListener(ANALYTICS_TRACK_EVENT, (event) => {
+      received.push((event as CustomEvent<unknown>).detail);
+    });
 
     trackGenerateLead('whatsapp_footer');
 
     expect(window.dataLayer).toEqual([
       { event: 'generate_lead', lead_type: 'whatsapp_footer' },
     ]);
+    expect(received).toEqual(window.dataLayer);
+  });
+
+  it('does not notify Meta when analytics consent is denied', () => {
+    window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'denied');
+    const received: unknown[] = [];
+    window.addEventListener(ANALYTICS_TRACK_EVENT, () => {
+      received.push(true);
+    });
+
+    trackSearch(DEFAULT_SEARCH_FILTERS);
+
+    expect(received).toEqual([]);
   });
 
   it('maps listing fields for view_item including uppercase currency', () => {

@@ -71,6 +71,125 @@
 
     n('init', pixelId);
     n('track', 'PageView');
+    forwardDataLayerEvents(n);
+  }
+
+  function compactParams(params) {
+    var compact = {};
+    var hasValue = false;
+    for (var key in params) {
+      if (!Object.prototype.hasOwnProperty.call(params, key)) {
+        continue;
+      }
+      var value = params[key];
+      if (value === undefined || value === null || value === '') {
+        continue;
+      }
+      compact[key] = value;
+      hasValue = true;
+    }
+    return hasValue ? compact : null;
+  }
+
+  function contentIds(entry) {
+    if (typeof entry.item_id !== 'string' || entry.item_id === '') {
+      return undefined;
+    }
+    return [entry.item_id];
+  }
+
+  function standardEvent(entry) {
+    if (!entry || typeof entry.event !== 'string') {
+      return null;
+    }
+
+    if (entry.event === 'view_item') {
+      return {
+        name: 'ViewContent',
+        params: compactParams({
+          content_ids: contentIds(entry),
+          content_name: entry.item_name,
+          content_category: entry.item_brand,
+          content_type: 'product',
+          value: entry.price,
+          currency: entry.currency,
+        }),
+      };
+    }
+
+    if (entry.event === 'generate_lead') {
+      var ids = contentIds(entry);
+      return {
+        name: 'Lead',
+        params: compactParams({
+          content_ids: ids,
+          content_name: entry.item_name,
+          content_category: entry.lead_type,
+          content_type: ids ? 'product' : undefined,
+          value: entry.price,
+          currency: entry.currency,
+        }),
+      };
+    }
+
+    if (entry.event === 'search') {
+      return {
+        name: 'Search',
+        params: compactParams({
+          search_string: entry.search_term,
+          content_category: entry.category_id,
+        }),
+      };
+    }
+
+    return null;
+  }
+
+  function forwardDataLayerEvents(track) {
+    var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var seenList = [];
+
+    function alreadyForwarded(entry) {
+      if (seen) {
+        return seen.has(entry);
+      }
+      return seenList.indexOf(entry) !== -1;
+    }
+
+    function remember(entry) {
+      if (seen) {
+        seen.add(entry);
+        return;
+      }
+      seenList.push(entry);
+    }
+
+    function forwardEntry(entry) {
+      if (!entry || typeof entry !== 'object' || alreadyForwarded(entry)) {
+        return;
+      }
+      var mapped = standardEvent(entry);
+      if (!mapped) {
+        return;
+      }
+      remember(entry);
+      if (mapped.params) {
+        track('track', mapped.name, mapped.params);
+        return;
+      }
+      track('track', mapped.name);
+    }
+
+    var layer = window.dataLayer;
+    if (layer && typeof layer.length === 'number') {
+      for (var index = 0; index < layer.length; index += 1) {
+        forwardEntry(layer[index]);
+      }
+    }
+
+    window.addEventListener('siutindei-analytics-event', function (event) {
+      forwardEntry(event.detail);
+    });
   }
 
   if (readAnalyticsConsent() === 'granted') {

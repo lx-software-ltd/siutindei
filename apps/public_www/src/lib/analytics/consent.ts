@@ -2,6 +2,7 @@ export const ANALYTICS_CONSENT_STORAGE_KEY =
   'siutindei-analytics-consent';
 export const ANALYTICS_CONSENT_GRANTED_EVENT =
   'siutindei-analytics-consent-granted';
+export const ANALYTICS_TRACK_EVENT = 'siutindei-analytics-event';
 
 export function hasAnalyticsConsent(): boolean {
   if (typeof window === 'undefined') {

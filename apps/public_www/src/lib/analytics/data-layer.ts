@@ -1,4 +1,7 @@
-import { hasAnalyticsConsent } from '@/lib/analytics/consent';
+import {
+  ANALYTICS_TRACK_EVENT,
+  hasAnalyticsConsent,
+} from '@/lib/analytics/consent';
 import {
   ingestListingEvents,
   type ListingEventPayload,
@@ -66,8 +69,12 @@ export function pushDataLayerEvent(payload: DataLayerEvent): void {
     return;
   }
 
+  const entry = omitEmpty({ ...payload });
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(omitEmpty({ ...payload }));
+  window.dataLayer.push(entry);
+  window.dispatchEvent(
+    new CustomEvent(ANALYTICS_TRACK_EVENT, { detail: entry }),
+  );
 }
 
 export function itemFieldsFromListing(
