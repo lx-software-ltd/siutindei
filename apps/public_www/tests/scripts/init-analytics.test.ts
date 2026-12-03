@@ -17,11 +17,13 @@ const INIT_PIXEL = readFileSync(
   path.join(ROOT, 'public/scripts/init-meta-pixel.js'),
   'utf8',
 );
+const nativePushState = history.pushState.bind(history);
+const nativeReplaceState = history.replaceState.bind(history);
 
 function setHostname(hostname: string): void {
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { hostname },
+    value: { hostname, href: `https://${hostname}/` },
   });
 }
 
@@ -45,6 +47,23 @@ function fbqCalls(): unknown[][] {
     return [];
   }
   return Array.from(fbq.queue).map((args) => Array.from(args));
+}
+
+function fbqCallsWithoutEventId(): unknown[][] {
+  return fbqCalls().map((call) => {
+    const options = call[call.length - 1];
+    if (
+      !options
+      || typeof options !== 'object'
+      || !('eventID' in options)
+    ) {
+      return call;
+    }
+    const eventId = (options as { eventID: unknown }).eventID;
+    expect(typeof eventId).toBe('string');
+    expect(String(eventId).length).toBeGreaterThan(8);
+    return call.slice(0, -1);
+  });
 }
 
 function loadPixel(entries: Array<Record<string, unknown>> = []): void {
@@ -79,6 +98,8 @@ function vendorScripts(): string[] {
 describe('init analytics scripts', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    history.pushState = nativePushState;
+    history.replaceState = nativeReplaceState;
     document.head.replaceChildren();
     document.body.replaceChildren();
     const bootstrap = document.createElement('script');
@@ -188,17 +209,15 @@ describe('init analytics scripts', () => {
       },
     ]);
 
-    expect(fbqCalls()).toEqual([
+    expect(fbqCallsWithoutEventId()).toEqual([
       ['init', '1234567890'],
-      ['track', 'PageView'],
+      ['track', 'PageView', {}],
       [
         'track',
         'ViewContent',
         {
           content_ids: ['act-1'],
           content_name: 'Kowloon art',
-          content_category: 'Studio',
-          content_type: 'product',
           value: 180,
           currency: 'HKD',
         },
@@ -220,24 +239,24 @@ describe('init analytics scripts', () => {
       new CustomEvent(ANALYTICS_TRACK_EVENT, { detail: entry }),
     );
 
-    expect(fbqCalls().filter((call) => call[1] === 'Lead')).toEqual([
+    expect(fbqCallsWithoutEventId().filter((call) => call[1] === 'Lead')).toEqual([
       [
         'track',
         'Lead',
         {
           content_ids: ['act-1'],
           content_name: 'Kowloon art',
-          content_category: 'whatsapp_activity',
-          content_type: 'product',
-          value: 180,
-          currency: 'HKD',
+          lead_type: 'whatsapp_activity',
         },
       ],
     ]);
   });
 
-  it('forwards a search without the age filter', () => {
+  it('uses the shared analytics event name', () => {
     expect(INIT_PIXEL).toContain(ANALYTICS_TRACK_EVENT);
+  });
+
+  it('forwards a search category and drops the query text', () => {
     loadPixel();
     window.dispatchEvent(
       new CustomEvent(ANALYTICS_TRACK_EVENT, {
@@ -251,14 +270,10 @@ describe('init analytics scripts', () => {
       }),
     );
 
-    expect(fbqCalls()).toEqual([
+    expect(fbqCallsWithoutEventId()).toEqual([
       ['init', '1234567890'],
-      ['track', 'PageView'],
-      [
-        'track',
-        'Search',
-        { search_string: 'pottery', content_category: 'c1,c2' },
-      ],
+      ['track', 'PageView', {}],
+      ['track', 'Search', { content_category: 'c1,c2' }],
     ]);
   });
 
@@ -270,10 +285,40 @@ describe('init analytics scripts', () => {
       }),
     );
 
-    expect(fbqCalls()[2]).toEqual([
+    expect(fbqCallsWithoutEventId()[2]).toEqual([
       'track',
       'Lead',
-      { content_category: 'whatsapp_footer' },
+      { lead_type: 'whatsapp_footer' },
     ]);
+  });
+
+  it('sends another PageView when the URL changes without a reload', () => {
+    history.pushState = (_state, _title, url) => {
+      if (url) {
+        (window.location as { href: string }).href = new URL(
+          String(url),
+          'https://siutindei.com',
+        ).href;
+      }
+    };
+    history.replaceState = history.pushState;
+    loadPixel();
+
+    const pageViews = () =>
+      fbqCallsWithoutEventId().filter((call) => call[1] === 'PageView');
+    expect(pageViews()).toHaveLength(1);
+
+    history.pushState({}, '', '/en/about/');
+    expect(pageViews()).toHaveLength(2);
+
+    history.pushState({}, '', '/en/about/');
+    expect(pageViews()).toHaveLength(2);
+
+    history.replaceState({}, '', '/en/search/');
+    expect(pageViews()).toHaveLength(3);
+
+    (window.location as { href: string }).href = 'https://siutindei.com/en/';
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(pageViews()).toHaveLength(4);
   });
 });

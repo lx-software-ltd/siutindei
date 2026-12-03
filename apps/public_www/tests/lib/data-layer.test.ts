@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  ANALYTICS_CONSENT_DENIED_EVENT,
+  ANALYTICS_CONSENT_GRANTED_EVENT,
   ANALYTICS_CONSENT_STORAGE_KEY,
   ANALYTICS_TRACK_EVENT,
 } from '@/lib/analytics/consent';
@@ -63,10 +65,20 @@ function buildListing(): ActivityListing {
   };
 }
 
+function publishedEvents(): Array<Record<string, unknown>> {
+  return (window.dataLayer ?? []).map((entry) => {
+    expect(entry.event_id).toEqual(expect.any(String));
+    expect(String(entry.event_id).length).toBeGreaterThan(8);
+    const { event_id: _eventId, ...rest } = entry;
+    return rest;
+  });
+}
+
 describe('dataLayer helpers', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.dataLayer = [];
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_DENIED_EVENT));
   });
 
   afterEach(() => {
@@ -100,10 +112,44 @@ describe('dataLayer helpers', () => {
 
     trackGenerateLead('whatsapp_footer');
 
-    expect(window.dataLayer).toEqual([
+    expect(publishedEvents()).toEqual([
       { event: 'generate_lead', lead_type: 'whatsapp_footer' },
     ]);
     expect(received).toEqual(window.dataLayer);
+  });
+
+  it('sends a held page event once consent is granted', () => {
+    pushDataLayerEvent({
+      event: 'view_item',
+      item_id: 'act-1',
+      item_name: 'Kowloon art',
+      item_brand: 'Studio',
+    });
+    expect(window.dataLayer).toEqual([]);
+
+    window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_GRANTED_EVENT));
+
+    expect(publishedEvents()).toEqual([
+      {
+        event: 'view_item',
+        item_id: 'act-1',
+        item_name: 'Kowloon art',
+        item_brand: 'Studio',
+      },
+    ]);
+  });
+
+  it('drops held events when consent is declined', () => {
+    pushDataLayerEvent({
+      event: 'generate_lead',
+      lead_type: 'whatsapp_footer',
+    });
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_DENIED_EVENT));
+    window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_GRANTED_EVENT));
+
+    expect(window.dataLayer).toEqual([]);
   });
 
   it('does not notify Meta when analytics consent is denied', () => {
@@ -134,7 +180,7 @@ describe('dataLayer helpers', () => {
     window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
     trackViewItem('en', listing);
 
-    expect(window.dataLayer).toEqual([
+    expect(publishedEvents()).toEqual([
       {
         event: 'view_item',
         item_id: 'act-1',
@@ -152,7 +198,7 @@ describe('dataLayer helpers', () => {
 
     trackGenerateLead('whatsapp_activity', item);
 
-    expect(window.dataLayer).toEqual([
+    expect(publishedEvents()).toEqual([
       {
         event: 'generate_lead',
         lead_type: 'whatsapp_activity',
@@ -191,6 +237,6 @@ describe('dataLayer helpers', () => {
       textQuery: '',
     });
 
-    expect(window.dataLayer).toEqual([{ event: 'search', age: 8 }]);
+    expect(publishedEvents()).toEqual([{ event: 'search', age: 8 }]);
   });
 });

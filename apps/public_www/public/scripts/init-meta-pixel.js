@@ -70,8 +70,68 @@
     }
 
     n('init', pixelId);
-    n('track', 'PageView');
+    sendPageView(n);
     forwardDataLayerEvents(n);
+    bindHistoryPageViews();
+  }
+
+  var eventSeq = 0;
+
+  function newEventId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    eventSeq += 1;
+    return 'pv-' + String(Date.now()) + '-' + String(eventSeq);
+  }
+
+  function sendPageView(track) {
+    track('track', 'PageView', {}, { eventID: newEventId() });
+  }
+
+  function bindHistoryPageViews() {
+    var lastHref = window.location.href;
+
+    function onRoute() {
+      var href = window.location.href;
+      if (!href || href === lastHref) {
+        return;
+      }
+      lastHref = href;
+      if (typeof window.fbq !== 'function') {
+        return;
+      }
+      sendPageView(window.fbq);
+    }
+
+    window.__siutindeiMetaOnRoute = onRoute;
+    if (!window.__siutindeiMetaPopstateBound) {
+      window.__siutindeiMetaPopstateBound = true;
+      window.addEventListener('popstate', function () {
+        if (typeof window.__siutindeiMetaOnRoute === 'function') {
+          window.__siutindeiMetaOnRoute();
+        }
+      });
+    }
+
+    function wrapHistory(methodName) {
+      var original = history[methodName];
+      if (original.__siutindeiWrapped) {
+        return;
+      }
+      var wrapped = function () {
+        var result = original.apply(history, arguments);
+        if (typeof window.__siutindeiMetaOnRoute === 'function') {
+          window.__siutindeiMetaOnRoute();
+        }
+        return result;
+      };
+      wrapped.__siutindeiWrapped = true;
+      history[methodName] = wrapped;
+    }
+
+    wrapHistory('pushState');
+    wrapHistory('replaceState');
   }
 
   function compactParams(params) {
@@ -109,8 +169,7 @@
         params: compactParams({
           content_ids: contentIds(entry),
           content_name: entry.item_name,
-          content_category: entry.item_brand,
-          content_type: 'product',
+          content_category: entry.category_id,
           value: entry.price,
           currency: entry.currency,
         }),
@@ -118,16 +177,13 @@
     }
 
     if (entry.event === 'generate_lead') {
-      var ids = contentIds(entry);
       return {
         name: 'Lead',
         params: compactParams({
-          content_ids: ids,
+          content_ids: contentIds(entry),
           content_name: entry.item_name,
-          content_category: entry.lead_type,
-          content_type: ids ? 'product' : undefined,
-          value: entry.price,
-          currency: entry.currency,
+          content_category: entry.category_id,
+          lead_type: entry.lead_type,
         }),
       };
     }
@@ -136,7 +192,6 @@
       return {
         name: 'Search',
         params: compactParams({
-          search_string: entry.search_term,
           content_category: entry.category_id,
         }),
       };
@@ -146,38 +201,27 @@
   }
 
   function forwardDataLayerEvents(track) {
-    var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
-    var seenList = [];
-
-    function alreadyForwarded(entry) {
-      if (seen) {
-        return seen.has(entry);
-      }
-      return seenList.indexOf(entry) !== -1;
-    }
-
-    function remember(entry) {
-      if (seen) {
-        seen.add(entry);
-        return;
-      }
-      seenList.push(entry);
-    }
+    var seen = new WeakSet();
 
     function forwardEntry(entry) {
-      if (!entry || typeof entry !== 'object' || alreadyForwarded(entry)) {
+      if (!entry || typeof entry !== 'object' || seen.has(entry)) {
         return;
       }
       var mapped = standardEvent(entry);
       if (!mapped) {
         return;
       }
-      remember(entry);
-      if (mapped.params) {
-        track('track', mapped.name, mapped.params);
-        return;
-      }
-      track('track', mapped.name);
+      seen.add(entry);
+      var eventId =
+        typeof entry.event_id === 'string' && entry.event_id !== ''
+          ? entry.event_id
+          : newEventId();
+      track(
+        'track',
+        mapped.name,
+        mapped.params || {},
+        { eventID: eventId },
+      );
     }
 
     var layer = window.dataLayer;
@@ -187,6 +231,7 @@
       }
     }
 
+    // Same string as ANALYTICS_TRACK_EVENT in src/lib/analytics/consent.ts.
     window.addEventListener('siutindei-analytics-event', function (event) {
       forwardEntry(event.detail);
     });

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { useChromeCopy } from '@/components/shared/chrome-copy';
 import {
+  ANALYTICS_CONSENT_DENIED_EVENT,
   ANALYTICS_CONSENT_GRANTED_EVENT,
   ANALYTICS_CONSENT_STORAGE_KEY,
 } from '@/lib/analytics/consent';
@@ -59,6 +60,7 @@ export function AnalyticsConsentBanner() {
 
   const handleDecline = () => {
     storeConsent('denied');
+    window.dispatchEvent(new Event(ANALYTICS_CONSENT_DENIED_EVENT));
     setIsVisible(false);
   };
 

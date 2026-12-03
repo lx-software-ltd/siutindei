@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyticsConsentBanner } from '@/components/shared/analytics-consent-banner';
 import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
-import { ANALYTICS_CONSENT_STORAGE_KEY } from '@/lib/analytics/consent';
+import {
+  ANALYTICS_CONSENT_DENIED_EVENT,
+  ANALYTICS_CONSENT_STORAGE_KEY,
+} from '@/lib/analytics/consent';
 import { withChromeCopy } from '../helpers/chrome-copy';
 
 vi.mock('next/navigation', () => ({
@@ -86,12 +89,14 @@ describe('AnalyticsConsentBanner', () => {
     );
   });
 
-  it('stores the refusal on decline without notifying analytics', () => {
-    const consentListener = vi.fn();
+  it('stores the refusal and tells analytics to drop held events', () => {
+    const grantedListener = vi.fn();
+    const deniedListener = vi.fn();
     window.addEventListener(
       'siutindei-analytics-consent-granted',
-      consentListener,
+      grantedListener,
     );
+    window.addEventListener(ANALYTICS_CONSENT_DENIED_EVENT, deniedListener);
 
     render(withChromeCopy(<AnalyticsConsentBanner />));
     fireEvent.click(
@@ -103,15 +108,17 @@ describe('AnalyticsConsentBanner', () => {
     expect(window.localStorage.getItem(ANALYTICS_CONSENT_STORAGE_KEY)).toBe(
       'denied',
     );
-    expect(consentListener).not.toHaveBeenCalled();
+    expect(grantedListener).not.toHaveBeenCalled();
+    expect(deniedListener).toHaveBeenCalledTimes(1);
     expect(
       screen.queryByTestId('analytics-consent-banner'),
     ).not.toBeInTheDocument();
 
     window.removeEventListener(
       'siutindei-analytics-consent-granted',
-      consentListener,
+      grantedListener,
     );
+    window.removeEventListener(ANALYTICS_CONSENT_DENIED_EVENT, deniedListener);
   });
 
   it('renders localized copy on zh-HK pages', () => {
