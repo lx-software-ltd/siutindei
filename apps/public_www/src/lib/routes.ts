@@ -6,6 +6,11 @@ export const ROUTES = {
   activities: '/activities',
   privacy: '/privacy',
   terms: '/terms',
+  areas: '/areas',
+  guides: '/guides',
+  organisers: '/organisers',
+  collections: '/collections',
+  bot: '/bot',
 } as const;
 
 export type AppRoutePath = (typeof ROUTES)[keyof typeof ROUTES];
@@ -20,6 +25,9 @@ export const INDEXED_ROUTE_PATHS: readonly AppRoutePath[] = [
   ROUTES.activities,
   ROUTES.privacy,
   ROUTES.terms,
+  ROUTES.areas,
+  ROUTES.guides,
+  ROUTES.organisers,
 ];
 
 /** Not pages: the proxied search API and Cloudflare's challenge platform. */

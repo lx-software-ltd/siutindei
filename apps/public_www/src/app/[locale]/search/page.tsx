@@ -37,7 +37,7 @@ export default async function SearchRoutePage({ params }: LocaleRouteProps) {
 
   return (
     <Suspense fallback={null}>
-      <SearchResultsPage locale={locale} copy={content.searchPage} />
+      <SearchResultsPage locale={locale} copy={content.searchPage} newsletter={content.newsletter} />
     </Suspense>
   );
 }

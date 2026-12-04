@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
 import type { Locale } from '@/content/locales';
-import type { FooterContent } from '@/content/types';
+import type { FooterContent, SiteContent } from '@/content/types';
 import { formatContentTemplate } from '@/content/content-field-utils';
+import { SubscribeForm } from '@/components/shared/subscribe-form';
 import { TrackedWhatsappLink } from '@/components/shared/tracked-whatsapp-link';
 import { localizeHref } from '@/lib/locale-routing';
 import {
@@ -15,6 +16,7 @@ import {
 interface FooterProps {
   readonly locale: Locale;
   readonly content: FooterContent;
+  readonly newsletter: SiteContent['newsletter'];
 }
 
 /** Phones stack the links tightly, so each one pads out its own tap area. */
@@ -69,7 +71,7 @@ function ContactIcon({
   );
 }
 
-export function Footer({ locale, content }: FooterProps) {
+export function Footer({ locale, content, newsletter }: FooterProps) {
   const { siteName, contact } = getSiteConfig();
   const year = getCopyrightYear();
   const copyright = formatContentTemplate(content.copyrightTemplate, {
@@ -171,7 +173,13 @@ export function Footer({ locale, content }: FooterProps) {
             ))}
           </div>
         </div>
-        <p className="mt-5 border-t border-brand-200 pt-4 text-center text-xs md:mt-10 md:pt-6">
+        <SubscribeForm
+          compact
+          list="parents"
+          lang={locale}
+          copy={newsletter}
+        />
+        <p className="mt-5 border-t border-brand-200 pt-4 text-center text-xs md:mt-6 md:pt-6">
           <CopyrightNotice text={copyright} />
         </p>
       </div>

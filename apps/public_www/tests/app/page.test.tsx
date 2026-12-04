@@ -46,6 +46,7 @@ describe('DiscoveryHomePage', () => {
         locale="en"
         navbarContent={content.navbar}
         footerContent={content.footer}
+        newsletter={content.newsletter}
       >
         <DiscoveryHomePage locale="en" content={content} />
       </PageLayout>,
@@ -122,7 +123,12 @@ describe('DiscoveryHomePage', () => {
 
     try {
       render(
-        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer}>
+        <PageLayout
+          locale="en"
+          navbarContent={content.navbar}
+          footerContent={content.footer}
+          newsletter={content.newsletter}
+        >
           <DiscoveryHomePage locale="en" content={content} />
         </PageLayout>,
       );
@@ -157,6 +163,7 @@ describe('DiscoveryHomePage', () => {
         locale="en"
         navbarContent={content.navbar}
         footerContent={content.footer}
+        newsletter={content.newsletter}
       >
         <DiscoveryHomePage locale="en" content={content} />
       </PageLayout>,

@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && npm run export:prune-placeholders && npm run redirect:inject && npm run lang:inject && npm run jsonld:inject && npm run csp:inject && npm run csp:validate && npm run seo:validate",
+    "build": "npm run og:render && next build && npm run export:prune-placeholders && npm run redirect:inject && npm run lang:inject && npm run jsonld:inject && npm run csp:inject && npm run csp:validate && npm run seo:validate",
+    "og:render": "node ./scripts/render-og-cards.mjs",
     "start": "next start",
     "lint": "eslint --max-warnings=0 .",
     "lint:fix": "eslint --fix .",
@@ -47,6 +48,7 @@
     "eslint-config-next": "^16.4.6",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.33",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.2.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",

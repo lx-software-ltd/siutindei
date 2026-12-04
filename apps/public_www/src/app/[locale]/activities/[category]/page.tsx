@@ -112,6 +112,7 @@ export default async function ActivityCategoryPage({ params }: CategoryRouteProp
           { id: 'all', heading: copy.allActivitiesHeading, listings: listings.map(cardListing) },
         ]}
         searchHref={buildSearchPageHref(locale, searchFilters, { view: 'list' })}
+        shareUrl={new URL(pagePath, siteOrigin).toString()}
       />
     </>
   );

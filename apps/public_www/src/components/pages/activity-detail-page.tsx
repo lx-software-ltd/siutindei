@@ -36,6 +36,7 @@ import { ActivitySchedule } from '@/components/sections/activity-detail/activity
 import { ActivityTitleBlock } from '@/components/sections/activity-detail/activity-title-block';
 import type { ListingCardLabels } from '@/components/sections/listings/listing-card';
 import { ShareButton } from '@/components/shared/ui/share-button';
+import { WhatsAppShareLink } from '@/components/shared/ui/whatsapp-share-link';
 import { preloadActivityImage } from '@/lib/activity-image-preload';
 import {
   buildEnquiryHref,
@@ -50,6 +51,7 @@ import {
   activityBreadcrumbItems,
   activityStructuredData,
 } from '@/lib/activities/activity-page-data';
+import { staticActivityPath } from '@/lib/activities/activity-href';
 import { listingVenues } from '@/lib/activities/group-listings';
 import {
   categoryLabelForListing,
@@ -84,6 +86,7 @@ import { homeWizardChoices } from '@/lib/home-wizard/choices';
 import { iconSrcForListing } from '@/lib/home-wizard/choice-icons';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
+import { getSiteOrigin } from '@/lib/seo';
 import { getSiteConfig } from '@/lib/site-config';
 
 interface ActivityDetailPageProps {
@@ -226,6 +229,7 @@ export function ActivityDetailPage({
   const variants = venueVariants(listing, venueId);
   const atVenue = listingAtVenue(listing, venueId);
   const title = listingTitle(locale, listing);
+  const pageUrl = new URL(staticActivityPath(locale, listing.activity.id), getSiteOrigin()).toString();
   const orgName = listingOrgName(locale, listing);
   const isTemplate = isTemplateDescription(listing);
   const description = isTemplate
@@ -347,6 +351,7 @@ export function ActivityDetailPage({
                   <EnquiryLink enquiry={enquiry} />
                 </span>
                 <ShareButton title={title} label={copy.shareLabel} copiedLabel={copy.linkCopiedLabel} />
+                <WhatsAppShareLink title={title} pageUrl={pageUrl} label={copy.whatsappShareLabel} />
               </div>
             }
           />
@@ -392,6 +397,8 @@ export function ActivityDetailPage({
             logoUrl={listing.organization.logoMediaUrl}
             contact={listing.organization.contact ?? null}
             updatedAt={listing.organization.updatedAt ?? null}
+            listingName={title}
+            listingId={listing.activity.id}
             copy={copy}
           />
           <ActivityReviews
@@ -409,6 +416,7 @@ export function ActivityDetailPage({
             enquiry={enquiry}
             directionsHref={directionsHref}
             title={title}
+            pageUrl={pageUrl}
             copy={copy}
           />
         </div>

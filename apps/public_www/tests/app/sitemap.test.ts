@@ -38,6 +38,15 @@ describe('sitemap', () => {
       'https://example.com/zh-HK/privacy/',
       'https://example.com/en/terms/',
       'https://example.com/zh-HK/terms/',
+      'https://example.com/en/areas/',
+      'https://example.com/zh-HK/areas/',
+      'https://example.com/en/guides/',
+      'https://example.com/zh-HK/guides/',
+      'https://example.com/en/organisers/',
+      'https://example.com/zh-HK/organisers/',
+      'https://example.com/en/guides/rainy-day-stanley/',
+      'https://example.com/zh-HK/guides/rainy-day-stanley/',
+      'https://example.com/bot/',
     ]);
   });
 
@@ -57,7 +66,9 @@ describe('sitemap', () => {
     });
     expect(urls()).toContain('https://example.com/zh-HK/activities/');
     expect(urls()).toContain(`https://example.com/en/activities/${category.typeId}/`);
-    expect(entries).toHaveLength(2 * (5 + catalogueCategories().length + catalogueListings().length));
+    expect(entries).toHaveLength(
+      2 * (8 + catalogueCategories().length + catalogueListings().length) + 2 + 1,
+    );
     expect(urls().some((url) => url.includes('/search'))).toBe(false);
   });
 

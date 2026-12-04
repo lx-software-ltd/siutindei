@@ -122,6 +122,8 @@ interface LocalizedMetadataOptions {
     index: boolean;
     follow: boolean;
   };
+  /** When set, hreflang lists only these paths. */
+  languages?: Record<string, string>;
 }
 
 const OPEN_GRAPH_LOCALES: Record<Locale, string> = {
@@ -159,6 +161,7 @@ export function buildLocalizedMetadata({
   siteName,
   socialImage,
   robots,
+  languages,
 }: LocalizedMetadataOptions): Metadata {
   const localizedPath = localizePath(path, locale);
   const pageTitle = buildPageTitle(title, path, siteName);
@@ -167,13 +170,17 @@ export function buildLocalizedMetadata({
   const isDefaultImage = socialImageUrl === DEFAULT_SOCIAL_IMAGE;
   const socialImageWidth = socialImage?.width ?? (isDefaultImage ? DEFAULT_SOCIAL_IMAGE_WIDTH : undefined);
   const socialImageHeight = socialImage?.height ?? (isDefaultImage ? DEFAULT_SOCIAL_IMAGE_HEIGHT : undefined);
+  const languageMap = languages ?? buildLocaleAlternates(path);
+  const alternateLocale = Object.keys(languageMap)
+    .filter((key): key is Locale => key !== 'x-default' && key !== locale && key in OPEN_GRAPH_LOCALES)
+    .map(openGraphLocale);
 
   return {
     title: pageTitle,
     description,
     alternates: {
       canonical: localizedPath,
-      languages: buildLocaleAlternates(path),
+      languages: languageMap,
     },
     openGraph: {
       title: pageTitle,
@@ -182,7 +189,7 @@ export function buildLocalizedMetadata({
       siteName,
       type: 'website',
       locale: openGraphLocale(locale),
-      alternateLocale: SUPPORTED_LOCALES.filter((entry) => entry !== locale).map(openGraphLocale),
+      alternateLocale,
       images: [
         {
           url: socialImageUrl,

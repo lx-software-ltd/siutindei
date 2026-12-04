@@ -46,7 +46,7 @@ describe('Footer', () => {
 
   function renderFooter(locale: 'en' | 'zh-HK' = 'en') {
     const content = getContent(locale).footer;
-    render(<Footer locale={locale} content={content} />);
+    render(<Footer locale={locale} content={content} newsletter={getContent(locale).newsletter} />);
     return content;
   }
 

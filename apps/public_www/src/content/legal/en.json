@@ -1,6 +1,6 @@
 {
   "lastUpdatedLabel": "Last updated",
-  "lastUpdated": "9 November 2026",
+  "lastUpdated": "5 December 2026",
   "onThisPageLabel": "On this page",
   "privacy": {
     "title": "Privacy Policy",
@@ -20,7 +20,8 @@
           "Content you submit: feedback about organisations, suggestions for new places, requests to manage an organisation listing, and any other messages you send us.",
           "Organisation listing data: if you manage an organisation on Siu Tin Dei, the business contact details, descriptions, images, schedules, and pricing you provide for publication.",
           "Technical data: IP address, browser and device information, and server logs generated when you use the Service, including device integrity signals used to protect our public API from abuse.",
-          "Analytics data: information collected by cookies and similar technologies, only if you accept analytics on our website (see section 3)."
+          "Analytics data: information collected by cookies and similar technologies, only if you accept analytics on our website (see section 3).",
+          "Newsletter and waitlist: the email address you type into the list form or the neighbourhood form, the language of the page, and any neighbourhood you pick. We send a confirmation email before adding the address, and the address is removed when you use the unsubscribe link."
         ]
       },
       {
@@ -34,6 +35,7 @@
           "To review and respond to feedback, suggestions, and listing management requests.",
           "To keep the Service secure, prevent abuse and fraud, and enforce our Terms of Use.",
           "To understand how the Service is used and improve it, and to measure the effectiveness of our marketing, where you have accepted analytics.",
+          "To email you about activities near you after you confirm the address, and to remember a neighbourhood you asked about.",
           "To comply with legal obligations that apply to us."
         ]
       },

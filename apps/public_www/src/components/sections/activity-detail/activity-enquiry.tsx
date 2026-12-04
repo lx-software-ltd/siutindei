@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { TrackedWhatsappLink } from '@/components/shared/tracked-whatsapp-link';
 import { ShareButton } from '@/components/shared/ui/share-button';
+import { WhatsAppShareLink } from '@/components/shared/ui/whatsapp-share-link';
 import type { AnalyticsItemFields } from '@/lib/analytics/data-layer';
 
 import { ActivityKeyFacts, type KeyFact } from './activity-key-facts';
@@ -59,6 +60,7 @@ export function ActivitySummaryCard({
   enquiry,
   directionsHref,
   title,
+  pageUrl,
   copy,
 }: {
   readonly price: string | null;
@@ -67,6 +69,7 @@ export function ActivitySummaryCard({
   readonly enquiry: EnquiryProps;
   readonly directionsHref: string | null;
   readonly title: string;
+  readonly pageUrl: string;
   readonly copy: ActivityDetailCopy;
 }) {
   return (
@@ -102,6 +105,12 @@ export function ActivitySummaryCard({
           label={copy.shareLabel}
           copiedLabel={copy.linkCopiedLabel}
           className={directionsHref ? '' : 'col-span-2'}
+        />
+        <WhatsAppShareLink
+          title={title}
+          pageUrl={pageUrl}
+          label={copy.whatsappShareLabel}
+          className="col-span-2"
         />
       </div>
     </aside>
