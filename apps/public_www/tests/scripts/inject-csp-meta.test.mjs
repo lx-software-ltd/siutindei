@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildCspDirectives } from '../../scripts/inject-csp-meta.mjs';
+import {
+  buildCspDirectives,
+  cspDirectiveNames,
+  ignoredMetaDirectives,
+} from '../../scripts/inject-csp-meta.mjs';
 
 const envKeys = [
   'NEXT_PUBLIC_SITE_ORIGIN',
@@ -9,6 +13,37 @@ const envKeys = [
   'NEXT_PUBLIC_META_PIXEL_ID',
   'NEXT_PUBLIC_GOOGLE_MAPS_API_KEY',
 ];
+
+describe('ignoredMetaDirectives', () => {
+  it('flags frame-ancestors, report-uri, and sandbox', () => {
+    expect(
+      ignoredMetaDirectives(
+        "default-src 'self'; report-uri /csp; sandbox allow-scripts",
+      ),
+    ).toEqual(['report-uri', 'sandbox']);
+    expect(
+      ignoredMetaDirectives("default-src 'self'; frame-ancestors 'none'"),
+    ).toEqual(['frame-ancestors']);
+  });
+
+  it('matches directive names without regard to case', () => {
+    expect(
+      ignoredMetaDirectives("Default-Src 'self'; Frame-Ancestors 'none'"),
+    ).toEqual(['frame-ancestors']);
+  });
+
+  it('ignores a trailing semicolon', () => {
+    expect(
+      ignoredMetaDirectives("default-src 'self'; frame-ancestors 'none';"),
+    ).toEqual(['frame-ancestors']);
+  });
+
+  it('accepts a meta policy that omits header-only directives', () => {
+    expect(
+      ignoredMetaDirectives("default-src 'self'; base-uri 'self'; object-src 'none'"),
+    ).toEqual([]);
+  });
+});
 
 describe('buildCspDirectives search override', () => {
   const original = {};
@@ -48,6 +83,20 @@ describe('buildCspDirectives search override', () => {
     expect(buildCspDirectives([])).toContain(
       "connect-src 'self' https://www-staging.example.com",
     );
+  });
+
+  it('omits directives a meta element cannot deliver', () => {
+    rememberEnv();
+
+    const policy = buildCspDirectives([]);
+    const names = cspDirectiveNames(policy);
+
+    expect(ignoredMetaDirectives(policy)).toEqual([]);
+    expect(names).not.toContain('frame-ancestors');
+    expect(names).not.toContain('report-uri');
+    expect(names).not.toContain('sandbox');
+    expect(names).toContain('base-uri');
+    expect(names).toContain('object-src');
   });
 
   it('adds Google Analytics and Meta Pixel origins when IDs are set', () => {
