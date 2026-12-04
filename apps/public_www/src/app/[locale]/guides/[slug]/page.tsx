@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { ArticlePage } from '@/components/sections/article-page';
 import { SUPPORTED_LOCALES } from '@/content/locales';
 import { EXPORT_PLACEHOLDER_ID } from '@/lib/activities/catalogue-snapshot';
-import { guideBySlug, guideParams } from '@/lib/guides';
+import { guideBySlug, guideLanguagePaths, guideParams } from '@/lib/guides';
 import { resolveLocalePageContext } from '@/lib/locale-page';
 import { ROUTES } from '@/lib/routes';
 import { buildLocalizedMetadata } from '@/lib/seo';
@@ -30,6 +30,7 @@ async function resolve(params: GuideRouteProps['params']) {
 
 export async function generateMetadata({ params }: GuideRouteProps): Promise<Metadata> {
   const { locale, content, slug, guide } = await resolve(params);
+  const languages = guideLanguagePaths(slug) ?? undefined;
   return buildLocalizedMetadata({
     locale,
     path: `${ROUTES.guides}/${slug}`,
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: GuideRouteProps): Promise<Met
       alt: content.seo.defaultSocialImageAlt,
     },
     robots: { index: guide !== null, follow: guide !== null },
+    ...(languages ? { languages } : {}),
   });
 }
 

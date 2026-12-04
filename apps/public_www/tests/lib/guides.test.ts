@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { guideBySlug, listGuides } from '@/lib/guides';
+import { guideBySlug, guideLinkHref, languagePathsFrom, listGuides } from '@/lib/guides';
 
 describe('guides', () => {
   it('reads the Stanley rainy-day guide in both languages', () => {
@@ -14,5 +14,21 @@ describe('guides', () => {
     expect(chinese?.title).toContain('赤柱');
     expect(chinese?.intro.join(' ')).not.toContain('$');
     expect(listGuides('en').map((guide) => guide.slug)).toContain('rainy-day-stanley');
+  });
+
+  it('keeps site links and drops anything else', () => {
+    expect(guideLinkHref('/en/activity/abc/')).toBe('/en/activity/abc/');
+    expect(guideLinkHref('https://siutindei.com/en/areas/')).toBe('https://siutindei.com/en/areas/');
+    expect(guideLinkHref('https://evil.example/x')).toBeNull();
+    expect(guideLinkHref('javascript:alert(1)')).toBeNull();
+  });
+
+  it('omits a language that has no guide', () => {
+    const paths = languagePathsFrom(['zh-HK'], 'only-chinese');
+    expect(paths).toEqual({
+      'zh-HK': '/zh-HK/guides/only-chinese/',
+      'x-default': '/zh-HK/guides/only-chinese/',
+    });
+    expect(paths).not.toHaveProperty('en');
   });
 });

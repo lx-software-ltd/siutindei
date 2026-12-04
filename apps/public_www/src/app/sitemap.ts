@@ -8,7 +8,7 @@ import {
   catalogueListings,
   latestUpdate,
 } from '@/lib/activities/catalogue-snapshot';
-import { guideParams, guidePath } from '@/lib/guides';
+import { guideLanguagePaths, guideParams, guidePath } from '@/lib/guides';
 import { localizePath } from '@/lib/locale-routing';
 import { INDEXED_ROUTE_PATHS, ROUTES } from '@/lib/routes';
 import { getSiteOrigin } from '@/lib/seo';
@@ -59,18 +59,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const activityPages = listings.flatMap((listing) =>
     entriesFor(siteOrigin, `${ROUTES.activity}/${listing.activity.id}`, latestUpdate([listing])),
   );
-  const guidePages = guideParams().map((guide) => ({
-    url: `${siteOrigin}${guidePath(guide.locale, guide.slug)}`,
-    alternates: {
-      languages: Object.fromEntries([
-        ...SUPPORTED_LOCALES.map((locale) => [
-          locale,
-          `${siteOrigin}${guidePath(locale, guide.slug)}`,
-        ]),
-        ['x-default', `${siteOrigin}${guidePath(DEFAULT_LOCALE, guide.slug)}`],
-      ]),
-    },
-  }));
+  const guidePages = guideParams().map((guide) => {
+    const relative = guideLanguagePaths(guide.slug) ?? {};
+    return {
+      url: `${siteOrigin}${guidePath(guide.locale, guide.slug)}`,
+      alternates: {
+        languages: Object.fromEntries(
+          Object.entries(relative).map(([locale, path]) => [locale, `${siteOrigin}${path}`]),
+        ),
+      },
+    };
+  });
   const areaPages = areaPagesFrom(listings).flatMap((area) => [
     ...entriesFor(siteOrigin, `${ROUTES.areas}/${area.neighbourhoodId}`, latestUpdate(area.listings)),
     ...area.categories.flatMap((category) =>

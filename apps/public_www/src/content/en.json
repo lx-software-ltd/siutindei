@@ -80,20 +80,22 @@
   },
   "newsletter": {
     "label": "The Thursday List",
-    "hint": "One email on Thursday: this weekend near you. We send a confirmation first, and you can stop any time.",
+    "hint": "A short note about what is on near you. We send a confirmation first, and you can stop any time.",
     "placeholder": "Email",
     "submit": "Send it",
     "sent": "Check your email to confirm.",
     "error": "That did not send. Try again in a moment.",
-    "areaLabel": "Neighbourhood"
+    "areaLabel": "Neighbourhood",
+    "areaUnset": "Choose a neighbourhood"
   },
   "directory": {
     "areasHeading": "Where we are open",
-    "areasIntro": "Stanley is open. Another neighbourhood opens when its listings are ready. The date is set here. A full catalogue does not open an area by itself.",
+    "areasIntro": "Stanley is open. Another neighbourhood opens when its listings are ready. This page says which are open. A full catalogue does not open an area by itself.",
     "openLabel": "Open",
     "closedLabel": "Not open yet",
     "areaCountTemplate": "{count} listings",
-    "waitlistHeading": "Tell me when you open here",
+    "waitlistHeading": "Ask about a neighbourhood",
+    "waitlistHint": "Pick a neighbourhood, then leave your email. We remember the request after you confirm. We do not send a note when it opens.",
     "organisersHeading": "For organisers",
     "guidesHeading": "Guides",
     "guidesIntro": "Each guide is written from listings that are on the site.",
@@ -101,7 +103,7 @@
     "emptyGuideLabel": "This guide is not on the site.",
     "organiserParagraphs": [
       "A listing is free, and it stays free. Siu Tin Dei is a directory a parent in Stanley started, so families can find classes, camps and places to play without hearing about them at the school gate.",
-      "If your organisation is already listed, check the page and reply with anything that is wrong. A correction is made within two working days. If you want the term dates or the price shown, send them."
+      "If your organisation is already listed, check the page and reply with anything that is wrong. Send a correction and we will update the page. If you want the term dates or the price shown, send them."
     ],
     "organiserBullets": [
       "Link to your page from your own website, so a parent can see your timetable next to the map.",
@@ -125,7 +127,7 @@
     },
     "areas": {
       "title": "Where we are open",
-      "description": "Siu Tin Dei is open in Stanley. Other neighbourhoods are listed as not open yet, and a parent can ask to be told when one opens."
+      "description": "Siu Tin Dei is open in Stanley. Other neighbourhoods are listed as not open yet. A parent can leave an email and name a neighbourhood to remember."
     },
     "organisers": {
       "title": "For organisers",

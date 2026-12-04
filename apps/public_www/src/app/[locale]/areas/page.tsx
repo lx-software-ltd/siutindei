@@ -44,8 +44,8 @@ export default async function AreasPage({ params }: LocaleRouteProps) {
   const closed = neighbourhoods.filter((item) => !isOpenNeighbourhood(item.id));
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-semibold text-ink-900">{content.seo.areas.title}</h1>
-      <p className="mt-4 leading-7 text-ink-700">{content.seo.areas.description}</p>
+      <h1 className="text-3xl font-semibold text-ink-900">{content.directory.areasHeading}</h1>
+      <p className="mt-4 leading-7 text-ink-700">{content.directory.areasIntro}</p>
       <ul className="mt-8 space-y-3">
         {neighbourhoods.map((item) => {
           const page = pages.get(item.id);
@@ -78,15 +78,22 @@ export default async function AreasPage({ params }: LocaleRouteProps) {
       </ul>
       {closed.length > 0 ? (
         <div className="mt-10">
-          <SubscribeForm
-            list="parents"
-            lang={locale}
-            copy={content.newsletter}
-            neighbourhoods={closed.map((item) => ({
-              id: item.id,
-              label: labelForLocale(item.labels, locale),
-            }))}
-          />
+          <h2 className="text-xl font-semibold text-ink-900">{content.directory.waitlistHeading}</h2>
+          <div className="mt-3">
+            <SubscribeForm
+              list="parents"
+              lang={locale}
+              hideLabel
+              copy={{
+                ...content.newsletter,
+                hint: content.directory.waitlistHint,
+              }}
+              neighbourhoods={closed.map((item) => ({
+                id: item.id,
+                label: labelForLocale(item.labels, locale),
+              }))}
+            />
+          </div>
         </div>
       ) : null}
     </article>

@@ -15,6 +15,8 @@ interface SubscribeFormProps {
   readonly neighbourhoods?: readonly { readonly id: string; readonly label: string }[];
   /** One row, for the footer. The hint stays on the full form. */
   readonly compact?: boolean;
+  /** The page already shows the label as a heading. */
+  readonly hideLabel?: boolean;
 }
 
 export function SubscribeForm({
@@ -24,6 +26,7 @@ export function SubscribeForm({
   neighbourhood,
   neighbourhoods,
   compact = false,
+  hideLabel = false,
 }: SubscribeFormProps) {
   const [status, setStatus] = useState<FormStatus>('idle');
   const emailId = useId();
@@ -58,7 +61,7 @@ export function SubscribeForm({
 
   if (compact) {
     return (
-      <form onSubmit={(event) => void onSubmit(event)} className="mt-4">
+      <form method="post" onSubmit={(event) => void onSubmit(event)} className="mt-4">
         <div className="flex items-center gap-2">
           <label htmlFor={emailId} className="shrink-0 text-sm font-semibold text-ink-900">
             {copy.label}
@@ -88,17 +91,18 @@ export function SubscribeForm({
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="max-w-md">
-      <p className="text-sm font-semibold text-ink-900">{copy.label}</p>
-      <p className="mt-1 text-sm leading-6 text-ink-700">{copy.hint}</p>
+    <form method="post" onSubmit={(event) => void onSubmit(event)} className="max-w-md">
+      {hideLabel ? null : <p className="text-sm font-semibold text-ink-900">{copy.label}</p>}
+      <p className={hideLabel ? 'text-sm leading-6 text-ink-700' : 'mt-1 text-sm leading-6 text-ink-700'}>{copy.hint}</p>
       {neighbourhoods && neighbourhoods.length > 0 ? (
         <label className="mt-3 block text-sm text-ink-700">
           {copy.areaLabel}
           <select
             name="neighbourhood"
-            defaultValue={neighbourhood ?? neighbourhoods[0]?.id}
+            defaultValue={neighbourhood ?? ''}
             className="mt-1 block min-h-11 w-full rounded-lg border border-ink-900/15 bg-white px-3 text-ink-900"
           >
+            <option value="">{copy.areaUnset}</option>
             {neighbourhoods.map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}

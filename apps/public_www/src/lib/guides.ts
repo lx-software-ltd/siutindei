@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SUPPORTED_LOCALES, type Locale } from '@/content/locales';
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from '@/content/locales';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LINK_LINE = /^\[([^\]]+)\]\(([^)]+)\)$/;
+const SITE_HOSTS = new Set(['siutindei.com', 'www.siutindei.com']);
 
 export interface GuideSection {
   readonly id: string;
@@ -45,6 +46,23 @@ function sectionId(heading: string, used: Set<string>): string {
   }
   used.add(id);
   return id;
+}
+
+/** A site path, or an https link on siutindei.com. Anything else is dropped. */
+export function guideLinkHref(raw: string): string | null {
+  const href = raw.trim();
+  if (href.startsWith('/') && !href.startsWith('//') && !href.startsWith('/\\')) {
+    return href;
+  }
+  try {
+    const url = new URL(href);
+    if (url.protocol !== 'https:' || !SITE_HOSTS.has(url.hostname)) {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 /** A small subset: a title, intro paragraphs, then `##` sections with paragraphs, bullets and links. */
@@ -101,7 +119,11 @@ export function parseGuideMarkdown(slug: string, locale: Locale, markdown: strin
     }
     const link = LINK_LINE.exec(line);
     if (mode === 'section' && current && link) {
-      current.links.push({ label: link[1], href: link[2] });
+      const href = guideLinkHref(link[2] ?? '');
+      const label = link[1];
+      if (href && label) {
+        current.links.push({ label, href });
+      }
       continue;
     }
     if (mode === 'section' && current && line.startsWith('- ')) {
@@ -135,6 +157,32 @@ export function listGuides(locale: Locale): readonly GuideDocument[] {
 
 export function guideBySlug(locale: Locale, slug: string): GuideDocument | null {
   return listGuides(locale).find((guide) => guide.slug === slug) ?? null;
+}
+
+/** Locales that actually have this guide. */
+export function guideLocalesFor(slug: string): Locale[] {
+  return SUPPORTED_LOCALES.filter((locale) =>
+    listGuides(locale).some((guide) => guide.slug === slug),
+  );
+}
+
+/** Language alternates for the locales that have the guide. */
+export function languagePathsFrom(
+  locales: readonly Locale[],
+  slug: string,
+): Record<string, string> | null {
+  const fallback = locales.includes(DEFAULT_LOCALE) ? DEFAULT_LOCALE : locales[0];
+  if (!fallback) {
+    return null;
+  }
+  return Object.fromEntries([
+    ...locales.map((locale) => [locale, guidePath(locale, slug)]),
+    ['x-default', guidePath(fallback, slug)],
+  ]);
+}
+
+export function guideLanguagePaths(slug: string): Record<string, string> | null {
+  return languagePathsFrom(guideLocalesFor(slug), slug);
 }
 
 /** A guide link. A slug that is not a filename segment stays on the index. */
