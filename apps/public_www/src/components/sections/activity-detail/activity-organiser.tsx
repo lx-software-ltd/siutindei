@@ -4,6 +4,8 @@ import { externalAnchorProps } from '@/lib/activities/outbound-referral';
 import { descriptionParagraphs } from '@/lib/activities/detail-view';
 import type { OrganizationContact } from '@/lib/activities/types';
 import { formatTemplate } from '@/lib/format-template';
+import { claimMailto, correctionMailto } from '@/lib/share-links';
+import { getSiteConfig } from '@/lib/site-config';
 
 import { DetailIcon, type DetailIconName } from './detail-icon';
 import { DetailSection } from './detail-section';
@@ -29,6 +31,8 @@ interface ActivityOrganiserProps {
   readonly logoUrl: string | null;
   readonly contact: OrganizationContact | null;
   readonly updatedAt: string | null;
+  readonly listingName: string;
+  readonly listingId: string;
   readonly copy: ActivityDetailCopy;
 }
 
@@ -55,6 +59,8 @@ export function ActivityOrganiser({
   logoUrl,
   contact,
   updatedAt,
+  listingName,
+  listingId,
   copy,
 }: ActivityOrganiserProps) {
   const links = contactLinks(contact, {
@@ -128,6 +134,24 @@ export function ActivityOrganiser({
           </ul>
         </div>
       ) : null}
+      <ul className="mt-4 space-y-2 text-sm">
+        <li>
+          <a
+            href={correctionMailto(getSiteConfig().contact.email, listingName, listingId)}
+            className="link-underlined"
+          >
+            {copy.correctionLabel}
+          </a>
+        </li>
+        <li>
+          <a
+            href={claimMailto(listingName, name, listingId)}
+            className="link-underlined"
+          >
+            {copy.claimLabel}
+          </a>
+        </li>
+      </ul>
       {updated ? (
         <p className="mt-4 text-xs text-ink-500">
           {formatTemplate(copy.updatedLabel, { date: updated })}

@@ -112,7 +112,7 @@ function renderPage(pilotKindIds: readonly string[] = []) {
     withChromeCopy(
       <OfferedKinds pilotKindIds={pilotKindIds}>
         <SearchProvider>
-          <SearchResultsPage locale="en" copy={copy} />
+          <SearchResultsPage locale="en" copy={copy} newsletter={getContent('en').newsletter} />
         </SearchProvider>
       </OfferedKinds>,
     ),
@@ -370,7 +370,7 @@ describe('SearchResultsPage', () => {
     function Tree() {
       return withChromeCopy(
         <SearchProvider>
-          <SearchResultsPage locale="en" copy={copy} />
+          <SearchResultsPage locale="en" copy={copy} newsletter={getContent('en').newsletter} />
         </SearchProvider>,
       );
     }
@@ -568,7 +568,7 @@ describe('SearchResultsPage', () => {
     function Tree() {
       return withChromeCopy(
         <SearchProvider>
-          <SearchResultsPage locale="en" copy={copy} />
+          <SearchResultsPage locale="en" copy={copy} newsletter={getContent('en').newsletter} />
         </SearchProvider>,
       );
     }

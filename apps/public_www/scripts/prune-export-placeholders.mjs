@@ -8,7 +8,7 @@ import path from 'node:path';
 
 const PLACEHOLDER_ID = '__export_placeholder__';
 const LOCALES = ['en', 'zh-HK'];
-const ROUTES = ['activity', 'activities'];
+const ROUTES = ['activity', 'activities', 'areas', 'collections', 'guides'];
 const outDir = path.resolve('out');
 
 for (const locale of LOCALES) {

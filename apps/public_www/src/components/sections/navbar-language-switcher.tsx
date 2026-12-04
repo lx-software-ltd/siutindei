@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { isValidLocale, type Locale } from '@/content/locales';
 import type { NavbarContent } from '@/content/types';
 import { localizeHref, normalizeLocalizedPath } from '@/lib/locale-routing';
+import { ROUTES } from '@/lib/routes';
 
 const LANGUAGE_FLAG_SRC = {
   en: '/images/flags/uk.svg',
@@ -43,7 +44,7 @@ export function NavbarLanguageSwitcher({
         return (
           <Link
             key={option.locale}
-            href={localizeHref(currentPath, option.locale)}
+            href={currentPath === ROUTES.bot ? `${ROUTES.bot}/` : localizeHref(currentPath, option.locale)}
             className={`link-unadorned h-11 w-11 items-center justify-center rounded-full ${stateClassName}`}
             aria-label={option.label}
             aria-current={isCurrent ? 'page' : undefined}

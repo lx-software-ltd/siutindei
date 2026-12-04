@@ -63,6 +63,7 @@ const GOOGLE_MAPS_CONNECT_ORIGINS = [
   'https://maps.googleapis.com',
   'https://maps.gstatic.com',
 ];
+const NEWSLETTER_CONNECT_ORIGINS = ['https://api.lx-software.com'];
 
 /**
  * @param {string[]} inlineScriptHashes
@@ -105,6 +106,7 @@ export function buildCspDirectives(inlineScriptHashes) {
     scriptSources.push(...GOOGLE_MAPS_SCRIPT_ORIGINS);
     connectSources.push(...GOOGLE_MAPS_CONNECT_ORIGINS);
   }
+  connectSources.push(...NEWSLETTER_CONNECT_ORIGINS);
 
   return [
     "default-src 'self'",

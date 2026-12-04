@@ -11,6 +11,7 @@ import { SearchResultsSummary } from '@/components/sections/search/search-result
 import { SearchViewToggle } from '@/components/sections/search/search-view-toggle';
 import { useApplySearchFilters } from '@/components/sections/search/use-apply-search-filters';
 import { ListingGrid } from '@/components/sections/listings/listing-grid';
+import { SubscribeForm } from '@/components/shared/subscribe-form';
 import { SearchVenueResults } from '@/components/sections/search/search-venue-results';
 import { useSearchContext } from '@/components/shared/search/search-context';
 import { SEARCH_RESULTS_PAGE_LIMIT } from '@/lib/activities/search-limits';
@@ -31,9 +32,10 @@ import { trackSearch } from '@/lib/analytics/data-layer';
 interface SearchResultsPageProps {
   readonly locale: Locale;
   readonly copy: SiteContent['searchPage'];
+  readonly newsletter: SiteContent['newsletter'];
 }
 
-export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
+export function SearchResultsPage({ locale, copy, newsletter }: SearchResultsPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { setFilters } = useSearchContext();
@@ -251,6 +253,16 @@ export function SearchResultsPage({ locale, copy }: SearchResultsPageProps) {
                 }}
               />
             )}
+            {!isLoading && listings.length === 0 ? (
+              <div className="mt-8">
+                <SubscribeForm
+                  list="parents"
+                  lang={locale}
+                  copy={newsletter}
+                  neighbourhood={urlFilters.neighbourhoodId ?? undefined}
+                />
+              </div>
+            ) : null}
           </div>
         )}
         {search.hasMore && !showMapSplit ? (
