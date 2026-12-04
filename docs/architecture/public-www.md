@@ -420,7 +420,7 @@ The build is deliberately **gated** by:
 | `inject-html-lang.mjs` | Sets `<html lang>` per locale folder (`en`, `zh-HK`) for crawlers and no-JS. |
 | `inject-structured-data.mjs` | Adds sitewide WebSite + Organization JSON-LD to the locale home pages. |
 | `inject-csp-meta.mjs` | Adds a per-page CSP `<meta http-equiv>` with hashes for that page's inline scripts. Throws above 8192 bytes. |
-| `validate-csp-meta.mjs` | Fails the build on a missing marker, an inline script whose hash is not in its page's policy, or a policy over 8192 bytes. |
+| `validate-csp-meta.mjs` | Fails the build on a missing marker, an inline script whose hash is not in its page's policy, a policy over 8192 bytes, or a meta directive browsers ignore (`frame-ancestors`, `report-uri`, `sandbox`, matched case-insensitively). Every failure is printed in the same run. |
 
 ## Deployment lifecycle
 
@@ -566,7 +566,7 @@ The HTML meta CSP baseline (see `scripts/inject-csp-meta.mjs`) is:
 ```
 default-src 'self'; img-src 'self' data: https:; style-src 'self';
 script-src 'self' 'sha256-…' …; font-src 'self' data:; connect-src 'self';
-base-uri 'self'; object-src 'none'; frame-ancestors 'none';
+base-uri 'self'; object-src 'none';
 ```
 
 Styles load from external stylesheets (`/_next/static/chunks/*.css` and
@@ -580,9 +580,15 @@ without allowing arbitrary inline script. Ad-hoc inline scripts and inline
 event handlers remain disallowed via the `.cursor/rules/public-www.mdc`
 "no `dangerouslySetInnerHTML`, no `eval`" rule.
 
-CloudFront’s response headers policy applies a smaller CSP fragment
-(`base-uri`, `object-src`, `frame-ancestors` only); the meta tag carries
-the full policy above.
+CloudFront’s response headers policy applies `base-uri 'self'`,
+`object-src 'none'`, and `frame-ancestors 'none'`. `frame-ancestors`
+stays on that header, together with `X-Frame-Options: DENY`. A
+`<meta http-equiv>` policy cannot deliver `frame-ancestors` (or
+`report-uri` or `sandbox`); browsers ignore it and log “The Content
+Security Policy directive 'frame-ancestors' is ignored when delivered
+via a <meta> element.” The meta tag carries the rest of the policy
+above so local QA and archived HTML still constrain scripts, styles,
+and connections.
 
 ## Search API edge caching
 
