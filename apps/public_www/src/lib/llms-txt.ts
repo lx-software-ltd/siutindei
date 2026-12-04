@@ -2,7 +2,9 @@ import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
+import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import { catalogueCategories, catalogueListings } from '@/lib/activities/catalogue-snapshot';
+import { listGuides } from '@/lib/guides';
 import { catalogueScopePlace } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import { labelForLocale } from '@/lib/home-wizard/choices';
@@ -45,6 +47,29 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
     link(siteOrigin, zh.pages.about.title, localizePath(ROUTES.about, 'zh-HK'), '中文'),
     link(siteOrigin, en.seo.privacy.title, localizePath(ROUTES.privacy, 'en')),
     link(siteOrigin, en.seo.terms.title, localizePath(ROUTES.terms, 'en')),
+    link(siteOrigin, en.seo.areas.title, localizePath(ROUTES.areas, 'en')),
+    link(siteOrigin, en.seo.guides.title, localizePath(ROUTES.guides, 'en')),
+    link(siteOrigin, en.seo.organisers.title, localizePath(ROUTES.organisers, 'en')),
+    link(siteOrigin, en.seo.bot.title, ROUTES.bot),
+    ...listGuides('en').map((guide) =>
+      link(siteOrigin, guide.title, localizePath(`${ROUTES.guides}/${guide.slug}`, 'en')),
+    ),
+    ...areaPagesFrom(listings).map((area) =>
+      link(
+        siteOrigin,
+        area.labels.en,
+        localizePath(`${ROUTES.areas}/${area.neighbourhoodId}`, 'en'),
+        count(area.listings.length),
+      ),
+    ),
+    ...collectionPagesFrom(listings).map((page) =>
+      link(
+        siteOrigin,
+        page.labels.en,
+        localizePath(`${ROUTES.collections}/${page.slug}`, 'en'),
+        count(page.listings.length),
+      ),
+    ),
   ];
 
   if (listings.length > 0) {
@@ -78,6 +103,12 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
       '',
       '## Optional',
       '',
+      ...(listings.length > LLMS_TXT_ACTIVITY_LIMIT
+        ? [
+            `Listings beyond the first ${LLMS_TXT_ACTIVITY_LIMIT} are on the area pages above.`,
+            '',
+          ]
+        : []),
       ...listings
         .slice(0, LLMS_TXT_ACTIVITY_LIMIT)
         .map((listing) =>

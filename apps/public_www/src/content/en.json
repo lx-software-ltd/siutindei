@@ -62,7 +62,10 @@
           { "label": "Home", "href": "/" },
           { "label": "All activities", "href": "/activities" },
           { "label": "Search activities", "href": "/search" },
-          { "label": "About", "href": "/about" }
+          { "label": "About", "href": "/about" },
+          { "label": "Where we are open", "href": "/areas" },
+          { "label": "Guides", "href": "/guides" },
+          { "label": "For organisers", "href": "/organisers" }
         ]
       },
       {
@@ -74,6 +77,38 @@
         ]
       }
     ]
+  },
+  "newsletter": {
+    "label": "The Thursday List",
+    "hint": "One email on Thursday: this weekend near you. We send a confirmation first, and you can stop any time.",
+    "placeholder": "Email",
+    "submit": "Send it",
+    "sent": "Check your email to confirm.",
+    "error": "That did not send. Try again in a moment.",
+    "areaLabel": "Neighbourhood"
+  },
+  "directory": {
+    "areasHeading": "Where we are open",
+    "areasIntro": "Stanley is open. Another neighbourhood opens when its listings are ready. The date is set here. A full catalogue does not open an area by itself.",
+    "openLabel": "Open",
+    "closedLabel": "Not open yet",
+    "areaCountTemplate": "{count} listings",
+    "waitlistHeading": "Tell me when you open here",
+    "organisersHeading": "For organisers",
+    "guidesHeading": "Guides",
+    "guidesIntro": "Each guide is written from listings that are on the site.",
+    "collectionIntroTemplate": "{count} listings. Ages, times and prices are the ones the organiser published.",
+    "emptyGuideLabel": "This guide is not on the site.",
+    "organiserParagraphs": [
+      "A listing is free, and it stays free. Siu Tin Dei is a directory a parent in Stanley started, so families can find classes, camps and places to play without hearing about them at the school gate.",
+      "If your organisation is already listed, check the page and reply with anything that is wrong. A correction is made within two working days. If you want the term dates or the price shown, send them."
+    ],
+    "organiserBullets": [
+      "Link to your page from your own website, so a parent can see your timetable next to the map.",
+      "The badge below is yours to put on a page or a window. It links to siutindei.com."
+    ],
+    "badgeHeading": "Badge",
+    "badgeNote": "Paste this on your website. It links to the home page."
   },
   "seo": {
     "fallbackTitle": "Siu Tin Dei | Children's activities in Hong Kong",
@@ -87,6 +122,26 @@
     "about": {
       "title": "About",
       "description": "I moved to Chung Hom Kok, couldn't find activities, and started Siu Tin Dei in Stanley for families in the same situation."
+    },
+    "areas": {
+      "title": "Where we are open",
+      "description": "Siu Tin Dei is open in Stanley. Other neighbourhoods are listed as not open yet, and a parent can ask to be told when one opens."
+    },
+    "organisers": {
+      "title": "For organisers",
+      "description": "A listing on Siu Tin Dei is free. Check your page, tell us what to fix, and link to it from your own site."
+    },
+    "guides": {
+      "title": "Guides",
+      "description": "Short guides to children's activities, written from the listings on Siu Tin Dei."
+    },
+    "bot": {
+      "title": "The Siu Tin Dei crawler",
+      "description": "Who SiutindeiBot is, what it reads on an organiser's public page, and how to opt out."
+    },
+    "collection": {
+      "titleTemplate": "{collection} for children",
+      "descriptionTemplate": "{count} listings for {collectionLower}. Each page shows ages, times, prices, and how to contact the organiser."
     },
     "search": {
       "title": "Search children's activities",
@@ -384,6 +439,9 @@
     "similarHeading": "Similar activities nearby",
     "shareLabel": "Share",
     "linkCopiedLabel": "Link copied",
+    "whatsappShareLabel": "WhatsApp",
+    "correctionLabel": "Something wrong?",
+    "claimLabel": "Run this place? Tell us what to fix.",
     "parentVerifiedLabel": "Parent-Verified",
     "parentVerifiedExplainer": "A Siu Tin Dei parent visited or spoke to this organiser and confirmed the details.",
     "parentCheckedTemplate": "Checked {date}",

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Locale } from '@/content/locales';
-import type { FooterContent, NavbarContent } from '@/content/types';
+import type { FooterContent, NavbarContent, SiteContent } from '@/content/types';
 import { Footer } from '@/components/sections/footer';
 import { Navbar } from '@/components/sections/navbar';
 import { SearchProvider } from '@/components/shared/search/search-context';
@@ -10,6 +10,7 @@ interface PageLayoutProps {
   readonly locale: Locale;
   readonly navbarContent: NavbarContent;
   readonly footerContent: FooterContent;
+  readonly newsletter: SiteContent['newsletter'];
   readonly children: ReactNode;
   readonly mainClassName?: string;
   readonly mainId?: string;
@@ -21,6 +22,7 @@ export function PageLayout({
   locale,
   navbarContent,
   footerContent,
+  newsletter,
   children,
   mainClassName,
   mainId = 'main-content',
@@ -36,7 +38,7 @@ export function PageLayout({
         >
           {children}
         </main>
-        <Footer locale={locale} content={footerContent} />
+        <Footer locale={locale} content={footerContent} newsletter={newsletter} />
       </div>
     </SearchProvider>
   );

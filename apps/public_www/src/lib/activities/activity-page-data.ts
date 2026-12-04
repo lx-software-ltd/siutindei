@@ -279,6 +279,8 @@ export function activityStructuredData(
     hasCourseInstance: venues.map((variant) => ({
       '@type': 'CourseInstance',
       courseMode: 'onsite',
+      ...(variant.schedule?.startsOn ? { startDate: variant.schedule.startsOn } : {}),
+      ...(variant.schedule?.endsOn ? { endDate: variant.schedule.endsOn } : {}),
       location: {
         '@type': 'Place',
         name: variant.location.name ?? placeLabelForLocation(locale, variant.location) ?? undefined,

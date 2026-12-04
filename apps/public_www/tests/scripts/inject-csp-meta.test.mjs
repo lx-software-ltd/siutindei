@@ -70,7 +70,7 @@ describe('buildCspDirectives search override', () => {
     process.env.NEXT_PUBLIC_SITE_ORIGIN = 'https://example.com';
 
     const policy = buildCspDirectives([]);
-    expect(policy).toContain("connect-src 'self'");
+    expect(policy).toContain("connect-src 'self' https://api.lx-software.com");
     expect(policy).not.toContain('https://example.com');
   });
 
@@ -81,7 +81,7 @@ describe('buildCspDirectives search override', () => {
       'https://www-staging.example.com/';
 
     expect(buildCspDirectives([])).toContain(
-      "connect-src 'self' https://www-staging.example.com",
+      "connect-src 'self' https://www-staging.example.com https://api.lx-software.com",
     );
   });
 

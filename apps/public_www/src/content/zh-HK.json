@@ -62,7 +62,10 @@
           { "label": "主頁", "href": "/" },
           { "label": "所有活動", "href": "/activities" },
           { "label": "搜尋活動", "href": "/search" },
-          { "label": "關於我們", "href": "/about" }
+          { "label": "關於我們", "href": "/about" },
+          { "label": "已開放的地區", "href": "/areas" },
+          { "label": "指南", "href": "/guides" },
+          { "label": "給主辦機構", "href": "/organisers" }
         ]
       },
       {
@@ -74,6 +77,38 @@
         ]
       }
     ]
+  },
+  "newsletter": {
+    "label": "星期四清單",
+    "hint": "逢星期四一封電郵：這個週末附近有什麼。我們會先寄確認信，你可以隨時停止。",
+    "placeholder": "電郵",
+    "submit": "寄給我",
+    "sent": "請查收電郵並確認。",
+    "error": "沒有寄出。請稍後再試。",
+    "areaLabel": "地區"
+  },
+  "directory": {
+    "areasHeading": "已開放的地區",
+    "areasIntro": "赤柱已開放。其他地區要等到刊登資料齊備才開放，日期在這頁公布。目錄裏有資料，並不代表該區已開放。",
+    "openLabel": "已開放",
+    "closedLabel": "尚未開放",
+    "areaCountTemplate": "{count} 個刊登",
+    "waitlistHeading": "開放時通知我",
+    "organisersHeading": "給主辦機構",
+    "guidesHeading": "指南",
+    "guidesIntro": "每篇指南都根據網站上的刊登資料寫成。",
+    "collectionIntroTemplate": "{count} 個刊登。年齡、時間及收費以主辦機構公布的為準。",
+    "emptyGuideLabel": "這篇指南不在網站上。",
+    "organiserParagraphs": [
+      "刊登是免費的，並且一直免費。小天地是一位赤柱家長做的目錄，讓家庭找課程、營會和遊樂地方時，不用等到在校門口才聽到。",
+      "如果機構已經在目錄上，請核對頁面，有錯就回覆。更正會在兩個工作天內做好。想顯示學期日期或收費，把資料寄來即可。"
+    ],
+    "organiserBullets": [
+      "在你自己的網站連到這頁，家長就可以在地圖旁邊看到你的時間表。",
+      "下面的標誌可以放在網頁或櫥窗，它連到 siutindei.com。"
+    ],
+    "badgeHeading": "標誌",
+    "badgeNote": "把這段貼到你的網站。它連到主頁。"
   },
   "seo": {
     "fallbackTitle": "小天地 Siu Tin Dei | 香港兒童活動",
@@ -87,6 +122,26 @@
     "about": {
       "title": "關於我們",
       "description": "搬到舂坎角之後找不到活動，所以由赤柱開始做 Siu Tin Dei，幫處境相同的家庭找活動。"
+    },
+    "areas": {
+      "title": "已開放的地區",
+      "description": "小天地現時開放赤柱。其他地區尚未開放，家長可以留下電郵，開放時會收到通知。"
+    },
+    "organisers": {
+      "title": "給主辦機構",
+      "description": "在小天地刊登是免費的。請核對你的頁面、告訴我們要改的地方，並從你的網站連到這頁。"
+    },
+    "guides": {
+      "title": "指南",
+      "description": "根據小天地的刊登資料寫成的兒童活動短指南。"
+    },
+    "bot": {
+      "title": "小天地的網頁擷取程式",
+      "description": "SiutindeiBot 是誰、它在主辦機構的公開頁面讀什麼，以及如何拒絕。"
+    },
+    "collection": {
+      "titleTemplate": "兒童{collection}",
+      "descriptionTemplate": "{count} 個{collectionLower}刊登。每頁列出適合年齡、時間、收費及聯絡方法。"
     },
     "search": {
       "title": "搜尋兒童活動",
@@ -384,6 +439,9 @@
     "similarHeading": "附近的同類活動",
     "shareLabel": "分享",
     "linkCopiedLabel": "已複製連結",
+    "whatsappShareLabel": "WhatsApp",
+    "correctionLabel": "資料有誤？",
+    "claimLabel": "這是你的地方？告訴我們要改什麼。",
     "parentVerifiedLabel": "家長認證",
     "parentVerifiedExplainer": "小天地的家長曾到訪或聯絡這間機構，並確認了資料。",
     "parentCheckedTemplate": "{date}查證",
