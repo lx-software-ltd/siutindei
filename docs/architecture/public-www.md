@@ -420,7 +420,7 @@ The build is deliberately **gated** by:
 | `inject-html-lang.mjs` | Sets `<html lang>` per locale folder (`en`, `zh-HK`) for crawlers and no-JS. |
 | `inject-structured-data.mjs` | Adds sitewide WebSite + Organization JSON-LD to the locale home pages. |
 | `inject-csp-meta.mjs` | Adds a per-page CSP `<meta http-equiv>` with hashes for that page's inline scripts. Throws above 8192 bytes. |
-| `validate-csp-meta.mjs` | Fails the build on a missing marker, an inline script whose hash is not in its page's policy, a policy over 8192 bytes, or a meta directive browsers ignore (`frame-ancestors`, `report-uri`, `sandbox`). |
+| `validate-csp-meta.mjs` | Fails the build on a missing marker, an inline script whose hash is not in its page's policy, a policy over 8192 bytes, or a meta directive browsers ignore (`frame-ancestors`, `report-uri`, `sandbox`, matched case-insensitively). Every failure is printed in the same run. |
 
 ## Deployment lifecycle
 

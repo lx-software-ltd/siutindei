@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 import { collectInlineScriptHashesFromHtml } from './csp-inline-script-hashes.mjs';
 
-const OUT_DIR = path.resolve('out');
-const META_MARKER = '<!-- csp-meta -->';
-const MAX_CSP_META_LENGTH = 8192;
+export const OUT_DIR = path.resolve('out');
+export const META_MARKER = '<!-- csp-meta -->';
+export const MAX_CSP_META_LENGTH = 8192;
 
 // A <meta http-equiv> policy cannot deliver these. Chrome logs
 // "The Content Security Policy directive 'frame-ancestors' is ignored when
@@ -30,7 +30,7 @@ export const CSP_META_IGNORED_DIRECTIVES = [
 export function cspDirectiveNames(policy) {
   return policy
     .split(';')
-    .map((part) => part.trim().split(/\s+/)[0])
+    .map((part) => part.trim().split(/\s+/)[0].toLowerCase())
     .filter(Boolean);
 }
 
@@ -106,7 +106,7 @@ export function buildCspDirectives(inlineScriptHashes) {
     connectSources.push(...GOOGLE_MAPS_CONNECT_ORIGINS);
   }
 
-  const policy = [
+  return [
     "default-src 'self'",
     `img-src 'self' data: https:`,
     "style-src 'self'",
@@ -116,18 +116,9 @@ export function buildCspDirectives(inlineScriptHashes) {
     "base-uri 'self'",
     "object-src 'none'",
   ].join('; ');
-  const ignored = ignoredMetaDirectives(policy);
-  if (ignored.length > 0) {
-    throw new Error(
-      `CSP meta cannot include ${ignored.join(', ')}. ` +
-        'Browsers ignore those directives in a meta element and log a console error. ' +
-        'Deliver them on the CloudFront response header.',
-    );
-  }
-  return policy;
 }
 
-async function* walk(dir) {
+export async function* walk(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
