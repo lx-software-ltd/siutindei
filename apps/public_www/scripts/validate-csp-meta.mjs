@@ -6,6 +6,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 import { collectInlineScriptHashesFromHtml } from './csp-inline-script-hashes.mjs';
+import { ignoredMetaDirectives } from './inject-csp-meta.mjs';
 
 const OUT_DIR = path.resolve('out');
 const META_MARKER = '<!-- csp-meta -->';
@@ -37,6 +38,7 @@ async function main() {
   const missing = [];
   const missingHashes = [];
   const oversized = [];
+  const ignored = [];
   for await (const filePath of walk(OUT_DIR)) {
     const contents = await fs.readFile(filePath, 'utf8');
     if (!contents.includes(META_MARKER)) {
@@ -46,6 +48,10 @@ async function main() {
     const csp = readCspMetaContent(contents);
     if (csp && csp.length > MAX_CSP_META_LENGTH) {
       oversized.push(`${filePath} (${csp.length} bytes)`);
+    }
+    const metaIgnored = csp ? ignoredMetaDirectives(csp) : [];
+    if (metaIgnored.length > 0) {
+      ignored.push(`${filePath} (${metaIgnored.join(', ')})`);
     }
     const inlineHashes = collectInlineScriptHashesFromHtml(contents);
     const absent = inlineHashes.filter((hash) => !csp?.includes(hash));
@@ -63,6 +69,15 @@ async function main() {
   if (oversized.length > 0) {
     console.error('csp:validate — CSP meta content longer than 8192 bytes:');
     for (const filePath of oversized) {
+      console.error(`- ${filePath}`);
+    }
+    process.exit(1);
+  }
+  if (ignored.length > 0) {
+    console.error(
+      'csp:validate — CSP meta includes a directive browsers ignore in a meta element:',
+    );
+    for (const filePath of ignored) {
       console.error(`- ${filePath}`);
     }
     process.exit(1);

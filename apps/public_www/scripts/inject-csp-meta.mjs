@@ -13,6 +13,36 @@ const OUT_DIR = path.resolve('out');
 const META_MARKER = '<!-- csp-meta -->';
 const MAX_CSP_META_LENGTH = 8192;
 
+// A <meta http-equiv> policy cannot deliver these. Chrome logs
+// "The Content Security Policy directive 'frame-ancestors' is ignored when
+// delivered via a <meta> element." frame-ancestors stays on the CloudFront
+// response header, with X-Frame-Options.
+export const CSP_META_IGNORED_DIRECTIVES = [
+  'frame-ancestors',
+  'report-uri',
+  'sandbox',
+];
+
+/**
+ * @param {string} policy
+ * @returns {string[]}
+ */
+export function cspDirectiveNames(policy) {
+  return policy
+    .split(';')
+    .map((part) => part.trim().split(/\s+/)[0])
+    .filter(Boolean);
+}
+
+/**
+ * @param {string} policy
+ * @returns {string[]}
+ */
+export function ignoredMetaDirectives(policy) {
+  const names = new Set(cspDirectiveNames(policy));
+  return CSP_META_IGNORED_DIRECTIVES.filter((name) => names.has(name));
+}
+
 const GTM_SCRIPT_ORIGINS = [
   'https://www.googletagmanager.com',
   'https://googleads.g.doubleclick.net',
@@ -76,7 +106,7 @@ export function buildCspDirectives(inlineScriptHashes) {
     connectSources.push(...GOOGLE_MAPS_CONNECT_ORIGINS);
   }
 
-  return [
+  const policy = [
     "default-src 'self'",
     `img-src 'self' data: https:`,
     "style-src 'self'",
@@ -85,8 +115,16 @@ export function buildCspDirectives(inlineScriptHashes) {
     `connect-src ${[...new Set(connectSources)].join(' ')}`,
     "base-uri 'self'",
     "object-src 'none'",
-    "frame-ancestors 'none'",
   ].join('; ');
+  const ignored = ignoredMetaDirectives(policy);
+  if (ignored.length > 0) {
+    throw new Error(
+      `CSP meta cannot include ${ignored.join(', ')}. ` +
+        'Browsers ignore those directives in a meta element and log a console error. ' +
+        'Deliver them on the CloudFront response header.',
+    );
+  }
+  return policy;
 }
 
 async function* walk(dir) {
