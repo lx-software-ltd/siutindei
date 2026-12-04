@@ -4,7 +4,7 @@ import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
 import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import { catalogueCategories, catalogueListings } from '@/lib/activities/catalogue-snapshot';
-import { listGuides } from '@/lib/guides';
+import { guidePath, listGuides } from '@/lib/guides';
 import { catalogueScopePlace } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import { labelForLocale } from '@/lib/home-wizard/choices';
@@ -52,7 +52,7 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
     link(siteOrigin, en.seo.organisers.title, localizePath(ROUTES.organisers, 'en')),
     link(siteOrigin, en.seo.bot.title, ROUTES.bot),
     ...listGuides('en').map((guide) =>
-      link(siteOrigin, guide.title, localizePath(`${ROUTES.guides}/${guide.slug}`, 'en')),
+      link(siteOrigin, guide.title, guidePath('en', guide.slug)),
     ),
     ...areaPagesFrom(listings).map((area) =>
       link(

@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 
-import { listGuides } from '@/lib/guides';
+import { guidePath, listGuides } from '@/lib/guides';
 import {
   generateLocaleStaticParams,
   resolveLocalePageContext,
   type LocaleRouteProps,
 } from '@/lib/locale-page';
-import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 import { buildLocalizedMetadata } from '@/lib/seo';
 import { getSiteConfig } from '@/lib/site-config';
@@ -42,7 +41,7 @@ export default async function GuidesPage({ params }: LocaleRouteProps) {
           <li key={guide.slug}>
             <a
               className="font-semibold text-ink-900 underline"
-              href={localizePath(`${ROUTES.guides}/${guide.slug}`, locale)}
+              href={guidePath(locale, guide.slug)}
             >
               {guide.title}
             </a>

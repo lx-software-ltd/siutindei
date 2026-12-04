@@ -8,7 +8,7 @@ import {
   catalogueListings,
   latestUpdate,
 } from '@/lib/activities/catalogue-snapshot';
-import { guideParams } from '@/lib/guides';
+import { guideParams, guidePath } from '@/lib/guides';
 import { localizePath } from '@/lib/locale-routing';
 import { INDEXED_ROUTE_PATHS, ROUTES } from '@/lib/routes';
 import { getSiteOrigin } from '@/lib/seo';
@@ -60,14 +60,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entriesFor(siteOrigin, `${ROUTES.activity}/${listing.activity.id}`, latestUpdate([listing])),
   );
   const guidePages = guideParams().map((guide) => ({
-    url: `${siteOrigin}${localizePath(`${ROUTES.guides}/${guide.slug}`, guide.locale)}`,
+    url: `${siteOrigin}${guidePath(guide.locale, guide.slug)}`,
     alternates: {
       languages: Object.fromEntries([
         ...SUPPORTED_LOCALES.map((locale) => [
           locale,
-          `${siteOrigin}${localizePath(`${ROUTES.guides}/${guide.slug}`, locale)}`,
+          `${siteOrigin}${guidePath(locale, guide.slug)}`,
         ]),
-        ['x-default', `${siteOrigin}${localizePath(`${ROUTES.guides}/${guide.slug}`, DEFAULT_LOCALE)}`],
+        ['x-default', `${siteOrigin}${guidePath(DEFAULT_LOCALE, guide.slug)}`],
       ]),
     },
   }));

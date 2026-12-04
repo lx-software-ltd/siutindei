@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { SUPPORTED_LOCALES, type Locale } from '@/content/locales';
+import { localizePath } from '@/lib/locale-routing';
+import { ROUTES } from '@/lib/routes';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LINK_LINE = /^\[([^\]]+)\]\(([^)]+)\)$/;
@@ -133,6 +135,14 @@ export function listGuides(locale: Locale): readonly GuideDocument[] {
 
 export function guideBySlug(locale: Locale, slug: string): GuideDocument | null {
   return listGuides(locale).find((guide) => guide.slug === slug) ?? null;
+}
+
+/** A guide link. A slug that is not a filename segment stays on the index. */
+export function guidePath(locale: Locale, slug: string): string {
+  if (!SLUG.test(slug)) {
+    return localizePath(ROUTES.guides, locale);
+  }
+  return localizePath(`${ROUTES.guides}/${encodeURIComponent(slug)}`, locale);
 }
 
 export function guideParams(): Array<{ locale: Locale; slug: string }> {

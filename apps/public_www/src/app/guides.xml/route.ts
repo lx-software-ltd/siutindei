@@ -1,9 +1,9 @@
-import { listGuides } from '@/lib/guides';
-
-export const dynamic = 'force-static';
+import { guidePath, listGuides } from '@/lib/guides';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 import { getSiteOrigin } from '@/lib/seo';
+
+export const dynamic = 'force-static';
 
 function escapeXml(value: string): string {
   return value
@@ -17,7 +17,7 @@ export function GET(): Response {
   const siteOrigin = getSiteOrigin();
   const items = (['en', 'zh-HK'] as const).flatMap((locale) =>
     listGuides(locale).map((guide) => {
-      const url = new URL(localizePath(`${ROUTES.guides}/${guide.slug}`, locale), siteOrigin).toString();
+      const url = new URL(guidePath(locale, guide.slug), siteOrigin).toString();
       return [
         '<item>',
         `<title>${escapeXml(guide.title)}</title>`,
