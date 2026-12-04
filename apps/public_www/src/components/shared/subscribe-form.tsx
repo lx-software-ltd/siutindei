@@ -13,6 +13,8 @@ interface SubscribeFormProps {
   readonly copy: SiteContent['newsletter'];
   readonly neighbourhood?: string;
   readonly neighbourhoods?: readonly { readonly id: string; readonly label: string }[];
+  /** One row, for the footer. The hint stays on the full form. */
+  readonly compact?: boolean;
 }
 
 export function SubscribeForm({
@@ -21,6 +23,7 @@ export function SubscribeForm({
   copy,
   neighbourhood,
   neighbourhoods,
+  compact = false,
 }: SubscribeFormProps) {
   const [status, setStatus] = useState<FormStatus>('idle');
   const emailId = useId();
@@ -51,6 +54,37 @@ export function SubscribeForm({
 
   if (status === 'sent') {
     return <p role="status" className="text-sm text-ink-700">{copy.sent}</p>;
+  }
+
+  if (compact) {
+    return (
+      <form onSubmit={(event) => void onSubmit(event)} className="mt-4">
+        <div className="flex items-center gap-2">
+          <label htmlFor={emailId} className="shrink-0 text-sm font-semibold text-ink-900">
+            {copy.label}
+          </label>
+          <input
+            id={emailId}
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder={copy.placeholder}
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-ink-900/15 bg-white px-3 text-ink-900"
+          />
+          <button
+            type="submit"
+            disabled={status === 'sending'}
+            className="min-h-11 shrink-0 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-ink-900 hover:bg-brand-600 disabled:opacity-60"
+          >
+            {copy.submit}
+          </button>
+        </div>
+        {status === 'error' ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">{copy.error}</p>
+        ) : null}
+      </form>
+    );
   }
 
   return (

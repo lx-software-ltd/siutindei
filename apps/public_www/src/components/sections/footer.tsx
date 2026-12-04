@@ -173,13 +173,12 @@ export function Footer({ locale, content, newsletter }: FooterProps) {
             ))}
           </div>
         </div>
-        <div className="mt-6 border-t border-brand-200 pt-5">
-          <SubscribeForm
-            list="parents"
-            lang={locale}
-            copy={newsletter}
-          />
-        </div>
+        <SubscribeForm
+          compact
+          list="parents"
+          lang={locale}
+          copy={newsletter}
+        />
         <p className="mt-5 border-t border-brand-200 pt-4 text-center text-xs md:mt-6 md:pt-6">
           <CopyrightNotice text={copyright} />
         </p>

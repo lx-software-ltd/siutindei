@@ -63,9 +63,9 @@
           { "label": "所有活動", "href": "/activities" },
           { "label": "搜尋活動", "href": "/search" },
           { "label": "關於我們", "href": "/about" },
-          { "label": "已開放的地區", "href": "/areas" },
+          { "label": "地區", "href": "/areas" },
           { "label": "指南", "href": "/guides" },
-          { "label": "給主辦機構", "href": "/organisers" }
+          { "label": "主辦機構", "href": "/organisers" }
         ]
       },
       {

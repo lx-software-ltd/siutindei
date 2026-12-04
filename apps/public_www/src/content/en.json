@@ -63,9 +63,9 @@
           { "label": "All activities", "href": "/activities" },
           { "label": "Search activities", "href": "/search" },
           { "label": "About", "href": "/about" },
-          { "label": "Where we are open", "href": "/areas" },
+          { "label": "Areas", "href": "/areas" },
           { "label": "Guides", "href": "/guides" },
-          { "label": "For organisers", "href": "/organisers" }
+          { "label": "Organisers", "href": "/organisers" }
         ]
       },
       {
