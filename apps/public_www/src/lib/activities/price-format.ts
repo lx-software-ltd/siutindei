@@ -1,7 +1,14 @@
+import enContent from '@/content/en.json';
 import type { Locale } from '@/content/locales';
+import zhHKContent from '@/content/zh-HK.json';
 
 import { listingVariants } from './group-listings';
 import type { ActivityListing, ListingKind, SearchPricing } from './types';
+
+const FREE_LABEL = {
+  en: enContent.activitiesPage.freePriceLabel,
+  'zh-HK': zhHKContent.activitiesPage.freePriceLabel,
+} as const;
 
 const SUFFIXES: Record<string, { readonly en: string; readonly zh: string }> = {
   per_class: { en: ' / class', zh: ' / 堂' },
@@ -11,6 +18,10 @@ const SUFFIXES: Record<string, { readonly en: string; readonly zh: string }> = {
   per_month: { en: ' / month', zh: ' / 月' },
   per_year: { en: ' / year', zh: ' / 年' },
 };
+
+function freeLabel(locale: Locale): string {
+  return FREE_LABEL[locale];
+}
 
 export function formatMoney(
   locale: Locale,
@@ -26,6 +37,23 @@ export function formatMoney(
   }).format(amount);
 }
 
+/**
+ * Currency, or "Free" when the amount is exactly 0.
+ * A positive amount that would round to HK$0 keeps two decimal places.
+ */
+export function formatDisplayedAmount(
+  locale: Locale,
+  amount: number,
+  currency: string,
+  digits = 0,
+): string {
+  if (amount === 0) {
+    return freeLabel(locale);
+  }
+  const fractionDigits = digits === 0 && Math.abs(amount) < 0.5 ? 2 : digits;
+  return formatMoney(locale, amount, currency, fractionDigits);
+}
+
 function formatPlain(locale: Locale, amount: number, digits: number): string {
   return new Intl.NumberFormat(locale === 'zh-HK' ? 'zh-HK' : 'en-HK', {
     minimumFractionDigits: digits,
@@ -33,13 +61,26 @@ function formatPlain(locale: Locale, amount: number, digits: number): string {
   }).format(amount);
 }
 
+/** A free type, or an amount of exactly 0. Same rule as the free collection page. */
+function priceIsFree(pricing: SearchPricing): boolean {
+  if (pricing.pricingType === 'free') {
+    return true;
+  }
+  const high = pricing.amountMax;
+  const top = high != null && high > pricing.amount ? high : pricing.amount;
+  return pricing.amount === 0 && top === 0;
+}
+
 function formatAmountSpan(locale: Locale, pricing: SearchPricing): string {
   const high = pricing.amountMax;
   if (high == null || high <= pricing.amount) {
-    return formatMoney(locale, pricing.amount, pricing.currency);
+    return formatDisplayedAmount(locale, pricing.amount, pricing.currency);
   }
   const digits = formatPlain(locale, pricing.amount, 0) === formatPlain(locale, high, 0) ? 2 : 0;
-  const lowText = formatMoney(locale, pricing.amount, pricing.currency, digits);
+  if (pricing.amount === 0) {
+    return `${freeLabel(locale)}–${formatMoney(locale, high, pricing.currency, digits)}`;
+  }
+  const lowText = formatDisplayedAmount(locale, pricing.amount, pricing.currency, digits);
   return `${lowText}–${formatPlain(locale, high, digits)}`;
 }
 
@@ -70,8 +111,8 @@ export function classPriceEquivalent(
 }
 
 export function formatPricing(locale: Locale, pricing: SearchPricing): string {
-  if (pricing.pricingType === 'free') {
-    return locale === 'zh-HK' ? '免費' : 'Free';
+  if (priceIsFree(pricing)) {
+    return freeLabel(locale);
   }
   const amount = formatAmountSpan(locale, pricing);
   if (
@@ -100,10 +141,16 @@ export function formatClassEquivalent(
     return null;
   }
   const perClass = classPriceEquivalent(pricing, kind);
-  if (perClass === null) {
+  if (perClass === null || perClass === 0) {
     return null;
   }
-  const amount = formatMoney(locale, Math.round(perClass), pricing.currency);
+  const digits = Math.abs(perClass) < 0.5 ? 2 : 0;
+  const amount = formatMoney(
+    locale,
+    digits === 0 ? Math.round(perClass) : perClass,
+    pricing.currency,
+    digits,
+  );
   return locale === 'zh-HK' ? `約每堂 ${amount}` : `About ${amount} per class`;
 }
 
@@ -145,6 +192,17 @@ export function formatListingPriceSummary(
   }
   const text = formatPricing(locale, cheapest);
   if (prices.length === 1) {
+    return text;
+  }
+  const free = freeLabel(locale);
+  if (text === free) {
+    const dearest = formatPricing(locale, prices[prices.length - 1]);
+    if (dearest === free || dearest.startsWith(`${free}–`)) {
+      return dearest;
+    }
+    return locale === 'zh-HK' ? `${free} 至 ${dearest}` : `${free} to ${dearest}`;
+  }
+  if (text.startsWith(`${free}–`)) {
     return text;
   }
   return locale === 'zh-HK' ? `${text} 起` : `From ${text}`;
