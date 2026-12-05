@@ -5,6 +5,7 @@ import type { SiteContent } from '@/content/types';
 import { ActivityBreadcrumb } from '@/components/sections/activity-detail/activity-breadcrumb';
 import { ListingGrid } from '@/components/sections/listings/listing-grid';
 import { CategoryLinkNav } from '@/components/shared/category-link-nav';
+import { WhatsAppShareLink } from '@/components/shared/ui/whatsapp-share-link';
 import { StaticActivityPages } from '@/components/shared/static-activity-pages';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import type { ActivityBreadcrumbItem } from '@/lib/activities/activity-page-data';
@@ -33,6 +34,7 @@ interface ActivitiesLandingPageProps {
   readonly categoryGroups: readonly CategoryLinkGroup[];
   readonly sections: readonly LandingSection[];
   readonly searchHref: string;
+  readonly shareUrl?: string;
 }
 
 export function ActivitiesLandingPage({
@@ -46,6 +48,7 @@ export function ActivitiesLandingPage({
   categoryGroups,
   sections,
   searchHref,
+  shareUrl,
 }: ActivitiesLandingPageProps) {
   const hasListings = sections.some((section) => section.listings.length > 0);
   const copy = content.activitiesPage;
@@ -77,6 +80,15 @@ export function ActivitiesLandingPage({
       <header className="mt-2 max-w-3xl">
         <h1 className="text-3xl font-bold text-ink-900 sm:text-4xl">{heading}</h1>
         <p className="mt-3 text-base text-ink-700">{intro}</p>
+        {shareUrl ? (
+          <div className="mt-4">
+            <WhatsAppShareLink
+              title={heading}
+              pageUrl={shareUrl}
+              label={content.activityDetail.whatsappShareLabel}
+            />
+          </div>
+        ) : null}
         {coverage ? (
           <p data-coverage className="mt-2 text-sm text-ink-500">
             {coverage}

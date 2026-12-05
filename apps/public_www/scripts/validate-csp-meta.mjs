@@ -4,40 +4,36 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { collectInlineScriptHashesFromHtml } from './csp-inline-script-hashes.mjs';
-
-const OUT_DIR = path.resolve('out');
-const META_MARKER = '<!-- csp-meta -->';
-const MAX_CSP_META_LENGTH = 8192;
-
-async function* walk(dir) {
-  const entries = await fs.readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      yield* walk(fullPath);
-    } else if (entry.isFile() && entry.name.endsWith('.html')) {
-      yield fullPath;
-    }
-  }
-}
+import {
+  MAX_CSP_META_LENGTH,
+  META_MARKER,
+  OUT_DIR,
+  ignoredMetaDirectives,
+  walk,
+} from './inject-csp-meta.mjs';
 
 /**
  * @param {string} contents
  */
-function readCspMetaContent(contents) {
+export function readCspMetaContent(contents) {
   const match = contents.match(
     /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i,
   );
   return match?.[1] ?? null;
 }
 
-async function main() {
+/**
+ * @param {string} dir
+ */
+export async function collectCspMetaProblems(dir) {
   const missing = [];
   const missingHashes = [];
   const oversized = [];
-  for await (const filePath of walk(OUT_DIR)) {
+  const ignored = [];
+  for await (const filePath of walk(dir)) {
     const contents = await fs.readFile(filePath, 'utf8');
     if (!contents.includes(META_MARKER)) {
       missing.push(filePath);
@@ -47,39 +43,83 @@ async function main() {
     if (csp && csp.length > MAX_CSP_META_LENGTH) {
       oversized.push(`${filePath} (${csp.length} bytes)`);
     }
+    const metaIgnored = csp ? ignoredMetaDirectives(csp) : [];
+    if (metaIgnored.length > 0) {
+      ignored.push(`${filePath} (${metaIgnored.join(', ')})`);
+    }
     const inlineHashes = collectInlineScriptHashesFromHtml(contents);
     const absent = inlineHashes.filter((hash) => !csp?.includes(hash));
     if (absent.length > 0) {
       missingHashes.push(filePath);
     }
   }
-  if (missing.length > 0) {
-    console.error('csp:validate — HTML files without CSP meta:');
-    for (const filePath of missing) {
-      console.error(`- ${filePath}`);
+  return { missing, missingHashes, oversized, ignored };
+}
+
+/**
+ * @param {{
+ *   missing: string[],
+ *   missingHashes: string[],
+ *   oversized: string[],
+ *   ignored: string[],
+ * }} problems
+ * @returns {string[]}
+ */
+export function cspMetaFailureLines(problems) {
+  const lines = [];
+  if (problems.missing.length > 0) {
+    lines.push('csp:validate — HTML files without CSP meta:');
+    for (const filePath of problems.missing) {
+      lines.push(`- ${filePath}`);
     }
-    process.exit(1);
   }
-  if (oversized.length > 0) {
-    console.error('csp:validate — CSP meta content longer than 8192 bytes:');
-    for (const filePath of oversized) {
-      console.error(`- ${filePath}`);
+  if (problems.oversized.length > 0) {
+    lines.push(
+      `csp:validate — CSP meta content longer than ${MAX_CSP_META_LENGTH} bytes:`,
+    );
+    for (const filePath of problems.oversized) {
+      lines.push(`- ${filePath}`);
     }
-    process.exit(1);
   }
-  if (missingHashes.length > 0) {
-    console.error(
+  if (problems.ignored.length > 0) {
+    lines.push(
+      'csp:validate — CSP meta includes a directive browsers ignore in a meta element:',
+    );
+    for (const filePath of problems.ignored) {
+      lines.push(`- ${filePath}`);
+    }
+  }
+  if (problems.missingHashes.length > 0) {
+    lines.push(
       'csp:validate — HTML with inline scripts but no sha256- in CSP:',
     );
-    for (const filePath of missingHashes) {
-      console.error(`- ${filePath}`);
+    for (const filePath of problems.missingHashes) {
+      lines.push(`- ${filePath}`);
+    }
+  }
+  return lines;
+}
+
+async function main() {
+  const lines = cspMetaFailureLines(await collectCspMetaProblems(OUT_DIR));
+  if (lines.length > 0) {
+    for (const line of lines) {
+      console.error(line);
     }
     process.exit(1);
   }
   console.log('csp:validate — all HTML files contain a CSP meta tag.');
 }
 
-main().catch((error) => {
-  console.error('csp:validate failed:', error);
-  process.exit(1);
-});
+function isMain() {
+  const self = fileURLToPath(import.meta.url);
+  const invoked = process.argv[1] ? path.resolve(process.argv[1]) : '';
+  return self === invoked;
+}
+
+if (isMain()) {
+  main().catch((error) => {
+    console.error('csp:validate failed:', error);
+    process.exit(1);
+  });
+}

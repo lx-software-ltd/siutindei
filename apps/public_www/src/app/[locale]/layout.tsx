@@ -57,6 +57,7 @@ export default async function LocaleLayout({
           locale={locale}
           navbarContent={content.navbar}
           footerContent={content.footer}
+          newsletter={content.newsletter}
         >
           {children}
         </PageLayout>

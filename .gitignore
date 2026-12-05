@@ -1,3 +1,6 @@
+# Generated share cards. The build writes one PNG per listing that has no photo.
+apps/public_www/public/images/og/listings/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

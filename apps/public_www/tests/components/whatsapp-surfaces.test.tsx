@@ -27,7 +27,7 @@ describe('WhatsApp analytics surfaces', () => {
 
   it('pushes whatsapp_footer from the footer link', () => {
     render(
-      <Footer locale="en" content={getContent('en').footer} />,
+      <Footer locale="en" content={getContent('en').footer} newsletter={getContent('en').newsletter} />,
     );
 
     fireEvent.click(screen.getByRole('link', { name: /WhatsApp/ }));

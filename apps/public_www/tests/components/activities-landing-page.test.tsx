@@ -34,7 +34,7 @@ describe('ActivitiesLandingPage questions', () => {
     const copy = content.activitiesPage;
     render(
       withChromeCopy(
-        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer}>
+        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer} newsletter={content.newsletter}>
           {await ActivitiesHubPage({ params: Promise.resolve({ locale: 'en' }) })}
         </PageLayout>,
       ),
@@ -59,7 +59,7 @@ describe('ActivitiesLandingPage questions', () => {
     const copy = content.activitiesPage;
     const { container } = render(
       withChromeCopy(
-        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer}>
+        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer} newsletter={content.newsletter}>
           {await ActivitiesHubPage({ params: Promise.resolve({ locale: 'en' }) })}
         </PageLayout>,
       ),
@@ -80,7 +80,7 @@ describe('ActivitiesLandingPage questions', () => {
     const copy = content.activitiesPage;
     render(
       withChromeCopy(
-        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer}>
+        <PageLayout locale="en" navbarContent={content.navbar} footerContent={content.footer} newsletter={content.newsletter}>
           {await ActivitiesHubPage({ params: Promise.resolve({ locale: 'en' }) })}
         </PageLayout>,
       ),
