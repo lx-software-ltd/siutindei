@@ -68,7 +68,10 @@ export function ActivitiesLandingPage({
     facts.prices
       ? {
           question: copy.pricesQuestion,
-          answer: formatContentTemplate(copy.pricesAnswerTemplate, { prices: facts.prices }),
+          answer:
+            facts.prices === copy.freePriceLabel
+              ? copy.pricesAnswerFree
+              : formatContentTemplate(copy.pricesAnswerTemplate, { prices: facts.prices }),
         }
       : null,
     hasListings ? { question: copy.joinQuestion, answer: copy.joinAnswer } : null,

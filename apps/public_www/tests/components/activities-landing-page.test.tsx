@@ -124,4 +124,28 @@ describe('ActivitiesLandingPage questions', () => {
     ]);
     expect(questions).toHaveTextContent('3 to 8 years.');
   });
+
+  it('starts the newborn answer with a capital and does not say free per class', () => {
+    const content = getContent('en');
+    const copy = content.activitiesPage;
+    render(
+      <ActivitiesLandingPage
+        locale="en"
+        content={content}
+        heading="Activities"
+        intro="Intro"
+        breadcrumbs={[]}
+        facts={{ ages: 'Newborn to 18 years', days: 'Every day of the week', prices: 'Free' }}
+        coverage={null}
+        categoryGroups={[]}
+        sections={[{ id: 'all', heading: 'All', listings: [] }]}
+        searchHref="/en/search/"
+      />,
+    );
+
+    const questions = screen.getByRole('region', { name: copy.questionsHeading });
+    expect(questions).toHaveTextContent('Newborn to 18 years. Each class page gives its own age range.');
+    expect(questions).toHaveTextContent(copy.pricesAnswerFree);
+    expect(questions).not.toHaveTextContent('Free per class');
+  });
 });

@@ -1,3 +1,4 @@
+import { formatContentTemplate } from '@/content/content-field-utils';
 import enContent from '@/content/en.json';
 import type { Locale } from '@/content/locales';
 import zhHKContent from '@/content/zh-HK.json';
@@ -17,24 +18,34 @@ export function isCatchAllAgeRange(ageMin: number | null, ageMax: number | null)
   return (ageMin ?? 0) <= 0 && (ageMax ?? Number.POSITIVE_INFINITY) >= 18;
 }
 
+const AGE_COPY = {
+  en: enContent.activitiesPage,
+  'zh-HK': zhHKContent.activitiesPage,
+} as const;
+
 /** A minimum of 0 is a newborn, not the number zero. */
 function isNewbornAge(age: number): boolean {
   return age <= 0;
 }
 
-/** "Ages 3–6", "Newborn to 5", or "Up to age 6". Null when neither bound is set. */
+/**
+ * "Ages 3–6", "Newborn to age 5", or "Up to age 6".
+ * Null when neither bound is set, or when the only bound is a newborn:
+ * that open range is a catch-all and the card leaves it off.
+ */
 export function formatAgeRange(
   locale: Locale,
   ageMin: number | null,
   ageMax: number | null,
 ): string | null {
+  const copy = AGE_COPY[locale];
   const zh = locale === 'zh-HK';
   if (ageMin !== null && ageMax !== null) {
     if (isNewbornAge(ageMin) && isNewbornAge(ageMax)) {
-      return zh ? '初生' : 'Newborn';
+      return copy.newbornLabel;
     }
     if (isNewbornAge(ageMin)) {
-      return zh ? `初生至${ageMax}歲` : `Newborn to ${ageMax}`;
+      return formatContentTemplate(copy.newbornToAgeTemplate, { max: ageMax });
     }
     if (ageMin === ageMax) {
       return zh ? `${ageMin}歲` : `Age ${ageMin}`;
@@ -43,13 +54,13 @@ export function formatAgeRange(
   }
   if (ageMin !== null) {
     if (isNewbornAge(ageMin)) {
-      return zh ? '初生或以上' : 'Newborn and up';
+      return null;
     }
     return zh ? `${ageMin}歲或以上` : `Ages ${ageMin}+`;
   }
   if (ageMax !== null) {
     if (isNewbornAge(ageMax)) {
-      return zh ? '初生' : 'Newborn';
+      return copy.newbornLabel;
     }
     return zh ? `${ageMax}歲或以下` : `Up to age ${ageMax}`;
   }

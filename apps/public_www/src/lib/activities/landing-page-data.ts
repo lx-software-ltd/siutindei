@@ -101,7 +101,7 @@ export interface LandingFacts {
   readonly prices: string | null;
 }
 
-/** "4 to 7 years", or "newborn to 18 years" when the youngest class starts at birth. */
+/** "4 to 7 years", or "Newborn to 18 years" when the youngest class starts at birth. */
 function formatLandingAges(
   low: number,
   high: number,
@@ -119,7 +119,7 @@ function formatLandingAges(
 /**
  * Ages, weekdays, and per-class prices across the classes, from their data.
  * Other kinds have no class price or weekly times, and a catch-all age
- * range would stretch the span to "newborn to 100 years".
+ * range would stretch the span to "Newborn to 100 years".
  */
 export function landingFacts(
   locale: Locale,

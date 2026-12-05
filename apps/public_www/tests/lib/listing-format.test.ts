@@ -124,12 +124,16 @@ describe('prices', () => {
     expect(classPriceEquivalent(buildPricing({ pricingType: 'per_month' }))).toBeNull();
   });
 
-  it('says free when the price would display as HK$0', () => {
+  it('says free only for an amount of zero, and keeps cents below one dollar', () => {
     expect(formatPricing('en', buildPricing({ amount: 0 }))).toBe('Free');
     expect(formatPricing('zh-HK', buildPricing({ amount: 0 }))).toBe('免費');
     expect(formatPricing('en', buildPricing({ pricingType: 'per_month', amount: 0 }))).toBe('Free');
+    expect(formatPricing('en', buildPricing({ amount: 0.4 }))).toBe('HK$0.40 / class');
     expect(formatPricing('en', buildPricing({ amount: 0, amountMax: 300 }))).toBe(
       'Free–HK$300 / class',
+    );
+    expect(formatPricing('en', buildPricing({ amount: 0, amountMax: 0.4 }))).toBe(
+      'Free–HK$0.40 / class',
     );
     expect(formatPricing('zh-HK', buildPricing({ amount: 0, amountMax: 300 }))).toBe(
       '免費–HK$300 / 堂',
@@ -137,7 +141,13 @@ describe('prices', () => {
     expect(
       formatClassEquivalent(
         'en',
-        buildPricing({ pricingType: 'per_sessions', amount: 1, sessionsCount: 8 }),
+        buildPricing({ pricingType: 'per_sessions', amount: 4, sessionsCount: 10 }),
+      ),
+    ).toBe('About HK$0.40 per class');
+    expect(
+      formatClassEquivalent(
+        'en',
+        buildPricing({ pricingType: 'per_sessions', amount: 0, sessionsCount: 8 }),
       ),
     ).toBeNull();
   });
@@ -151,6 +161,27 @@ describe('prices', () => {
       }),
     ]);
     expect(formatListingPrice('en', grouped)).toBe('From HK$200 / class');
+  });
+
+  it('does not say "From Free" when one row is free and another is paid', () => {
+    const [freeAndPaid] = groupListings([
+      buildListing({ pricing: buildPricing({ amount: 0 }) }),
+      buildListing({
+        location: { id: 'loc-2' },
+        pricing: buildPricing({ amount: 200 }),
+      }),
+    ]);
+    expect(formatListingPrice('en', freeAndPaid)).toBe('Free to HK$200 / class');
+    expect(formatListingPrice('zh-HK', freeAndPaid)).toBe('免費 至 HK$200 / 堂');
+
+    const [ranged] = groupListings([
+      buildListing({ pricing: buildPricing({ amount: 0, amountMax: 300 }) }),
+      buildListing({
+        location: { id: 'loc-2' },
+        pricing: buildPricing({ amount: 400 }),
+      }),
+    ]);
+    expect(formatListingPrice('en', ranged)).toBe('Free–HK$300 / class');
   });
 });
 
@@ -191,12 +222,12 @@ describe('facts', () => {
     expect(formatAgeRange('zh-HK', 3, 6)).toBe('3–6歲');
     expect(formatAgeRange('en', 3, null)).toBe('Ages 3+');
     expect(formatAgeRange('en', null, null)).toBeNull();
-    expect(formatAgeRange('en', 0, 5)).toBe('Newborn to 5');
-    expect(formatAgeRange('zh-HK', 0, 5)).toBe('初生至5歲');
+    expect(formatAgeRange('en', 0, 5)).toBe('Newborn to age 5');
+    expect(formatAgeRange('zh-HK', 0, 5)).toBe('初生 至 5 歲');
     expect(formatAgeRange('en', 0, 0)).toBe('Newborn');
     expect(formatAgeRange('zh-HK', 0, 0)).toBe('初生');
-    expect(formatAgeRange('en', 0, null)).toBe('Newborn and up');
-    expect(formatAgeRange('zh-HK', 0, null)).toBe('初生或以上');
+    expect(formatAgeRange('en', 0, null)).toBeNull();
+    expect(formatAgeRange('zh-HK', 0, null)).toBeNull();
     expect(formatAgeRange('en', null, 0)).toBe('Newborn');
   });
 
