@@ -124,6 +124,24 @@ describe('prices', () => {
     expect(classPriceEquivalent(buildPricing({ pricingType: 'per_month' }))).toBeNull();
   });
 
+  it('says free when the price would display as HK$0', () => {
+    expect(formatPricing('en', buildPricing({ amount: 0 }))).toBe('Free');
+    expect(formatPricing('zh-HK', buildPricing({ amount: 0 }))).toBe('免費');
+    expect(formatPricing('en', buildPricing({ pricingType: 'per_month', amount: 0 }))).toBe('Free');
+    expect(formatPricing('en', buildPricing({ amount: 0, amountMax: 300 }))).toBe(
+      'Free–HK$300 / class',
+    );
+    expect(formatPricing('zh-HK', buildPricing({ amount: 0, amountMax: 300 }))).toBe(
+      '免費–HK$300 / 堂',
+    );
+    expect(
+      formatClassEquivalent(
+        'en',
+        buildPricing({ pricingType: 'per_sessions', amount: 1, sessionsCount: 8 }),
+      ),
+    ).toBeNull();
+  });
+
   it('shows "From" the cheapest per-class price of a grouped listing', () => {
     const [grouped] = groupListings([
       buildListing({ pricing: buildPricing({ amount: 300 }) }),
@@ -173,6 +191,13 @@ describe('facts', () => {
     expect(formatAgeRange('zh-HK', 3, 6)).toBe('3–6歲');
     expect(formatAgeRange('en', 3, null)).toBe('Ages 3+');
     expect(formatAgeRange('en', null, null)).toBeNull();
+    expect(formatAgeRange('en', 0, 5)).toBe('Newborn to 5');
+    expect(formatAgeRange('zh-HK', 0, 5)).toBe('初生至5歲');
+    expect(formatAgeRange('en', 0, 0)).toBe('Newborn');
+    expect(formatAgeRange('zh-HK', 0, 0)).toBe('初生');
+    expect(formatAgeRange('en', 0, null)).toBe('Newborn and up');
+    expect(formatAgeRange('zh-HK', 0, null)).toBe('初生或以上');
+    expect(formatAgeRange('en', null, 0)).toBe('Newborn');
   });
 
   it('builds directions from the pin without a place id', () => {

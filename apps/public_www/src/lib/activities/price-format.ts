@@ -12,6 +12,16 @@ const SUFFIXES: Record<string, { readonly en: string; readonly zh: string }> = {
   per_year: { en: ' / year', zh: ' / 年' },
 };
 
+function freeLabel(locale: Locale): string {
+  return locale === 'zh-HK' ? '免費' : 'Free';
+}
+
+/** True when currency formatting would show this amount as zero. */
+function displayedAmountIsZero(amount: number, digits: number): boolean {
+  const factor = 10 ** digits;
+  return Math.round(amount * factor) === 0;
+}
+
 export function formatMoney(
   locale: Locale,
   amount: number,
@@ -26,6 +36,19 @@ export function formatMoney(
   }).format(amount);
 }
 
+/** Currency, or "Free" when the amount would display as HK$0. */
+export function formatDisplayedAmount(
+  locale: Locale,
+  amount: number,
+  currency: string,
+  digits = 0,
+): string {
+  if (displayedAmountIsZero(amount, digits)) {
+    return freeLabel(locale);
+  }
+  return formatMoney(locale, amount, currency, digits);
+}
+
 function formatPlain(locale: Locale, amount: number, digits: number): string {
   return new Intl.NumberFormat(locale === 'zh-HK' ? 'zh-HK' : 'en-HK', {
     minimumFractionDigits: digits,
@@ -33,12 +56,24 @@ function formatPlain(locale: Locale, amount: number, digits: number): string {
   }).format(amount);
 }
 
+function priceIsFree(pricing: SearchPricing): boolean {
+  if (pricing.pricingType === 'free') {
+    return true;
+  }
+  const high = pricing.amountMax;
+  const top = high != null && high > pricing.amount ? high : pricing.amount;
+  return displayedAmountIsZero(pricing.amount, 0) && displayedAmountIsZero(top, 0);
+}
+
 function formatAmountSpan(locale: Locale, pricing: SearchPricing): string {
   const high = pricing.amountMax;
   if (high == null || high <= pricing.amount) {
-    return formatMoney(locale, pricing.amount, pricing.currency);
+    return formatDisplayedAmount(locale, pricing.amount, pricing.currency);
   }
   const digits = formatPlain(locale, pricing.amount, 0) === formatPlain(locale, high, 0) ? 2 : 0;
+  if (displayedAmountIsZero(pricing.amount, digits)) {
+    return `${freeLabel(locale)}–${formatMoney(locale, high, pricing.currency, digits)}`;
+  }
   const lowText = formatMoney(locale, pricing.amount, pricing.currency, digits);
   return `${lowText}–${formatPlain(locale, high, digits)}`;
 }
@@ -70,8 +105,8 @@ export function classPriceEquivalent(
 }
 
 export function formatPricing(locale: Locale, pricing: SearchPricing): string {
-  if (pricing.pricingType === 'free') {
-    return locale === 'zh-HK' ? '免費' : 'Free';
+  if (priceIsFree(pricing)) {
+    return freeLabel(locale);
   }
   const amount = formatAmountSpan(locale, pricing);
   if (
@@ -100,7 +135,7 @@ export function formatClassEquivalent(
     return null;
   }
   const perClass = classPriceEquivalent(pricing, kind);
-  if (perClass === null) {
+  if (perClass === null || displayedAmountIsZero(Math.round(perClass), 0)) {
     return null;
   }
   const amount = formatMoney(locale, Math.round(perClass), pricing.currency);

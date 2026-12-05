@@ -16,7 +16,7 @@ import { mapActivityListing } from '@/lib/activities/map-listing';
 import { classPriceEquivalent, formatListingPriceSummary } from '@/lib/activities/price-format';
 import { homeWizardChoices } from '@/lib/home-wizard/choices';
 
-import { buildListing, buildPricing } from '../helpers/listing-fixture';
+import { buildListing, buildPricing, buildSchedule } from '../helpers/listing-fixture';
 
 const pageCopy = getContent('en').activitiesPage;
 const [artsTopic] = homeWizardChoices.activityTypes;
@@ -89,6 +89,12 @@ describe('listing facts by kind', () => {
   it('leaves out ages for places and for catch-all ranges', () => {
     expect(listingAgeLabel('en', buildListing({ activity: { kind: 'place' } }))).toBeNull();
     expect(listingAgeLabel('en', buildListing({ activity: { ageMin: 0, ageMax: 18 } }))).toBeNull();
+    expect(listingAgeLabel('en', buildListing({ activity: { ageMin: 0, ageMax: 4 } }))).toBe(
+      'Newborn to 4',
+    );
+    expect(listingAgeLabel('zh-HK', buildListing({ activity: { ageMin: 0, ageMax: 4 } }))).toBe(
+      '初生至4歲',
+    );
     expect(listingAgeLabel('en', buildListing({ activity: { kind: 'camp', ageMin: 5, ageMax: 9 } }))).toBe(
       'Ages 5–9',
     );
@@ -148,6 +154,45 @@ describe('landing pages by kind', () => {
 
     expect(facts.ages).toBe('4 to 7 years');
     expect(facts.prices).toBe('HK$180');
+    expect(facts.days).toBe('Monday');
+  });
+
+  it('says newborn, every day, and free instead of zero, a full week, and HK$0', () => {
+    const listings = [
+      buildListing({
+        activity: { ageMin: 0, ageMax: 4 },
+        pricing: buildPricing({ amount: 0 }),
+        schedule: buildSchedule({
+          weeklyEntries: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeekUtc) => ({
+            dayOfWeekUtc,
+            startMinutesUtc: 120,
+            endMinutesUtc: 180,
+          })),
+        }),
+      }),
+      buildListing({
+        activity: { id: 'act-2', ageMin: 12, ageMax: 18 },
+        pricing: buildPricing({ amount: 2083 }),
+      }),
+    ];
+
+    expect(landingFacts('en', listings, pageCopy)).toEqual({
+      ages: 'newborn to 18 years',
+      days: 'Every day of the week',
+      prices: 'Free to HK$2,083',
+    });
+    expect(landingFacts('zh-HK', listings, getContent('zh-HK').activitiesPage)).toEqual({
+      ages: '初生至18歲',
+      days: '每日',
+      prices: '免費 至 HK$2,083',
+    });
+    expect(
+      landingFacts(
+        'en',
+        [buildListing({ activity: { ageMin: 0, ageMax: 0 }, pricing: buildPricing({ amount: 0 }) })],
+        pageCopy,
+      ),
+    ).toMatchObject({ ages: 'newborn', prices: 'Free' });
   });
 
   it('counts the listings, the parent checks, and the last update', () => {

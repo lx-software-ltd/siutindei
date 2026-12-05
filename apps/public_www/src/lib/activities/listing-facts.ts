@@ -17,7 +17,12 @@ export function isCatchAllAgeRange(ageMin: number | null, ageMax: number | null)
   return (ageMin ?? 0) <= 0 && (ageMax ?? Number.POSITIVE_INFINITY) >= 18;
 }
 
-/** "Ages 3–6", "Ages 3+", or "Up to 6 years". Null when neither bound is set. */
+/** A minimum of 0 is a newborn, not the number zero. */
+function isNewbornAge(age: number): boolean {
+  return age <= 0;
+}
+
+/** "Ages 3–6", "Newborn to 5", or "Up to age 6". Null when neither bound is set. */
 export function formatAgeRange(
   locale: Locale,
   ageMin: number | null,
@@ -25,15 +30,27 @@ export function formatAgeRange(
 ): string | null {
   const zh = locale === 'zh-HK';
   if (ageMin !== null && ageMax !== null) {
+    if (isNewbornAge(ageMin) && isNewbornAge(ageMax)) {
+      return zh ? '初生' : 'Newborn';
+    }
+    if (isNewbornAge(ageMin)) {
+      return zh ? `初生至${ageMax}歲` : `Newborn to ${ageMax}`;
+    }
     if (ageMin === ageMax) {
       return zh ? `${ageMin}歲` : `Age ${ageMin}`;
     }
     return zh ? `${ageMin}–${ageMax}歲` : `Ages ${ageMin}–${ageMax}`;
   }
   if (ageMin !== null) {
+    if (isNewbornAge(ageMin)) {
+      return zh ? '初生或以上' : 'Newborn and up';
+    }
     return zh ? `${ageMin}歲或以上` : `Ages ${ageMin}+`;
   }
   if (ageMax !== null) {
+    if (isNewbornAge(ageMax)) {
+      return zh ? '初生' : 'Newborn';
+    }
     return zh ? `${ageMax}歲或以下` : `Up to age ${ageMax}`;
   }
   return null;

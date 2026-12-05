@@ -15,7 +15,7 @@ import {
 import { listingVariants } from './group-listings';
 import { formatMonthYear, isCatchAllAgeRange } from './listing-facts';
 import { listingTitle } from './listing-utils';
-import { classPriceEquivalent, formatMoney, listingPrices } from './price-format';
+import { classPriceEquivalent, formatDisplayedAmount, listingPrices } from './price-format';
 import { dayLabel, toHongKongSession } from './schedule-format';
 import type { ActivityListing } from './types';
 
@@ -101,10 +101,25 @@ export interface LandingFacts {
   readonly prices: string | null;
 }
 
+/** "4 to 7 years", or "newborn to 18 years" when the youngest class starts at birth. */
+function formatLandingAges(
+  low: number,
+  high: number,
+  copy: SiteContent['activitiesPage'],
+): string {
+  if (low <= 0 && high <= 0) {
+    return copy.newbornLabel;
+  }
+  if (low <= 0) {
+    return formatContentTemplate(copy.agesFromNewbornTemplate, { max: high });
+  }
+  return formatContentTemplate(copy.agesRangeTemplate, { min: low, max: high });
+}
+
 /**
  * Ages, weekdays, and per-class prices across the classes, from their data.
  * Other kinds have no class price or weekly times, and a catch-all age
- * range would stretch the span to "0 to 100 years".
+ * range would stretch the span to "newborn to 100 years".
  */
 export function landingFacts(
   locale: Locale,
@@ -122,10 +137,7 @@ export function landingFacts(
   const maximums = aged.map((listing) => listing.activity.ageMax as number);
   const ages =
     minimums.length > 0 && maximums.length > 0
-      ? formatContentTemplate(copy.agesRangeTemplate, {
-          min: Math.min(...minimums),
-          max: Math.max(...maximums),
-        })
+      ? formatLandingAges(Math.min(...minimums), Math.max(...maximums), copy)
       : null;
 
   const days = new Set<number>();
@@ -136,10 +148,13 @@ export function landingFacts(
       }
     }
   }
-  const dayList = [...days]
-    .sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7))
-    .map((day) => dayLabel(locale, day, 'long'))
-    .join(locale === 'zh-HK' ? '、' : ', ');
+  const dayList =
+    days.size === 7
+      ? copy.everyDayLabel
+      : [...days]
+          .sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7))
+          .map((day) => dayLabel(locale, day, 'long'))
+          .join(locale === 'zh-HK' ? '、' : ', ');
 
   const prices = listings
     .flatMap((listing) => listingPrices(listing))
@@ -151,12 +166,14 @@ export function landingFacts(
   if (currency && sameCurrency.length > 0) {
     const low = Math.min(...sameCurrency.map((price) => price.value));
     const high = Math.max(...sameCurrency.map((price) => price.value));
+    const lowText = formatDisplayedAmount(locale, low, currency);
+    const highText = formatDisplayedAmount(locale, high, currency);
     priceRange =
-      low === high
-        ? formatMoney(locale, low, currency)
+      lowText === highText
+        ? lowText
         : formatContentTemplate(copy.priceRangeTemplate, {
-            min: formatMoney(locale, low, currency),
-            max: formatMoney(locale, high, currency),
+            min: lowText,
+            max: highText,
           });
   }
 
