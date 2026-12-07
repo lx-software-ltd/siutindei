@@ -130,16 +130,6 @@ jobs:
         run: |
           CURRENT="$RUNNER_TEMP/catalogue-digests.json"
           PREVIOUS="$RUNNER_TEMP/previous-catalogue-digests.json"
-          # template:set
-          # Download first so the digest script copies this path table.
-          # A second download below is the shared step the template owns.
-          if ! aws s3 cp --only-show-errors "s3://$STAGING_BUCKET/releases/production-catalogue-digests.json" "$PREVIOUS"; then
-            rm -f "$PREVIOUS"
-          fi
-          if [ -f "$PREVIOUS" ]; then
-            export CATALOGUE_DIGEST_PREVIOUS_PATH="$PREVIOUS"
-          fi
-          # template:end
           python3 scripts/deploy/catalogue_snapshot_digests.py "$SNAPSHOT_PATH" "$CURRENT"
           if ! aws s3 cp --only-show-errors "s3://$STAGING_BUCKET/releases/production-catalogue-digests.json" "$PREVIOUS"; then
             rm -f "$PREVIOUS"
