@@ -6,8 +6,12 @@ import { joinPlaceNames, namedOpenPlace } from '@/lib/home-wizard/area-scope';
 import { labelForLocale } from '@/lib/home-wizard/choices';
 
 import { categoryLandingPath, staticActivityPath } from './activity-href';
+import { areaActivitiesPath } from './activity-paths';
+import { areaPagesFrom } from './area-pages';
 import {
+  activityPathFor,
   catalogueKindPages,
+  catalogueListings,
   catalogueTopicPages,
   latestUpdate,
   type CatalogueCategory,
@@ -26,9 +30,9 @@ export interface CategoryLink {
   readonly count: number;
 }
 
-/** A labelled group of landing-page links: the kinds, or the topics. */
+/** A labelled group of landing-page links: the kinds, the topics, or the areas. */
 export interface CategoryLinkGroup {
-  readonly id: 'kinds' | 'topics';
+  readonly id: 'kinds' | 'topics' | 'areas';
   readonly heading: string;
   readonly links: readonly CategoryLink[];
 }
@@ -51,6 +55,16 @@ export function categoryLinkGroups(
         href: categoryLandingPath(locale, page.typeId),
         count: page.listings.length,
       }));
+  const areas: CategoryLinkGroup = {
+    id: 'areas',
+    heading: copy.browseByAreaHeading,
+    links: areaPagesFrom(catalogueListings()).map((page) => ({
+      typeId: page.slug,
+      label: labelForLocale(page.labels, locale),
+      href: areaActivitiesPath(locale, page.slug),
+      count: page.listings.length,
+    })),
+  };
   return [
     {
       id: 'kinds',
@@ -62,6 +76,7 @@ export function categoryLinkGroups(
       heading: current?.pageKind === 'topic' ? copy.otherTopicsHeading : copy.browseByTopicHeading,
       links: links(catalogueTopicPages()),
     },
+    areas,
   ];
 }
 
@@ -212,7 +227,13 @@ export function itemListStructuredData(
       '@type': 'ListItem',
       position: index + 1,
       name: listingTitle(locale, listing),
-      url: new URL(staticActivityPath(locale, listing.activity.id), siteOrigin).toString(),
+      url: new URL(
+        staticActivityPath(
+          locale,
+          activityPathFor(listing.activity.id)?.pathname ?? `/activity/${listing.activity.id}`,
+        ),
+        siteOrigin,
+      ).toString(),
     })),
   };
 }

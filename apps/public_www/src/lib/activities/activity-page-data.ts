@@ -4,16 +4,16 @@ import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 import { categoryLandingPath } from './activity-href';
+import { areaSlugForAreaId, kindAreaPath } from './activity-paths';
+import { isOpenNeighbourhood } from './open-areas';
 import { listingVenues } from './group-listings';
 import { kindPageForKind } from './kind-pages';
 import {
   categoryLabelForListing,
-  categoryTypeIdForListing,
   isCatchAllAgeRange,
   listingAgeLabel,
   placeLabelForLocation,
   shortPlaceLabel,
-  TOPIC_KINDS,
 } from './listing-facts';
 import {
   isTemplateDescription,
@@ -36,9 +36,8 @@ interface BreadcrumbCopy {
 }
 
 /**
- * Home, the activities hub, the topic for a class or camp or else the
- * kind (its landing page when there is one, else a search), then the
- * neighbourhood search.
+ * Home, the activities hub, the kind (its page when one is indexed, else
+ * a search), then the open area under that kind.
  */
 export function activityBreadcrumbItems(
   locale: Locale,
@@ -51,21 +50,8 @@ export function activityBreadcrumbItems(
     { label: copy.searchLabel, href: localizePath(ROUTES.activities, locale) },
   ];
   const kind = listing.activity.kind;
-  const typeId = TOPIC_KINDS.has(kind) ? categoryTypeIdForListing(listing) : null;
-  const categoryLabel = categoryLabelForListing(locale, listing);
   const kindPage = kindPageForKind(kind);
-  if (typeId && categoryLabel) {
-    items.push({
-      label: categoryLabel,
-      href: landingTypeIds.includes(typeId)
-        ? categoryLandingPath(locale, typeId)
-        : buildSearchPageHref(
-            locale,
-            { ...DEFAULT_SEARCH_FILTERS, activityTypeIds: [typeId] },
-            { view: 'list' },
-          ),
-    });
-  } else if (kindPage && (landingTypeIds.includes(kindPage.slug) || kindOption(kind))) {
+  if (kindPage && (landingTypeIds.includes(kindPage.slug) || kindOption(kind))) {
     items.push({
       label: labelForLocale(kindPage.labels, locale),
       href: landingTypeIds.includes(kindPage.slug)
@@ -77,7 +63,13 @@ export function activityBreadcrumbItems(
     (entry) => entry.areaId === listing.location.areaId,
   );
   const place = shortPlaceLabel(locale, listing.location);
-  if (neighbourhood && place) {
+  const areaSlug = areaSlugForAreaId(listing.location.areaId);
+  if (neighbourhood && place && kindPage && areaSlug && isOpenNeighbourhood(neighbourhood.id)) {
+    items.push({
+      label: place,
+      href: kindAreaPath(locale, kindPage.slug, areaSlug),
+    });
+  } else if (neighbourhood && place) {
     items.push({
       label: place,
       href: buildSearchPageHref(

@@ -9,7 +9,7 @@ describe('guides', () => {
 
     expect(english?.title).toBe('A rainy day in Stanley');
     expect(english?.sections?.[0]?.links?.[0]?.href).toContain(
-      '/en/activity/4fcd1d6e-839a-4f6f-a2b4-129578d3671c/',
+      '/en/places/stanley/stanley-public-library/',
     );
     expect(chinese?.title).toContain('赤柱');
     expect(chinese?.intro.join(' ')).not.toContain('$');

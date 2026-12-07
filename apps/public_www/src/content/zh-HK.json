@@ -63,7 +63,7 @@
           { "label": "所有活動", "href": "/activities" },
           { "label": "搜尋活動", "href": "/search" },
           { "label": "關於我們", "href": "/about" },
-          { "label": "地區", "href": "/areas" },
+          { "label": "地區", "href": "/activities" },
           { "label": "指南", "href": "/guides" },
           { "label": "主辦機構", "href": "/organisers" }
         ]
@@ -471,6 +471,7 @@
     "coverageUnverifiedTemplate": "共 {count} 個項目。最後更新：{date}。",
     "browseByKindHeading": "按類型瀏覽",
     "browseByTopicHeading": "按主題瀏覽",
+    "browseByAreaHeading": "已開放的地區",
     "otherKindsHeading": "其他類型",
     "otherTopicsHeading": "其他主題",
     "allActivitiesHeading": "所有活動",

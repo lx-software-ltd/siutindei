@@ -40,7 +40,7 @@ describe('activity page data', () => {
 
     expect(items[0]).toEqual({ label: 'Home', href: '/en/' });
     expect(items[1]).toEqual({ label: 'Activities', href: '/en/activities/' });
-    expect(items[2].href).toMatch(/^\/en\/activities\/[^/]+\/$/);
+    expect(items[2].href).toMatch(/^\/en\/(classes|camps|places|nurseries|eat)\/$/);
   });
 
   it('falls back to a type search when the type has no landing page', () => {

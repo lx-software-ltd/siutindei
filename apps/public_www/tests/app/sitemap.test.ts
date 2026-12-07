@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import sitemap from '@/app/sitemap';
+import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
+import { areaPagesFrom } from '@/lib/activities/area-pages';
 import {
+  activityPathFor,
   catalogueCategories,
   catalogueListings,
   clearCatalogueCacheForTests,
@@ -38,8 +41,6 @@ describe('sitemap', () => {
       'https://example.com/zh-HK/privacy/',
       'https://example.com/en/terms/',
       'https://example.com/zh-HK/terms/',
-      'https://example.com/en/areas/',
-      'https://example.com/zh-HK/areas/',
       'https://example.com/en/guides/',
       'https://example.com/zh-HK/guides/',
       'https://example.com/en/organisers/',
@@ -56,18 +57,25 @@ describe('sitemap', () => {
     const category = catalogueCategories()[0];
     const entries = sitemap();
 
+    const pathname = activityPathFor(listing.activity.id)?.pathname ?? '';
     const activity = entries.find(
-      (entry) => entry.url === `https://example.com/en/activity/${listing.activity.id}/`,
+      (entry) => entry.url === `https://example.com${staticActivityPath('en', pathname)}`,
     );
     expect(activity?.alternates?.languages).toEqual({
-      en: `https://example.com/en/activity/${listing.activity.id}/`,
-      'zh-HK': `https://example.com/zh-HK/activity/${listing.activity.id}/`,
-      'x-default': `https://example.com/en/activity/${listing.activity.id}/`,
+      en: `https://example.com${staticActivityPath('en', pathname)}`,
+      'zh-HK': `https://example.com${staticActivityPath('zh-HK', pathname)}`,
+      'x-default': `https://example.com${staticActivityPath('en', pathname)}`,
     });
     expect(urls()).toContain('https://example.com/zh-HK/activities/');
-    expect(urls()).toContain(`https://example.com/en/activities/${category.typeId}/`);
+    expect(urls()).toContain(
+      `https://example.com${categoryLandingPath('en', category.typeId)}`,
+    );
+    const areaPages = areaPagesFrom(catalogueListings()).reduce(
+      (sum, area) => sum + 1 + area.categories.length,
+      0,
+    );
     expect(entries).toHaveLength(
-      2 * (8 + catalogueCategories().length + catalogueListings().length) + 2 + 1,
+      2 * (7 + catalogueCategories().length + catalogueListings().length + areaPages) + 2 + 1,
     );
     expect(urls().some((url) => url.includes('/search'))).toBe(false);
   });

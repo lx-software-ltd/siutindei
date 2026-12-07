@@ -2,9 +2,11 @@ import type { Locale } from '@/content/locales';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
-/** The pre-rendered page of an activity in the build's catalogue. */
-export function staticActivityPath(locale: Locale, activityId: string): string {
-  return localizePath(`${ROUTES.activity}/${encodeURIComponent(activityId)}`, locale);
+import { isKindPageSlug } from './activity-paths';
+
+/** The pre-rendered page. `pathname` has no locale, for example `/classes/stanley/sailing`. */
+export function staticActivityPath(locale: Locale, pathname: string): string {
+  return localizePath(pathname, locale);
 }
 
 /** The client-rendered page that works for any activity id. */
@@ -15,13 +17,15 @@ export function dynamicActivityHref(locale: Locale, activityId: string): string 
 export function activityHref(
   locale: Locale,
   activityId: string,
-  hasStaticPage: boolean,
+  pathname: string | null,
 ): string {
-  return hasStaticPage
-    ? staticActivityPath(locale, activityId)
-    : dynamicActivityHref(locale, activityId);
+  return pathname ? staticActivityPath(locale, pathname) : dynamicActivityHref(locale, activityId);
 }
 
+/** A kind lives at `/classes`. A topic stays under `/activities/art`. */
 export function categoryLandingPath(locale: Locale, activityTypeId: string): string {
+  if (isKindPageSlug(activityTypeId)) {
+    return localizePath(`/${activityTypeId}`, locale);
+  }
   return localizePath(`${ROUTES.activities}/${activityTypeId}`, locale);
 }

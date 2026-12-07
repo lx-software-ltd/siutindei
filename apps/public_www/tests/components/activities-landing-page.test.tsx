@@ -69,7 +69,7 @@ describe('ActivitiesLandingPage questions', () => {
     const section = classes.closest('section') as HTMLElement;
     expect(within(section).getByRole('link', { name: /^See all \d+/ })).toHaveAttribute(
       'href',
-      '/en/activities/classes',
+      '/en/classes',
     );
     expect(screen.queryByRole('heading', { level: 2, name: copy.kindPages.places })).toBeNull();
     expect(container.querySelector('[data-coverage]')).toBeNull();
@@ -90,13 +90,13 @@ describe('ActivitiesLandingPage questions', () => {
     const kindHrefs = within(kinds)
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
-    expect(kindHrefs).toContain('/en/activities/classes');
+    expect(kindHrefs).toContain('/en/classes');
     const topics = screen.getByRole('navigation', { name: copy.browseByTopicHeading });
     const topicHrefs = within(topics)
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
     expect(topicHrefs.length).toBeGreaterThan(0);
-    const kindSlugs = Object.keys(copy.kindPages).map((slug) => `/en/activities/${slug}`);
+    const kindSlugs = Object.keys(copy.kindPages).map((slug) => `/en/${slug}`);
     expect(topicHrefs.filter((href) => kindSlugs.includes(href ?? ''))).toEqual([]);
     expect(kindHrefs.every((href) => kindSlugs.includes(href ?? ''))).toBe(true);
   });

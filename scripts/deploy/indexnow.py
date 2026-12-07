@@ -37,7 +37,15 @@ KEY_PATTERN = re.compile(r"^[A-Za-z0-9-]{8,128}$")
 LOCALES = ("en", "zh-HK")
 MAX_URLS_PER_REQUEST = 10_000
 SITEMAP_LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
-CATALOGUE_PATH = re.compile(r"^/(en|zh-HK)/(activities/([^/]+/)?)?$")
+# Home, the activities hub, a topic or area under it, a kind, and a kind in
+# an area. Activity pages are three segments under a kind and are not here:
+# those are built from activity-pages.json for the ids that changed.
+CATALOGUE_PATH = re.compile(
+    r"^/(en|zh-HK)/("
+    r"activities(/[^/]+){0,2}/"
+    r"|(classes|camps|places|nurseries|eat)(/[^/]+)?/"
+    r")?$"
+)
 
 
 def valid_key(raw: str | None) -> str | None:
@@ -61,20 +69,39 @@ def changed_activity_ids(
     )
 
 
+def activity_paths(payload: object) -> dict[str, str]:
+    """Id to pathname (`/classes/stanley/sailing`) from ``activity-pages.json``."""
+    if not isinstance(payload, dict):
+        return {}
+    raw = payload.get("paths")
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        activity_id: pathname
+        for activity_id, pathname in raw.items()
+        if isinstance(activity_id, str)
+        and isinstance(pathname, str)
+        and pathname.startswith("/")
+    }
+
+
 def urls_to_submit(
     origin: str,
     sitemap: list[str],
     previous: dict[str, str] | None,
     current: dict[str, str] | None,
+    paths: dict[str, str] | None = None,
 ) -> list[str]:
     if previous is None or current is None:
         return sitemap
     changed = changed_activity_ids(previous, current)
     if not changed:
         return []
+    known = paths or {}
     activity_urls = [
-        f"{origin}/{locale}/activity/{activity_id}/"
+        f"{origin}/{locale}{known[activity_id].rstrip('/')}/"
         for activity_id in changed
+        if activity_id in known
         for locale in LOCALES
     ]
     catalogue_urls = [
@@ -171,8 +198,16 @@ def ping(out_dir: Path, previous_path: str | None, current_path: str | None) -> 
         print(f"::warning::{sitemap_file} is missing. Skipping IndexNow.")
         return 0
     sitemap = sitemap_urls(sitemap_file.read_text(encoding="utf-8"))
+    pages_file = out_dir / "activity-pages.json"
+    pages = None
+    if pages_file.is_file() and pages_file.stat().st_size > 0:
+        pages = json.loads(pages_file.read_text(encoding="utf-8"))
     urls = urls_to_submit(
-        origin, sitemap, _read_digests(previous_path), _read_digests(current_path)
+        origin,
+        sitemap,
+        _read_digests(previous_path),
+        _read_digests(current_path),
+        activity_paths(pages),
     )
     if not urls:
         print("No catalogue changes to submit to IndexNow.")

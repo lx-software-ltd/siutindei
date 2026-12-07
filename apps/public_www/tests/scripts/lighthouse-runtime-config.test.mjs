@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_PAGE_PATHS,
-  FIXTURE_ACTIVITY_ID,
   STATIC_COLLECT_ORIGIN,
   buildRuntimeConfig,
   collectUrl,
@@ -21,8 +20,8 @@ describe('parsePagePaths', () => {
       '/en/',
       '/zh-HK/',
       '/en/activities/',
-      '/en/activities/classes/',
-      `/en/activity/${FIXTURE_ACTIVITY_ID}/`,
+      '/en/classes/',
+      '/en/classes/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/',
     ]);
     expect(parsePagePaths('')).toEqual(DEFAULT_PAGE_PATHS);
     expect(parsePagePaths('  \n  ')).toEqual(DEFAULT_PAGE_PATHS);

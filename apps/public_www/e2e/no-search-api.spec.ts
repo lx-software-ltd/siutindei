@@ -24,7 +24,11 @@ test('home links into the catalogue and activity pages render without the search
   await expect(page.getByText(en.discovery.errorLabel)).toHaveCount(0);
   const catalogue = page.locator('section[aria-labelledby="home-catalogue-heading"]');
   await expect(catalogue).toBeVisible();
-  const activityLink = catalogue.locator('a[href*="/en/activity/"]').first();
+  const activityLink = catalogue
+    .locator(
+      'a[href*="/en/classes/"], a[href*="/en/camps/"], a[href*="/en/places/"], a[href*="/en/nurseries/"], a[href*="/en/eat/"]',
+    )
+    .first();
   await expect(activityLink).toBeVisible();
   const name = (await activityLink.innerText()).split('\n')[0]?.trim() ?? '';
   expect(name.length).toBeGreaterThan(0);
@@ -44,5 +48,11 @@ test('activities hub lists types and activities without the search API', async (
 
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('a[href*="/en/activities/"]').first()).toBeVisible();
-  await expect(page.locator('a[href*="/en/activity/"]').first()).toBeVisible();
+  await expect(
+    page
+      .locator(
+        'a[href*="/en/classes/"], a[href*="/en/camps/"], a[href*="/en/places/"], a[href*="/en/nurseries/"], a[href*="/en/eat/"]',
+      )
+      .first(),
+  ).toBeVisible();
 });

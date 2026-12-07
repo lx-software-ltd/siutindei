@@ -197,9 +197,9 @@ Source: [`apps/public_www`](../../apps/public_www).
   detail page requests `sort=time`. The related-activities carousel omits
   `sort` and follows the mixed default. List view keeps activities that
   arrived together in one venue card, and adds a later page as new cards
-  at the end. In-app links open
-  `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
-  staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
+  at the end. In-app links open the pre-rendered activity page when the
+  build exported one, and `/[locale]/activity/?id=<uuid>` otherwise.
+  Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
   the activity-detail static map, map markers on the search map view, and CSP
   entries for
   `maps.googleapis.com` / `maps.gstatic.com`. The search bar **area** label links
@@ -289,13 +289,22 @@ Source: [`apps/public_www`](../../apps/public_www).
   (`PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH`, downloaded by
   `scripts/deploy/fetch-public-www-catalogue-snapshot.sh`), or on staging
   with the fixture on, the first 60 fixture activities. Each activity gets
-  `/<locale>/activity/<id>/` with its own title, description, share image,
-  and listing + `BreadcrumbList` JSON-LD in the HTML.
-  `/<locale>/activities/` (hub) groups listings by kind (classes, camps,
-  places). `/<locale>/activities/<slug>/` is either a kind page
-  (`classes`, `camps`, `places`, `nurseries`; `src/lib/activities/kind-pages.ts`)
-  or a wizard topic page, which lists only classes and camps whose category
-  or root category is that topic. Either needs at least three listings.
+  `/<locale>/<kind>/<area>/<name>/` (for example
+  `/en/classes/stanley/saturday-sailing/`) with its own title, description,
+  share image, and listing + `BreadcrumbList` JSON-LD in the HTML. The
+  English name is the slug. The same name in one kind and area adds the
+  organiser, and a remaining tie adds eight characters of the id. An area
+  slug is the neighbourhood's English name (`stanley`). A name with no
+  Latin letters uses the organiser, then the short id.
+  `/<locale>/activities/` is the hub. `/<locale>/classes/` (and `camps`,
+  `places`, `nurseries`, `eat`) lists that kind. `/<locale>/classes/stanley/`
+  lists that kind in the area, and `/<locale>/activities/stanley/` lists
+  every kind there. A topic stays at `/<locale>/activities/art/`, and a
+  topic in an area at `/<locale>/activities/stanley/art/`. Kind and topic
+  pages across every area still need at least three listings. An open area
+  and its kind and topic pages exist from one listing, so shortening an
+  activity URL still lands on a page. The old `/areas/` index is gone; the
+  hub links the open areas under "Where we are open".
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).
@@ -319,7 +328,7 @@ Source: [`apps/public_www`](../../apps/public_www).
   `eat` listing unless a parent verified its organiser. The build
   offers `eat` in the wizard and the results page (`OfferedKinds` in
   the locale layout, from `offeredPilotKindIds()`) only once three
-  such listings give it the `/activities/eat/` page. In map view a
+  such listings give it the `/eat/` page. In map view a
   "Family-friendly food" toggle adds eat pins for the same area beside
   the results. Eat cards list the facts a parent checked, the missing
   ones included ("No high chairs").
@@ -334,9 +343,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   badge. Topic icons and labels resolve through `categoryRootId`, so a
   leaf category files under its root topic; other kinds use their own
   category name and the kind icon. `/activity-pages.json`
-  lists the pre-rendered ids; cards link to the static page when the id is
-  listed and to `/<locale>/activity/?id=` otherwise, and that page
-  forwards to the static page when one exists. `/activity/` and `/search/`
+  lists each pre-rendered id with its pathname; cards link to the static
+  page when the id is listed and to `/<locale>/activity/?id=` otherwise,
+  and that page forwards to the static page when one exists. Old
+  `/<locale>/activity/<id>/` addresses are not kept. `/activity/` and `/search/`
   are `noindex, follow`. With no catalogue the build exports placeholder
   pages, which `scripts/prune-export-placeholders.mjs` deletes.
 - **Organiser referrals:** a link to an organiser's own channel tells that
@@ -455,7 +465,7 @@ workflow_dispatch (Promote Public Website Release)
 | [`deploy-public-www-staging.yml`](../../.github/workflows/deploy-public-www-staging.yml) | `push: staging`, `workflow_dispatch`, `repository_dispatch: deploy-public-www-staging` | Build + sync to staging bucket, write release marker, then run the staging smoke checks against the deployed site. |
 | [`promote-public-www.yml`](../../.github/workflows/promote-public-www.yml) | `workflow_dispatch`, `repository_dispatch`, `schedule` (daily 04:00 HKT) | Promote a staging release to production, flip production into maintenance mode, or, on the schedule, refresh the live release with the latest catalogue snapshot. |
 | [`smoke-public-www-staging.yml`](../../.github/workflows/smoke-public-www-staging.yml) | `workflow_dispatch` | Crawl staging sitemap and assert every page responds 2xx/3xx. |
-| [`lighthouse-public-www.yml`](../../.github/workflows/lighthouse-public-www.yml) | `workflow_dispatch` | Run Lighthouse CI on a local build from the committed catalogue fixture (`apps/public_www/tests/fixtures/catalogue-snapshot.json`). Default pages are `/en/`, `/zh-HK/`, `/en/activities/`, `/en/activities/classes/`, and one fixture activity page. A bare `/` is rewritten to `/en/` because `/` is a locale redirect. `/en/search/` is not a default: this build has no search API, so that page's only large text is the client-rendered error. |
+| [`lighthouse-public-www.yml`](../../.github/workflows/lighthouse-public-www.yml) | `workflow_dispatch` | Run Lighthouse CI on a local build from the committed catalogue fixture (`apps/public_www/tests/fixtures/catalogue-snapshot.json`). Default pages are `/en/`, `/zh-HK/`, `/en/activities/`, `/en/classes/`, and one fixture activity page. A bare `/` is rewritten to `/en/` because `/` is a locale redirect. `/en/search/` is not a default: this build has no search API, so that page's only large text is the client-rendered error. |
 
 ### Daily catalogue refresh
 

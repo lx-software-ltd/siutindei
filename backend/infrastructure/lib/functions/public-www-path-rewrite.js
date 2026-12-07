@@ -6,6 +6,11 @@ var UNPREFIXED = {
   '/terms': true,
   '/activity': true,
   '/activities': true,
+  '/classes': true,
+  '/camps': true,
+  '/places': true,
+  '/nurseries': true,
+  '/eat': true,
 };
 
 function barePath(uri) {

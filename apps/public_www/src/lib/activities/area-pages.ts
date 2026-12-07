@@ -2,11 +2,18 @@ import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices'
 import { KIND_PAGES } from '@/lib/activities/kind-pages';
 import { TOPIC_KINDS, topicForListing } from '@/lib/activities/listing-facts';
 
+import { areaSlugForAreaId } from './activity-paths';
 import { isOpenNeighbourhood, neighbourhoodById } from './open-areas';
 import type { ActivityListing } from './types';
 
-/** A page with fewer than this many listings is not published. */
-export const AREA_PAGE_MIN_LISTINGS = 3;
+/**
+ * An open area and each of its kind and topic pages exist from one listing,
+ * so trimming an activity URL still lands on a page.
+ */
+export const AREA_PAGE_MIN_LISTINGS = 1;
+
+/** Free and age collections stay off the site until they have a real list. */
+export const COLLECTION_PAGE_MIN_LISTINGS = 3;
 
 export interface AreaCategoryPage {
   readonly slug: string;
@@ -17,6 +24,8 @@ export interface AreaCategoryPage {
 export interface AreaPageModel {
   readonly neighbourhoodId: string;
   readonly areaId: string;
+  /** English place name, used in the URL. */
+  readonly slug: string;
   readonly labels: WizardLabels;
   readonly district: string;
   readonly listings: readonly ActivityListing[];
@@ -44,6 +53,10 @@ function categoriesFor(listings: readonly ActivityListing[]): readonly AreaCateg
   return [...kinds, ...topics].filter((page) => page.listings.length >= AREA_PAGE_MIN_LISTINGS);
 }
 
+function areaSlugFor(areaId: string, neighbourhoodId: string): string {
+  return areaSlugForAreaId(areaId) ?? neighbourhoodId;
+}
+
 /** Open neighbourhoods with enough listings for their own page. */
 export function areaPagesFrom(listings: readonly ActivityListing[]): readonly AreaPageModel[] {
   const pages: AreaPageModel[] = [];
@@ -58,6 +71,7 @@ export function areaPagesFrom(listings: readonly ActivityListing[]): readonly Ar
     pages.push({
       neighbourhoodId: neighbourhood.id,
       areaId: neighbourhood.areaId,
+      slug: areaSlugFor(neighbourhood.areaId, neighbourhood.id),
       labels: neighbourhood.labels,
       district: neighbourhood.district,
       listings: inArea,
@@ -72,6 +86,13 @@ export function areaPageFrom(
   neighbourhoodId: string,
 ): AreaPageModel | null {
   return areaPagesFrom(listings).find((page) => page.neighbourhoodId === neighbourhoodId) ?? null;
+}
+
+export function areaPageBySlug(
+  listings: readonly ActivityListing[],
+  slug: string,
+): AreaPageModel | null {
+  return areaPagesFrom(listings).find((page) => page.slug === slug) ?? null;
 }
 
 export function areaCategoryFrom(
@@ -128,7 +149,7 @@ export function collectionPagesFrom(
   const pool = openListings(listings);
   const pages: CollectionPageModel[] = [];
   const free = pool.filter(isFreeListing);
-  if (free.length >= AREA_PAGE_MIN_LISTINGS) {
+  if (free.length >= COLLECTION_PAGE_MIN_LISTINGS) {
     pages.push({
       slug: 'free',
       labels: { en: 'Free', 'zh-HK': '免費' },
@@ -137,7 +158,7 @@ export function collectionPagesFrom(
   }
   for (const group of homeWizardChoices.ageGroups) {
     const matched = pool.filter((listing) => ageOverlaps(listing, group.minAge, group.maxAge));
-    if (matched.length < AREA_PAGE_MIN_LISTINGS) {
+    if (matched.length < COLLECTION_PAGE_MIN_LISTINGS) {
       continue;
     }
     pages.push({

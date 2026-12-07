@@ -5,34 +5,36 @@ import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNod
 import type { Locale } from '@/content/locales';
 import { activityHref } from '@/lib/activities/activity-href';
 import {
-  getServerStaticActivityIds,
-  getStaticActivityIds,
-  subscribeStaticActivityIds,
+  getServerStaticActivityPaths,
+  getStaticActivityPaths,
+  subscribeStaticActivityPaths,
 } from '@/lib/activities/static-activity-ids';
 
-const RenderedActivityIdsContext = createContext<ReadonlySet<string>>(new Set());
+const RenderedActivityPathsContext = createContext<Readonly<Record<string, string>>>({});
 
 interface StaticActivityPagesProps {
-  /** Ids the server knows were pre-rendered, so the HTML links to them. */
-  readonly ids: readonly string[];
+  /** Id to pathname for activities this page already rendered. */
+  readonly paths: Readonly<Record<string, string>>;
   readonly children: ReactNode;
 }
 
-export function StaticActivityPages({ ids, children }: StaticActivityPagesProps) {
-  const parent = useContext(RenderedActivityIdsContext);
-  const value = useMemo(() => new Set([...parent, ...ids]), [parent, ids]);
+export function StaticActivityPages({ paths, children }: StaticActivityPagesProps) {
+  const parent = useContext(RenderedActivityPathsContext);
+  const value = useMemo(() => ({ ...parent, ...paths }), [parent, paths]);
   return (
-    <RenderedActivityIdsContext.Provider value={value}>{children}</RenderedActivityIdsContext.Provider>
+    <RenderedActivityPathsContext.Provider value={value}>
+      {children}
+    </RenderedActivityPathsContext.Provider>
   );
 }
 
 /** The static page when the build exported one, else the `?id=` page. */
 export function useActivityHref(locale: Locale, activityId: string): string {
-  const rendered = useContext(RenderedActivityIdsContext);
+  const rendered = useContext(RenderedActivityPathsContext);
   const loaded = useSyncExternalStore(
-    subscribeStaticActivityIds,
-    getStaticActivityIds,
-    getServerStaticActivityIds,
+    subscribeStaticActivityPaths,
+    getStaticActivityPaths,
+    getServerStaticActivityPaths,
   );
-  return activityHref(locale, activityId, rendered.has(activityId) || loaded.has(activityId));
+  return activityHref(locale, activityId, rendered[activityId] ?? loaded.get(activityId) ?? null);
 }

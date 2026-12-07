@@ -26,8 +26,11 @@ SITEMAP = f"""<?xml version="1.0" encoding="UTF-8"?>
 <url><loc>{ORIGIN}/en/about/</loc></url>
 <url><loc>{ORIGIN}/en/activities/</loc></url>
 <url><loc>{ORIGIN}/en/activities/arts/</loc></url>
-<url><loc>{ORIGIN}/en/activity/a1/</loc></url>
-<url><loc>{ORIGIN}/zh-HK/activity/a1/</loc></url>
+<url><loc>{ORIGIN}/en/activities/stanley/</loc></url>
+<url><loc>{ORIGIN}/en/activities/stanley/art/</loc></url>
+<url><loc>{ORIGIN}/en/classes/</loc></url>
+<url><loc>{ORIGIN}/en/classes/stanley/</loc></url>
+<url><loc>{ORIGIN}/en/classes/stanley/sailing/</loc></url>
 </urlset>
 """
 
@@ -73,14 +76,19 @@ def test_without_previous_digests_every_sitemap_url_is_sent() -> None:
     sitemap = indexnow.sitemap_urls(SITEMAP)
 
     assert indexnow.urls_to_submit(ORIGIN, sitemap, None, {"a1": "x"}) == sitemap
-    assert len(sitemap) == 7
+    assert len(sitemap) == 10
 
 
 def test_changed_activities_send_their_pages_and_the_catalogue_pages() -> None:
     sitemap = indexnow.sitemap_urls(SITEMAP)
 
+    paths = {"a1": "/classes/stanley/sailing", "a2": "/camps/stanley/art-week"}
     urls = indexnow.urls_to_submit(
-        ORIGIN, sitemap, {"a1": "old", "gone": "x"}, {"a1": "new", "a2": "y"}
+        ORIGIN,
+        sitemap,
+        {"a1": "old", "gone": "x"},
+        {"a1": "new", "a2": "y"},
+        paths,
     )
 
     assert urls == sorted(
@@ -89,12 +97,14 @@ def test_changed_activities_send_their_pages_and_the_catalogue_pages() -> None:
             f"{ORIGIN}/zh-HK/",
             f"{ORIGIN}/en/activities/",
             f"{ORIGIN}/en/activities/arts/",
-            f"{ORIGIN}/en/activity/a1/",
-            f"{ORIGIN}/zh-HK/activity/a1/",
-            f"{ORIGIN}/en/activity/a2/",
-            f"{ORIGIN}/zh-HK/activity/a2/",
-            f"{ORIGIN}/en/activity/gone/",
-            f"{ORIGIN}/zh-HK/activity/gone/",
+            f"{ORIGIN}/en/activities/stanley/",
+            f"{ORIGIN}/en/activities/stanley/art/",
+            f"{ORIGIN}/en/classes/",
+            f"{ORIGIN}/en/classes/stanley/",
+            f"{ORIGIN}/en/classes/stanley/sailing/",
+            f"{ORIGIN}/zh-HK/classes/stanley/sailing/",
+            f"{ORIGIN}/en/camps/stanley/art-week/",
+            f"{ORIGIN}/zh-HK/camps/stanley/art-week/",
         ]
     )
     assert indexnow.urls_to_submit(ORIGIN, sitemap, {"a1": "x"}, {"a1": "x"}) == []
@@ -118,9 +128,7 @@ def test_write_key_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setenv("INDEXNOW_KEY", FAKE_KEY)
 
     assert indexnow.main(["write-key", str(tmp_path)]) == 0
-    assert (tmp_path / f"{FAKE_KEY}.txt").read_text(
-        encoding="utf-8"
-    ) == FAKE_KEY
+    assert (tmp_path / f"{FAKE_KEY}.txt").read_text(encoding="utf-8") == FAKE_KEY
 
     monkeypatch.setenv("INDEXNOW_KEY", "not a key")
     assert indexnow.main(["write-key", str(tmp_path)]) == 1
@@ -136,6 +144,10 @@ def test_ping_posts_changed_urls_and_never_fails_the_deploy(
     previous, current = tmp_path / "previous.json", tmp_path / "current.json"
     previous.write_text(json.dumps({"a1": "old"}), encoding="utf-8")
     current.write_text(json.dumps({"a1": "new"}), encoding="utf-8")
+    (tmp_path / "activity-pages.json").write_text(
+        json.dumps({"paths": {"a1": "/classes/stanley/sailing"}}),
+        encoding="utf-8",
+    )
     monkeypatch.setenv("INDEXNOW_KEY", FAKE_KEY)
     monkeypatch.setenv("NEXT_PUBLIC_SITE_ORIGIN", f"{ORIGIN}/")
     sent: list[dict] = []
@@ -152,7 +164,7 @@ def test_ping_posts_changed_urls_and_never_fails_the_deploy(
 
     assert code == 0
     assert sent[0]["origin"] == ORIGIN
-    assert f"{ORIGIN}/en/activity/a1/" in sent[0]["urls"]
+    assert f"{ORIGIN}/en/classes/stanley/sailing/" in sent[0]["urls"]
     assert f"{ORIGIN}/en/about/" not in sent[0]["urls"]
 
 

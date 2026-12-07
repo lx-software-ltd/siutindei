@@ -111,6 +111,14 @@ test('uses zh-HK when the accept-language header asks for chinese', () => {
   assert.equal(response.headers.location.value, '/zh-HK/about/');
 });
 
+test('redirects an unprefixed kind page to a locale', () => {
+  const response = run('/classes', {
+    headers: { 'accept-language': { value: 'zh-HK,zh;q=0.9' } },
+  });
+  assert.equal(response.statusCode, 302);
+  assert.equal(response.headers.location.value, '/zh-HK/classes/');
+});
+
 test('redirects the unprefixed activities hub to a locale', () => {
   const response = run('/activities/', {
     headers: { 'accept-language': { value: 'zh-HK,zh;q=0.9' } },

@@ -6,7 +6,6 @@ export const ROUTES = {
   activities: '/activities',
   privacy: '/privacy',
   terms: '/terms',
-  areas: '/areas',
   guides: '/guides',
   organisers: '/organisers',
   collections: '/collections',
@@ -25,7 +24,6 @@ export const INDEXED_ROUTE_PATHS: readonly AppRoutePath[] = [
   ROUTES.activities,
   ROUTES.privacy,
   ROUTES.terms,
-  ROUTES.areas,
   ROUTES.guides,
   ROUTES.organisers,
 ];

@@ -12,7 +12,7 @@ import {
   catalogueActivityIds,
   catalogueActivityParams,
   catalogueCategories,
-  catalogueCategoryParams,
+  catalogueTopicParams,
   catalogueListing,
   catalogueKindPages,
   catalogueListings,
@@ -112,11 +112,9 @@ describe('catalogue snapshot', () => {
       'classes',
       topics[0].typeId,
     ]);
-    expect(catalogueCategoryParams()).toEqual([
-      { locale: 'en', category: 'classes' },
-      { locale: 'en', category: topics[0].typeId },
-      { locale: 'zh-HK', category: 'classes' },
-      { locale: 'zh-HK', category: topics[0].typeId },
+    expect(catalogueTopicParams()).toEqual([
+      { locale: 'en', segment: topics[0].typeId },
+      { locale: 'zh-HK', segment: topics[0].typeId },
     ]);
   });
 
@@ -237,10 +235,20 @@ describe('catalogue snapshot', () => {
 
     expect(catalogueListings()).toEqual([]);
     expect(catalogueActivityParams()).toEqual([
-      { locale: 'en', id: EXPORT_PLACEHOLDER_ID },
-      { locale: 'zh-HK', id: EXPORT_PLACEHOLDER_ID },
+      {
+        locale: 'en',
+        kind: EXPORT_PLACEHOLDER_ID,
+        area: EXPORT_PLACEHOLDER_ID,
+        activity: EXPORT_PLACEHOLDER_ID,
+      },
+      {
+        locale: 'zh-HK',
+        kind: EXPORT_PLACEHOLDER_ID,
+        area: EXPORT_PLACEHOLDER_ID,
+        activity: EXPORT_PLACEHOLDER_ID,
+      },
     ]);
-    expect(catalogueCategoryParams().map((param) => param.category)).toEqual([
+    expect(catalogueTopicParams().map((param) => param.segment)).toEqual([
       EXPORT_PLACEHOLDER_ID,
       EXPORT_PLACEHOLDER_ID,
     ]);
