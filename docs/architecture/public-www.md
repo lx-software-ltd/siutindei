@@ -307,8 +307,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   kept from the previous build stays put when another activity is added
   or removed. That path table is stored inside
   `releases/production-catalogue-digests.json`, which the promote
-  workflow already uploads. The old `/areas/` index and
-  `/activities/classes/` redirect to the new paths. The hub links the open
+  workflow already uploads. The old `/areas/` pages and
+  `/activities/classes/` permanently redirect to the new paths. A topic
+  keeps its place: `/areas/southern-stanley/art/` goes to
+  `/activities/stanley/art/`. The hub links the open
   areas under "Where we are open".
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"

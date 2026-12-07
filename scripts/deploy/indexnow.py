@@ -58,6 +58,11 @@ def sitemap_urls(xml: str) -> list[str]:
     return SITEMAP_LOC.findall(xml)
 
 
+def _digest(value: object) -> str | None:
+    """A digest is a hash string. The embedded path table is not one."""
+    return value if isinstance(value, str) else None
+
+
 def changed_activity_ids(
     previous: dict[str, str], current: dict[str, str]
 ) -> list[str]:
@@ -65,11 +70,7 @@ def changed_activity_ids(
     return sorted(
         activity_id
         for activity_id in ids
-        if isinstance(previous.get(activity_id), str)
-        or isinstance(current.get(activity_id), str)
-        if previous.get(activity_id) != current.get(activity_id)
-        and isinstance(previous.get(activity_id), (str, type(None)))
-        and isinstance(current.get(activity_id), (str, type(None)))
+        if _digest(previous.get(activity_id)) != _digest(current.get(activity_id))
     )
 
 
@@ -260,7 +261,6 @@ def ping(
     out_dir: Path,
     previous_path: str | None,
     current_path: str | None,
-    previous_pages_path: str | None = None,
 ) -> int:
     key = valid_key(os.environ.get("INDEXNOW_KEY"))
     origin = os.environ.get("NEXT_PUBLIC_SITE_ORIGIN", "").strip().rstrip("/")
@@ -276,9 +276,7 @@ def ping(
     pages = None
     if pages_file.is_file() and pages_file.stat().st_size > 0:
         pages = json.loads(pages_file.read_text(encoding="utf-8"))
-    previous_pages = _read_json(previous_pages_path)
-    if previous_pages is None:
-        previous_pages = _read_json(previous_path)
+    previous_pages = _read_json(previous_path)
     if previous_pages is None:
         previous_pages = _stored_previous_digest()
     urls = urls_to_submit(
@@ -307,11 +305,10 @@ def main(argv: list[str]) -> int:
     send.add_argument("out_dir", type=Path)
     send.add_argument("--previous")
     send.add_argument("--current")
-    send.add_argument("--previous-pages")
     args = parser.parse_args(argv)
     if args.command == "write-key":
         return write_key(args.out_dir)
-    return ping(args.out_dir, args.previous, args.current, args.previous_pages)
+    return ping(args.out_dir, args.previous, args.current)
 
 
 if __name__ == "__main__":

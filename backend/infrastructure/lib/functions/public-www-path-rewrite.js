@@ -92,6 +92,22 @@ function pathBits(uri) {
   return parts;
 }
 
+function isTopicSlug(value) {
+  var index;
+  if (!value || KIND_SLUGS[value]) {
+    return false;
+  }
+  for (index = 0; index < value.length; index += 1) {
+    var code = value.charCodeAt(index);
+    var digit = code >= 48 && code <= 57;
+    var lower = code >= 97 && code <= 122;
+    if (!digit && !lower && code !== 45) {
+      return false;
+    }
+  }
+  return value.charAt(0) !== '-' && value.charAt(value.length - 1) !== '-';
+}
+
 function legacyRedirect(uri) {
   var parts = pathBits(uri);
   if (parts.length === 3 && (parts[0] === 'en' || parts[0] === 'zh-HK') && parts[1] === 'activities' && KIND_SLUGS[parts[2]]) {
@@ -108,15 +124,18 @@ function legacyRedirect(uri) {
     if (parts.length === 4 && KIND_SLUGS[parts[3]]) {
       return '/' + parts[0] + '/' + parts[3] + '/' + area + '/';
     }
+    if (parts.length === 4 && isTopicSlug(parts[3])) {
+      return '/' + parts[0] + '/activities/' + area + '/' + parts[3] + '/';
+    }
     return '/' + parts[0] + '/activities/' + area + '/';
   }
   return '';
 }
 
-function redirectResponse(location) {
+function redirectResponse(location, permanent) {
   return {
-    statusCode: 302,
-    statusDescription: 'Found',
+    statusCode: permanent ? 301 : 302,
+    statusDescription: permanent ? 'Moved Permanently' : 'Found',
     headers: {
       location: { value: location },
     },
@@ -139,7 +158,7 @@ function handler(event) {
 
   var legacy = legacyRedirect(uri);
   if (legacy) {
-    return redirectResponse(legacy + querySuffix(request));
+    return redirectResponse(legacy + querySuffix(request), true);
   }
 
   var bare = barePath(uri);

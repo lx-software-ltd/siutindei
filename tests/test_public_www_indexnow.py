@@ -63,6 +63,13 @@ def test_digests_change_only_for_the_edited_activity() -> None:
     after = catalogue_snapshot_digests.activity_digests(edited)
 
     assert indexnow.changed_activity_ids(before, after) == [edited_id]
+    assert (
+        indexnow.changed_activity_ids(
+            {"a1": "hash", "activityPages": {"paths": {}}},
+            {"a1": "hash", "activityPages": {"paths": {"a1": [0, 0, "sailing"]}}},
+        )
+        == []
+    )
 
 
 def test_digest_file_keeps_the_previous_path_table(

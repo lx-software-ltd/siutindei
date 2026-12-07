@@ -7,7 +7,17 @@ only. The daily production refresh compares them with the digests of the
 live build to skip unchanged days, and IndexNow pings only the activity
 pages whose digest changed.
 
-Usage: catalogue_snapshot_digests.py SNAPSHOT_JSON OUTPUT_JSON
+The promote workflow downloads the live digest just after this script
+writes the new one, and compares the two files. So this script also copies
+the previous path table into the new file. It reads
+``CATALOGUE_DIGEST_PREVIOUS_PATH`` when that is set (tests), and otherwise
+downloads ``s3://$STAGING_BUCKET/releases/production-catalogue-digests.json``.
+That repeats the workflow's download. Without the copy, a day with no
+catalogue change would still look different and the refresh would rebuild.
+
+Usage:
+    catalogue_snapshot_digests.py SNAPSHOT_JSON OUTPUT_JSON
+    catalogue_snapshot_digests.py --embed-activity-pages DIGESTS_JSON PAGES_JSON
 """
 
 from __future__ import annotations
@@ -123,7 +133,12 @@ def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[0] == "--embed-activity-pages":
         return embed_activity_pages(Path(argv[1]), Path(argv[2]))
     if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        print(
+            "Usage: catalogue_snapshot_digests.py SNAPSHOT_JSON OUTPUT_JSON\n"
+            "       catalogue_snapshot_digests.py --embed-activity-pages "
+            "DIGESTS_JSON PAGES_JSON",
+            file=sys.stderr,
+        )
         return 2
     snapshot = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
     digests = activity_digests(snapshot)

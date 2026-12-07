@@ -119,12 +119,18 @@ test('redirects an unprefixed kind page to a locale', () => {
   assert.equal(response.headers.location.value, '/zh-HK/classes/');
 });
 
-test('redirects the old kind and area urls', () => {
-  assert.equal(run('/en/activities/classes/').headers.location.value, '/en/classes/');
+test('redirects the old kind and area urls permanently', () => {
+  const kind = run('/en/activities/classes/');
+  assert.equal(kind.statusCode, 301);
+  assert.equal(kind.headers.location.value, '/en/classes/');
   assert.equal(run('/zh-HK/areas/').headers.location.value, '/zh-HK/activities/');
   assert.equal(
     run('/en/areas/southern-stanley/classes/').headers.location.value,
     '/en/classes/stanley/',
+  );
+  assert.equal(
+    run('/en/areas/southern-stanley/art/').headers.location.value,
+    '/en/activities/stanley/art/',
   );
   assert.equal(
     run('/en/areas/somewhere-else/').headers.location.value,
