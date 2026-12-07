@@ -37,15 +37,7 @@ KEY_PATTERN = re.compile(r"^[A-Za-z0-9-]{8,128}$")
 LOCALES = ("en", "zh-HK")
 MAX_URLS_PER_REQUEST = 10_000
 SITEMAP_LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
-# Home, the activities hub, a topic or area under it, a kind, and a kind in
-# an area. Activity pages are three segments under a kind and are not here:
-# those are built from activity-pages.json for the ids that changed.
-CATALOGUE_PATH = re.compile(
-    r"^/(en|zh-HK)/("
-    r"activities(/[^/]+){0,2}/"
-    r"|(classes|camps|places|nurseries|eat)(/[^/]+)?/"
-    r")?$"
-)
+KIND_SLUGS = ("classes", "camps", "places", "nurseries", "eat")
 
 
 def valid_key(raw: str | None) -> str | None:
@@ -74,15 +66,62 @@ def changed_activity_ids(
     )
 
 
+def activity_page_table(payload: object) -> dict | None:
+    """The path table, whether it is the file itself or embedded in a digest."""
+    if not isinstance(payload, dict):
+        return None
+    pages = payload.get("activityPages")
+    if isinstance(pages, dict) and isinstance(pages.get("paths"), dict):
+        return pages
+    if isinstance(payload.get("paths"), dict):
+        return payload
+    return None
+
+
+def table_shape(table: dict | None) -> str:
+    """``org`` is the current table. ``kind`` and ``path`` are the previous ones."""
+    if not isinstance(table, dict):
+        return "none"
+    if isinstance(table.get("orgs"), list):
+        return "org"
+    if isinstance(table.get("kinds"), list):
+        return "kind"
+    return "path"
+
+
+def organiser_slugs(table: dict | None) -> set[str]:
+    if not isinstance(table, dict) or not isinstance(table.get("orgs"), list):
+        return set()
+    return {slug for slug in table["orgs"] if isinstance(slug, str)}
+
+
+def _indexed(items: object, index: object) -> str | None:
+    if (
+        isinstance(items, list)
+        and isinstance(index, int)
+        and 0 <= index < len(items)
+        and isinstance(items[index], str)
+    ):
+        return items[index]
+    return None
+
+
 def activity_paths(payload: object) -> dict[str, str]:
-    """Id to pathname (`/classes/stanley/sailing`) from ``activity-pages.json``."""
+    """Id to pathname (`/harbour-club/stanley/sailing`) from ``activity-pages.json``.
+
+    Also reads the previous kind table (`/classes/stanley/sailing`) and the
+    older `{ id: "/classes/..." }` form.
+    """
+    table = activity_page_table(payload) if isinstance(payload, dict) else None
     if not isinstance(payload, dict):
         return {}
-    raw = payload.get("paths")
+    source = table if table is not None else payload
+    raw = source.get("paths") if isinstance(source, dict) else None
     if not isinstance(raw, dict):
         return {}
-    kinds = payload.get("kinds") if isinstance(payload.get("kinds"), list) else []
-    areas = payload.get("areas") if isinstance(payload.get("areas"), list) else []
+    orgs = source.get("orgs") if isinstance(source.get("orgs"), list) else []
+    kinds = source.get("kinds") if isinstance(source.get("kinds"), list) else []
+    areas = source.get("areas") if isinstance(source.get("areas"), list) else []
     paths: dict[str, str] = {}
     for activity_id, value in raw.items():
         if not isinstance(activity_id, str):
@@ -90,21 +129,35 @@ def activity_paths(payload: object) -> dict[str, str]:
         pathname = ""
         if isinstance(value, str) and value.startswith("/"):
             pathname = value
-        elif (
-            isinstance(value, list)
-            and len(value) == 3
-            and isinstance(value[0], int)
-            and isinstance(value[1], int)
-            and isinstance(value[2], str)
-            and 0 <= value[0] < len(kinds)
-            and 0 <= value[1] < len(areas)
-            and isinstance(kinds[value[0]], str)
-            and isinstance(areas[value[1]], str)
-        ):
-            pathname = f"/{kinds[value[0]]}/{areas[value[1]]}/{value[2]}"
+        elif isinstance(value, list) and orgs and len(value) in (2, 3):
+            org = _indexed(orgs, value[0])
+            area = _indexed(areas, value[1]) if len(value) >= 2 else None
+            slug = value[2] if len(value) == 3 and isinstance(value[2], str) else ""
+            if org and area:
+                pathname = f"/{org}/{area}/{slug}" if slug else f"/{org}/{area}"
+        elif isinstance(value, list) and len(value) == 3 and isinstance(value[2], str):
+            kind = _indexed(kinds, value[0])
+            area = _indexed(areas, value[1])
+            if kind and area:
+                pathname = f"/{kind}/{area}/{value[2]}"
         if pathname.startswith("/"):
             paths[activity_id] = pathname
     return paths
+
+
+def is_catalogue_path(path: str, org_slugs: set[str]) -> bool:
+    """Home, activities, a kind directory, or an organiser directory."""
+    parts = [part for part in path.split("/") if part]
+    if not parts or parts[0] not in LOCALES:
+        return False
+    rest = parts[1:]
+    if not rest:
+        return True
+    if rest[0] == "activities" and len(rest) <= 3:
+        return True
+    if rest[0] in KIND_SLUGS and len(rest) <= 2:
+        return True
+    return rest[0] in org_slugs and len(rest) <= 2
 
 
 def legacy_activity_ids(payload: object) -> list[str] | None:
@@ -132,6 +185,14 @@ def legacy_activity_ids(payload: object) -> list[str] | None:
     return None
 
 
+def _localized(origin: str, pathnames: list[str]) -> list[str]:
+    return [
+        f"{origin}/{locale}{pathname.rstrip('/')}/"
+        for pathname in pathnames
+        for locale in LOCALES
+    ]
+
+
 def urls_to_submit(
     origin: str,
     sitemap: list[str],
@@ -139,6 +200,8 @@ def urls_to_submit(
     current: dict[str, str] | None,
     paths: dict[str, str] | None = None,
     legacy_ids: list[str] | None = None,
+    previous_pages: dict | None = None,
+    current_pages: dict | None = None,
 ) -> list[str]:
     if legacy_ids is not None:
         retired = [
@@ -147,20 +210,38 @@ def urls_to_submit(
             for locale in LOCALES
         ]
         return sorted(set(sitemap) | set(retired))
+    # The three-part paths are already live. The first build in the
+    # organiser shape asks engines to recrawl the sitemap and those old URLs.
+    if (
+        table_shape(previous_pages) in {"kind", "path"}
+        and table_shape(current_pages) == "org"
+    ):
+        retired = _localized(origin, list(activity_paths(previous_pages).values()))
+        return sorted(set(sitemap) | set(retired))
     if previous is None or current is None:
         return sitemap
     changed = changed_activity_ids(previous, current)
     if not changed:
         return []
-    known = paths or {}
-    activity_urls = [
-        f"{origin}/{locale}{known[activity_id].rstrip('/')}/"
-        for activity_id in changed
-        if activity_id in known
-        for locale in LOCALES
-    ]
+    known = paths or activity_paths(current_pages)
+    previous_known = (
+        activity_paths(previous_pages) if table_shape(previous_pages) == "org" else {}
+    )
+    activity_urls = _localized(
+        origin,
+        [
+            pathname
+            for activity_id in changed
+            for pathname in (known.get(activity_id), previous_known.get(activity_id))
+            if pathname
+        ],
+    )
+    activity_set = set(activity_urls)
+    org_slugs = organiser_slugs(current_pages)
     catalogue_urls = [
-        url for url in sitemap if CATALOGUE_PATH.fullmatch(urlsplit(url).path)
+        url
+        for url in sitemap
+        if url not in activity_set and is_catalogue_path(urlsplit(url).path, org_slugs)
     ]
     return sorted(set(activity_urls) | set(catalogue_urls))
 
@@ -279,13 +360,17 @@ def ping(
     previous_pages = _read_json(previous_path)
     if previous_pages is None:
         previous_pages = _stored_previous_digest()
+    previous_table = activity_page_table(previous_pages)
+    current_table = activity_page_table(pages)
     urls = urls_to_submit(
         origin,
         sitemap,
         _read_digests(previous_path),
         _read_digests(current_path),
-        activity_paths(pages),
+        activity_paths(current_table if current_table is not None else pages),
         legacy_activity_ids(previous_pages) if previous_pages is not None else None,
+        previous_table,
+        current_table,
     )
     if not urls:
         print("No catalogue changes to submit to IndexNow.")

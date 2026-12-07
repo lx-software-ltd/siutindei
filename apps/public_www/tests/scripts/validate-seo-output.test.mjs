@@ -27,7 +27,12 @@ function page({
   );
 }
 
-const options = { siteOrigin: ORIGIN, hasCatalogue: true };
+const ACTIVITY_PATH = '/en/harbour-club/stanley/sailing/';
+const options = {
+  siteOrigin: ORIGIN,
+  hasCatalogue: true,
+  activityPaths: new Set([ACTIVITY_PATH]),
+};
 
 describe('pageProblems', () => {
   it('accepts an indexable page with one H1 and a self canonical', () => {
@@ -52,7 +57,7 @@ describe('pageProblems', () => {
   });
 
   it('needs listing JSON-LD on activity pages and catalogue links on home pages', () => {
-    const activityPath = '/en/classes/stanley/a1/';
+    const activityPath = ACTIVITY_PATH;
     expect(pageProblems(activityPath, page({ path: activityPath }), options)).toEqual([
       'is an activity page without listing JSON-LD',
     ]);

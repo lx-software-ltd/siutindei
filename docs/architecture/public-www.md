@@ -283,19 +283,32 @@ Source: [`apps/public_www`](../../apps/public_www).
   `Restaurant`, or `Preschool` for those kinds), when a home page has no activity links
   although the build has a catalogue, or when `sitemap.xml` lists a page
   that is missing or `noindex`. Redirect stubs and `noindex` pages are
-  skipped.
+  skipped. Activity pages are the paths in `activity-pages.json`.
 - **Catalogue pages:** `src/lib/activities/catalogue-snapshot.ts` reads the
   build-time catalogue: the snapshot `CatalogueSnapshotFunction` writes
   (`PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH`, downloaded by
   `scripts/deploy/fetch-public-www-catalogue-snapshot.sh`), or on staging
   with the fixture on, the first 60 fixture activities. Each activity gets
-  `/<locale>/<kind>/<area>/<name>/` (for example
-  `/en/classes/stanley/saturday-sailing/`) with its own title, description,
+  `/<locale>/<organiser>/<area>/<name>/` (for example
+  `/en/harbour-club/stanley/saturday-sailing/`) with its own title, description,
   share image, and listing + `BreadcrumbList` JSON-LD in the HTML. The
-  English name is the slug. The same name in one kind and area adds the
-  organiser, and a remaining tie adds eight characters of the id. An area
-  slug is the neighbourhood's English name (`stanley`). A name with no
-  Latin letters uses the organiser, then the short id.
+  breadcrumb follows that URL: Home, the organiser, the area, then the
+  activity. The organiser slug is its English name, cut on a word
+  boundary around 40 characters, and it is the same in every area. A name
+  with no Latin letters, or a clash with another organiser or a site page
+  (`classes`, `about`, `areas`, and the other pages under the locale),
+  adds eight characters of the id. The activity slug is unique for that
+  organiser in that area. A name that starts with the organiser drops
+  those words. A class and a camp that still share a name add the kind
+  (`sailing-camp`) before a short id. When the organiser has one activity
+  in the area and the activity name starts with the organiser, the page
+  is `/<locale>/<organiser>/<area>/` (for example
+  `/en/stanley-main-beach/stanley/`).
+  `/<locale>/<organiser>/` lists everything that organiser runs. It is
+  indexed when that is two or more activities and one is in an open area;
+  otherwise its canonical points at its one activity. The area page under
+  the organiser is indexed when the organiser is in two or more areas and
+  this area is open. An activity page is indexed in an open area.
   `/<locale>/activities/` is the hub. `/<locale>/classes/` (and `camps`,
   `places`, `nurseries`, `eat`) lists that kind. `/<locale>/classes/stanley/`
   lists that kind in the area, and `/<locale>/activities/stanley/` lists
@@ -307,11 +320,13 @@ Source: [`apps/public_www`](../../apps/public_www).
   kept from the previous build stays put when another activity is added
   or removed. That path table is stored inside
   `releases/production-catalogue-digests.json`, which the promote
-  workflow already uploads. The old `/areas/` pages and
-  `/activities/classes/` permanently redirect to the new paths. A topic
-  keeps its place: `/areas/southern-stanley/art/` goes to
-  `/activities/stanley/art/`. The hub links the open
-  areas under "Where we are open".
+  workflow already uploads. Paths from the previous three-part shape
+  (`/classes/stanley/...`) are not redirected. The first promote in this
+  shape asks IndexNow to recrawl the sitemap and those old URLs. The old
+  `/areas/` pages and `/activities/classes/` permanently redirect to the
+  kind and area paths. A topic keeps its place:
+  `/areas/southern-stanley/art/` goes to `/activities/stanley/art/`. The
+  hub links the open areas under "Where we are open".
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).

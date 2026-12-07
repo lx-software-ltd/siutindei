@@ -148,6 +148,40 @@ def test_without_previous_digests_every_sitemap_url_is_sent() -> None:
     assert len(sitemap) == 10
 
 
+def test_moving_to_organiser_paths_sends_the_sitemap_and_the_old_urls() -> None:
+    sitemap = indexnow.sitemap_urls(SITEMAP)
+    previous = {
+        "kinds": ["classes"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+    current = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0},
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+
+    urls = indexnow.urls_to_submit(
+        ORIGIN,
+        sitemap,
+        {"a1": "same"},
+        {"a1": "same"},
+        indexnow.activity_paths(current),
+        None,
+        previous,
+        current,
+    )
+
+    assert f"{ORIGIN}/en/about/" in urls
+    assert f"{ORIGIN}/en/classes/stanley/sailing/" in urls
+    assert f"{ORIGIN}/zh-HK/classes/stanley/sailing/" in urls
+    assert indexnow.activity_paths(current) == {"a1": "/harbour-club/stanley/sailing"}
+    assert indexnow.activity_paths(
+        {"orgs": ["beach"], "areas": ["stanley"], "paths": {"a1": [0, 0]}}
+    ) == {"a1": "/beach/stanley"}
+
+
 def test_changed_activities_send_their_pages_and_the_catalogue_pages() -> None:
     sitemap = indexnow.sitemap_urls(SITEMAP)
 

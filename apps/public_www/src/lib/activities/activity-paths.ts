@@ -4,18 +4,51 @@ import type { Locale } from '@/content/locales';
 
 import { kindPageForKind, KIND_PAGES, type KindPageSlug } from './kind-pages';
 import { listingOrgName, listingTitle } from './listing-utils';
-import type { ActivityListing } from './types';
+import type { ActivityListing, ListingKind } from './types';
 
-/** One path segment. Long names are cut on a hyphen when there is one. */
+/** One activity path segment. Long names are cut on a hyphen when there is one. */
 export const ACTIVITY_SLUG_MAX_LENGTH = 80;
+
+/** Organiser slugs stop at a word boundary around this length. */
+export const ORG_SLUG_MAX_LENGTH = 40;
 
 export interface ActivityPath {
   readonly kindSlug: KindPageSlug;
+  readonly orgSlug: string;
+  /** Empty for a path read from the previous three-part table. */
   readonly areaSlug: string;
+  /** Empty when the activity page is `/{org}/{area}/`. */
   readonly activitySlug: string;
-  /** Without a locale: `/classes/stanley/saturday-sailing`. */
+  /** Without a locale: `/harbour-club/stanley/saturday-sailing`. */
   readonly pathname: string;
 }
+
+/**
+ * First path segment under the locale. An organiser slug must not be one
+ * of these, or it would take the place of a site page.
+ */
+export const RESERVED_ORG_SLUGS = new Set<string>([
+  'about',
+  'activities',
+  'activity',
+  'areas',
+  'bot',
+  'collections',
+  'guides',
+  'organisers',
+  'privacy',
+  'search',
+  'terms',
+  ...KIND_PAGES.map((page) => page.slug),
+]);
+
+const KIND_WORD: Record<ListingKind, string> = {
+  class: 'class',
+  camp: 'camp',
+  place: 'place',
+  preschool: 'nursery',
+  eat: 'eat',
+};
 
 const areaSlugByAreaId = new Map<string, string>();
 const neighbourhoodByAreaSlug = new Map<string, WizardNeighbourhoodOption>();
@@ -67,15 +100,26 @@ export function englishSlug(value: string): string {
 
 /** Keep the slug within 80 characters, including a trailing short id. */
 export function clipSlug(slug: string): string {
-  if (slug.length <= ACTIVITY_SLUG_MAX_LENGTH) {
+  return clipTo(slug, ACTIVITY_SLUG_MAX_LENGTH, 40);
+}
+
+/** Cut an organiser slug on a word boundary, keeping a trailing short id. */
+export function clipOrgSlug(slug: string): string {
+  return clipTo(slug, ORG_SLUG_MAX_LENGTH, 8);
+}
+
+function clipTo(slug: string, maxLength: number, minHead: number): string {
+  if (slug.length <= maxLength) {
     return slug;
   }
   const id = /-([a-f0-9]{8})$/.exec(slug);
   const suffix = id ? id[0] : '';
-  const room = ACTIVITY_SLUG_MAX_LENGTH - suffix.length;
+  const room = maxLength - suffix.length;
   const cut = slug.slice(0, Math.max(room, 1));
+  const next = slug.charAt(cut.length);
+  const endedOnWord = next === '' || next === '-';
   const hyphen = cut.lastIndexOf('-');
-  const head = (hyphen > 40 ? cut.slice(0, hyphen) : cut).replace(/-+$/g, '');
+  const head = (endedOnWord ? cut : hyphen >= minHead ? cut.slice(0, hyphen) : cut).replace(/-+$/g, '');
   return `${head}${suffix}`;
 }
 
@@ -110,132 +154,291 @@ function areaSlugFor(listing: ActivityListing): string {
   return areaSlugForAreaId(listing.location.areaId) ?? 'other';
 }
 
-function baseSlug(listing: ActivityListing): string {
-  return (
-    englishSlug(listingTitle('en', listing))
-    || englishSlug(listingOrgName('en', listing))
-    || activityShortId(listing.activity.id)
-  );
+function pathFor(
+  kindSlug: KindPageSlug,
+  orgSlug: string,
+  areaSlug: string,
+  activitySlug: string,
+): ActivityPath {
+  const pathname = activitySlug
+    ? `/${orgSlug}/${areaSlug}/${activitySlug}`
+    : `/${orgSlug}/${areaSlug}`;
+  return { kindSlug, orgSlug, areaSlug, activitySlug, pathname };
 }
 
-function pathFor(kindSlug: KindPageSlug, areaSlug: string, activitySlug: string): ActivityPath {
-  return {
-    kindSlug,
-    areaSlug,
-    activitySlug,
-    pathname: `/${kindSlug}/${areaSlug}/${activitySlug}`,
-  };
+function nameStartsWithOrg(nameSlug: string, orgSlug: string): boolean {
+  return Boolean(orgSlug && nameSlug && (nameSlug === orgSlug || nameSlug.startsWith(`${orgSlug}-`)));
 }
 
-function takeSlug(used: Set<string>, listing: ActivityListing, base: string): string {
-  if (!used.has(base)) {
+function activityBaseSlug(nameSlug: string, orgSlug: string, activityId: string): string {
+  if (!nameSlug) {
+    return activityShortId(activityId);
+  }
+  if (nameStartsWithOrg(nameSlug, orgSlug)) {
+    const rest = nameSlug === orgSlug ? '' : nameSlug.slice(orgSlug.length + 1);
+    if (rest) {
+      return clipSlug(rest);
+    }
+  }
+  return clipSlug(nameSlug);
+}
+
+function takeOrgSlug(used: Set<string>, orgId: string, base: string): string {
+  if (base && !used.has(base) && !RESERVED_ORG_SLUGS.has(base)) {
     used.add(base);
     return base;
   }
-  const org = englishSlug(listingOrgName('en', listing));
-  const withOrg = org && org !== base ? clipSlug(`${base}-${org}`) : '';
-  if (withOrg && !used.has(withOrg)) {
-    used.add(withOrg);
-    return withOrg;
-  }
-  const slug = clipSlug(`${withOrg || base}-${activityShortId(listing.activity.id)}`);
+  const slug = clipOrgSlug(`${base}-${activityShortId(orgId)}`.replace(/^-/, ''));
   used.add(slug);
   return slug;
 }
 
+function takeActivitySlug(
+  used: Set<string>,
+  listing: ActivityListing,
+  base: string,
+): string {
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+  const kindWord = KIND_WORD[listing.activity.kind] ?? 'activity';
+  const withKind = base === kindWord || base.endsWith(`-${kindWord}`)
+    ? ''
+    : clipSlug(`${base}-${kindWord}`);
+  if (withKind && !used.has(withKind)) {
+    used.add(withKind);
+    return withKind;
+  }
+  const slug = clipSlug(`${withKind || base}-${activityShortId(listing.activity.id)}`);
+  used.add(slug);
+  return slug;
+}
+
+function assignOrgSlugs(
+  listings: readonly ActivityListing[],
+  previousOrgSlugs: ReadonlyMap<string, string> | undefined,
+): ReadonlyMap<string, string> {
+  const byOrg = new Map<string, ActivityListing>();
+  for (const listing of listings) {
+    const current = byOrg.get(listing.organization.id);
+    if (!current || listing.activity.id < current.activity.id) {
+      byOrg.set(listing.organization.id, listing);
+    }
+  }
+  const ids = [...byOrg.keys()].sort();
+  const slugs = new Map<string, string>();
+  const used = new Set<string>();
+  for (const id of ids) {
+    const previous = previousOrgSlugs?.get(id);
+    if (previous && !used.has(previous) && !RESERVED_ORG_SLUGS.has(previous)) {
+      used.add(previous);
+      slugs.set(id, previous);
+    }
+  }
+  for (const id of ids) {
+    if (slugs.has(id)) {
+      continue;
+    }
+    const listing = byOrg.get(id);
+    if (!listing) {
+      continue;
+    }
+    const base = clipOrgSlug(englishSlug(listingOrgName('en', listing))) || activityShortId(id);
+    slugs.set(id, takeOrgSlug(used, id, base));
+  }
+  return slugs;
+}
+
 /**
- * Paths for the listings the build exports. A name that is already taken in
- * the same kind and area keeps the earlier activity's slug (the smallest id,
- * or the slug from the previous build). The new one adds the organiser, then
- * a short id. A slug kept from the previous build is not shortened later.
+ * Paths for the listings the build exports.
+ * `/{organiser}/{area}/{activity}/`, or `/{organiser}/{area}/` when that
+ * organiser has one activity there and the activity name starts with the
+ * organiser's name. A slug kept from the previous build stays put.
  */
 export function activityPathsFor(
   listings: readonly ActivityListing[],
   previous?: ReadonlyMap<string, ActivityPath>,
+  previousOrgSlugs?: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, ActivityPath> {
+  const orgSlugs = assignOrgSlugs(listings, previousOrgSlugs);
   const groups = new Map<string, ActivityListing[]>();
   for (const listing of listings) {
-    const key = `${kindSlugFor(listing)}\n${areaSlugFor(listing)}`;
+    const orgSlug = orgSlugs.get(listing.organization.id) ?? activityShortId(listing.organization.id);
+    const key = `${orgSlug}\n${areaSlugFor(listing)}`;
     const group = groups.get(key) ?? [];
     group.push(listing);
     groups.set(key, group);
   }
 
   const paths = new Map<string, ActivityPath>();
-  const usedByGroup = new Map<string, Set<string>>();
-  for (const listing of listings) {
-    const previousPath = previous?.get(listing.activity.id);
-    const kindSlug = kindSlugFor(listing);
-    const areaSlug = areaSlugFor(listing);
-    if (!previousPath || previousPath.kindSlug !== kindSlug || previousPath.areaSlug !== areaSlug) {
-      continue;
-    }
-    const key = `${kindSlug}\n${areaSlug}`;
-    const used = usedByGroup.get(key) ?? new Set<string>();
-    if (used.has(previousPath.activitySlug)) {
-      continue;
-    }
-    used.add(previousPath.activitySlug);
-    usedByGroup.set(key, used);
-    paths.set(listing.activity.id, pathFor(kindSlug, areaSlug, previousPath.activitySlug));
-  }
-
   for (const [key, group] of groups) {
-    const [kindSlug, areaSlug] = key.split('\n') as [KindPageSlug, string];
-    const used = usedByGroup.get(key) ?? new Set<string>();
+    const [orgSlug, areaSlug] = key.split('\n');
+    const collapsed = group.length === 1
+      && nameStartsWithOrg(englishSlug(listingTitle('en', group[0])), orgSlug);
+    const used = new Set<string>();
+    if (!collapsed && previous) {
+      for (const listing of group) {
+        const previousPath = previous.get(listing.activity.id);
+        if (
+          !previousPath?.orgSlug
+          || previousPath.orgSlug !== orgSlug
+          || previousPath.areaSlug !== areaSlug
+          || !previousPath.activitySlug
+          || used.has(previousPath.activitySlug)
+        ) {
+          continue;
+        }
+        used.add(previousPath.activitySlug);
+        paths.set(
+          listing.activity.id,
+          pathFor(kindSlugFor(listing), orgSlug, areaSlug, previousPath.activitySlug),
+        );
+      }
+    }
     const pending = group
       .filter((listing) => !paths.has(listing.activity.id))
       .sort((left, right) => left.activity.id.localeCompare(right.activity.id));
     for (const listing of pending) {
-      const activitySlug = takeSlug(used, listing, baseSlug(listing));
-      paths.set(listing.activity.id, pathFor(kindSlug, areaSlug, activitySlug));
+      const activitySlug = collapsed
+        ? ''
+        : takeActivitySlug(
+            used,
+            listing,
+            activityBaseSlug(englishSlug(listingTitle('en', listing)), orgSlug, listing.activity.id),
+          );
+      paths.set(listing.activity.id, pathFor(kindSlugFor(listing), orgSlug, areaSlug, activitySlug));
     }
   }
   return paths;
 }
 
-/** Expand `activity-pages.json`, either the compact form or `{ paths: { id: "/classes/..." } }`. */
-export function activityPathsFromPayload(payload: unknown): ReadonlyMap<string, ActivityPath> {
+interface PathTable {
+  readonly kinds?: unknown;
+  readonly orgs?: unknown;
+  readonly areas?: unknown;
+  readonly orgIds?: unknown;
+  readonly paths?: unknown;
+  readonly activityPages?: unknown;
+}
+
+function asPathTable(payload: unknown): PathTable | null {
   if (!payload || typeof payload !== 'object') {
+    return null;
+  }
+  const record = payload as PathTable;
+  if (record.activityPages && typeof record.activityPages === 'object') {
+    return asPathTable(record.activityPages);
+  }
+  return record;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+}
+
+function pathFromString(pathname: string): ActivityPath | null {
+  const bits = pathname.split('/').filter(Boolean);
+  if (bits.length === 3 && isKindPageSlug(bits[0])) {
+    return {
+      kindSlug: bits[0],
+      orgSlug: '',
+      areaSlug: bits[1],
+      activitySlug: bits[2],
+      pathname,
+    };
+  }
+  if ((bits.length === 2 || bits.length === 3) && !isKindPageSlug(bits[0])) {
+    return {
+      kindSlug: 'classes',
+      orgSlug: bits[0],
+      areaSlug: bits[1],
+      activitySlug: bits[2] ?? '',
+      pathname,
+    };
+  }
+  return null;
+}
+
+/**
+ * Expand `activity-pages.json`. The current table stores organisers.
+ * The previous table stored kinds (`/classes/stanley/sailing`) and is
+ * still read, but those slugs are not reused.
+ */
+export function activityPathsFromPayload(payload: unknown): ReadonlyMap<string, ActivityPath> {
+  const record = asPathTable(payload);
+  const raw = record?.paths;
+  if (!record || !raw || typeof raw !== 'object') {
     return new Map();
   }
-  const record = payload as {
-    kinds?: unknown;
-    areas?: unknown;
-    paths?: unknown;
-    activityPages?: unknown;
-  };
-  if (record.activityPages && typeof record.activityPages === 'object') {
-    return activityPathsFromPayload(record.activityPages);
+  const orgs = stringList(record.orgs);
+  const kinds = stringList(record.kinds);
+  const areas = stringList(record.areas);
+  const paths = new Map<string, ActivityPath>();
+  for (const [id, value] of Object.entries(raw)) {
+    const path = pathFromEncoded(value, orgs, kinds, areas);
+    if (path) {
+      paths.set(id, path);
+    }
   }
-  const raw = record.paths;
+  return paths;
+}
+
+function pathFromEncoded(
+  value: unknown,
+  orgs: readonly string[],
+  kinds: readonly string[],
+  areas: readonly string[],
+): ActivityPath | null {
+  if (typeof value === 'string' && value.startsWith('/')) {
+    return pathFromString(value);
+  }
+  if (!Array.isArray(value) || typeof value[1] !== 'number') {
+    return null;
+  }
+  const area = areas[value[1]];
+  if (!area || typeof value[0] !== 'number') {
+    return null;
+  }
+  if (orgs.length > 0 && (value.length === 2 || value.length === 3)) {
+    const org = orgs[value[0]];
+    const activitySlug = value.length === 3 && typeof value[2] === 'string' ? value[2] : '';
+    if (!org) {
+      return null;
+    }
+    return pathFor('classes', org, area, activitySlug);
+  }
+  if (value.length === 3 && typeof value[2] === 'string') {
+    const kind = kinds[value[0]];
+    if (!kind || !isKindPageSlug(kind)) {
+      return null;
+    }
+    return {
+      kindSlug: kind,
+      orgSlug: '',
+      areaSlug: area,
+      activitySlug: value[2],
+      pathname: `/${kind}/${area}/${value[2]}`,
+    };
+  }
+  return null;
+}
+
+/** Organiser id to slug, from the `orgIds` map stored with the path table. */
+export function organiserSlugsFromPayload(payload: unknown): ReadonlyMap<string, string> {
+  const record = asPathTable(payload);
+  const orgs = stringList(record?.orgs);
+  const raw = record?.orgIds;
   if (!raw || typeof raw !== 'object') {
     return new Map();
   }
-  const kinds = Array.isArray(record.kinds) ? record.kinds.filter((item) => typeof item === 'string') : [];
-  const areas = Array.isArray(record.areas) ? record.areas.filter((item) => typeof item === 'string') : [];
-  const paths = new Map<string, ActivityPath>();
-  for (const [id, value] of Object.entries(raw)) {
-    const pathname = pathnameFromEncoded(value, kinds, areas);
-    const bits = pathname?.split('/').filter(Boolean) ?? [];
-    if (!pathname || bits.length !== 3 || !isKindPageSlug(bits[0])) {
-      continue;
+  const slugs = new Map<string, string>();
+  for (const [id, index] of Object.entries(raw)) {
+    if (typeof index === 'number' && orgs[index]) {
+      slugs.set(id, orgs[index]);
     }
-    paths.set(id, pathFor(bits[0], bits[1], bits[2]));
   }
-  return paths;
-}
-
-function pathnameFromEncoded(value: unknown, kinds: readonly string[], areas: readonly string[]): string | null {
-  if (typeof value === 'string' && value.startsWith('/')) {
-    return value;
-  }
-  if (!Array.isArray(value) || value.length !== 3 || typeof value[2] !== 'string') {
-    return null;
-  }
-  const kind = kinds[value[0] as number];
-  const area = areas[value[1] as number];
-  return kind && area ? `/${kind}/${area}/${value[2]}` : null;
+  return slugs;
 }
 
 export function kindLandingPath(locale: Locale, kindSlug: string): string {
@@ -244,6 +447,14 @@ export function kindLandingPath(locale: Locale, kindSlug: string): string {
 
 export function kindAreaPath(locale: Locale, kindSlug: string, areaSlug: string): string {
   return localizePath(`/${kindSlug}/${areaSlug}`, locale);
+}
+
+export function organiserPath(locale: Locale, orgSlug: string): string {
+  return localizePath(`/${orgSlug}`, locale);
+}
+
+export function organiserAreaPath(locale: Locale, orgSlug: string, areaSlug: string): string {
+  return localizePath(`/${orgSlug}/${areaSlug}`, locale);
 }
 
 export function areaActivitiesPath(locale: Locale, areaSlug: string): string {

@@ -2,13 +2,18 @@ import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
-import { areaActivitiesPath } from '@/lib/activities/activity-paths';
+import { areaActivitiesPath, organiserAreaPath, organiserPath } from '@/lib/activities/activity-paths';
 import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import {
   activityPathFor,
   catalogueCategories,
   catalogueListings,
+  catalogueOrganiserPages,
 } from '@/lib/activities/catalogue-snapshot';
+import {
+  organiserAreaIsIndexable,
+  organiserIsIndexable,
+} from '@/lib/activities/organiser-pages';
 import { guidePath, listGuides } from '@/lib/guides';
 import { catalogueScopePlace } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
@@ -104,6 +109,24 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
           count(category.listings.length),
         ),
       ),
+      ...catalogueOrganiserPages().flatMap((organiser) => {
+        const name = listingOrgName('en', organiser.listings[0]);
+        return [
+          ...(organiserIsIndexable(organiser)
+            ? [link(siteOrigin, name, organiserPath('en', organiser.orgSlug), count(organiser.listings.length))]
+            : []),
+          ...organiser.areas.flatMap((area) =>
+            organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
+              ? [link(
+                  siteOrigin,
+                  `${name} (${area.areaSlug})`,
+                  organiserAreaPath('en', organiser.orgSlug, area.areaSlug),
+                  count(area.listings.length),
+                )]
+              : [],
+          ),
+        ];
+      }),
       '',
       '## Optional',
       '',

@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import type { Metadata } from 'next';
 
+import type { Locale } from '@/content/locales';
+import type { SiteContent } from '@/content/types';
 import { ActivityDetailPage } from '@/components/pages/activity-detail-page';
 import { staticActivityPath } from '@/lib/activities/activity-href';
 import {
@@ -12,17 +14,12 @@ import {
   breadcrumbStructuredData,
   serializeJsonLd,
 } from '@/lib/activities/activity-page-data';
-import {
-  activityPathFor,
-  catalogueActivityParams,
-  catalogueCategories,
-  catalogueListingByPath,
-} from '@/lib/activities/catalogue-snapshot';
 import { listingImageUrls, listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
-import { resolveLocalePageContext } from '@/lib/locale-page';
+import { activityIsIndexable } from '@/lib/activities/organiser-pages';
 import { ROUTES } from '@/lib/routes';
 import { buildLocalizedMetadata, getSiteOrigin } from '@/lib/seo';
 import { getSiteConfig } from '@/lib/site-config';
+import type { ActivityListing } from '@/lib/activities/types';
 
 /** A build-time card for a listing that has no photo. Ids stay a single segment. */
 function generatedOgCard(id: string): string | null {
@@ -33,26 +30,21 @@ function generatedOgCard(id: string): string | null {
   return existsSync(file) ? `/images/og/listings/${id}.png` : null;
 }
 
-interface ActivityRouteProps {
-  params: Promise<{ locale: string; kind: string; area: string; activity: string }>;
+interface StaticActivityProps {
+  readonly locale: Locale;
+  readonly content: SiteContent;
+  readonly listing: ActivityListing | null;
+  /** Without a locale, for example `/harbour-club/stanley/sailing`. */
+  readonly pathname: string | null;
+  readonly landingTypeIds: readonly string[];
 }
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return catalogueActivityParams();
-}
-
-async function resolve(params: ActivityRouteProps['params']) {
-  const { locale: localeParam, kind, area, activity } = await params;
-  const context = await resolveLocalePageContext(Promise.resolve({ locale: localeParam }));
-  const listing = catalogueListingByPath(kind, area, activity);
-  const pathname = listing ? activityPathFor(listing.activity.id)?.pathname ?? null : null;
-  return { ...context, kind, area, activity, listing, pathname };
-}
-
-export async function generateMetadata({ params }: ActivityRouteProps): Promise<Metadata> {
-  const { locale, content, listing, pathname } = await resolve(params);
+export function staticActivityMetadata({
+  locale,
+  content,
+  listing,
+  pathname,
+}: StaticActivityProps): Metadata {
   const { siteName } = getSiteConfig();
   if (!listing || !pathname) {
     return buildLocalizedMetadata({
@@ -78,12 +70,17 @@ export async function generateMetadata({ params }: ActivityRouteProps): Promise<
       : generatedCard
         ? { url: generatedCard, alt: title, width: 1200, height: 630 }
         : { url: content.seo.defaultSocialImage, alt: content.seo.defaultSocialImageAlt },
+    robots: { index: activityIsIndexable(listing), follow: true },
   });
 }
 
-export default async function StaticActivityPage({ params }: ActivityRouteProps) {
-  const { locale, content, listing, pathname } = await resolve(params);
-  const landingTypeIds = catalogueCategories().map((category) => category.typeId);
+export function StaticActivityPage({
+  locale,
+  content,
+  listing,
+  pathname,
+  landingTypeIds,
+}: StaticActivityProps) {
   if (!listing || !pathname) {
     return (
       <ActivityDetailPage
@@ -94,7 +91,6 @@ export default async function StaticActivityPage({ params }: ActivityRouteProps)
       />
     );
   }
-
   const siteOrigin = getSiteOrigin();
   const pagePath = staticActivityPath(locale, pathname);
   const pageUrl = new URL(pagePath, siteOrigin).toString();
@@ -102,10 +98,9 @@ export default async function StaticActivityPage({ params }: ActivityRouteProps)
   const course = activityStructuredData(locale, listing, listingImageUrls(listing), pageUrl);
   const breadcrumbs = breadcrumbStructuredData(
     siteOrigin,
-    activityBreadcrumbItems(locale, listing, content.activityDetail, landingTypeIds),
+    activityBreadcrumbItems(locale, listing, content.activityDetail, landingTypeIds, pathname),
     { label: title, href: pagePath },
   );
-
   return (
     <>
       <script type="application/ld+json">{serializeJsonLd(course)}</script>

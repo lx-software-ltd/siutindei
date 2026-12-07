@@ -4,7 +4,14 @@ import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 import { categoryLandingPath } from './activity-href';
-import { areaSlugForAreaId, kindAreaPath } from './activity-paths';
+import {
+  areaSlugForAreaId,
+  isKindPageSlug,
+  kindAreaPath,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+  organiserPath,
+} from './activity-paths';
 import { listingVenues } from './group-listings';
 import { kindPageForKind } from './kind-pages';
 import {
@@ -37,16 +44,21 @@ interface BreadcrumbCopy {
 }
 
 /**
- * Home, the activities hub, the kind, the topic for a class or camp, then
- * the area page under that kind. The area page exists for every area, and
- * a closed one is noindex but still linked.
+ * On a pre-rendered activity page the trail follows the URL: Home, the
+ * organiser, then the area. The `?id=` page has no organiser path yet, so
+ * it keeps Home, the hub, the kind, the topic, and the area.
  */
 export function activityBreadcrumbItems(
   locale: Locale,
   listing: ActivityListing,
   copy: BreadcrumbCopy,
   landingTypeIds: readonly string[],
+  pathname?: string | null,
 ): readonly ActivityBreadcrumbItem[] {
+  const fromPath = pathname ? organiserBreadcrumbs(locale, listing, copy, pathname) : null;
+  if (fromPath) {
+    return fromPath;
+  }
   const items: ActivityBreadcrumbItem[] = [
     { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
     { label: copy.searchLabel, href: localizePath(ROUTES.activities, locale) },
@@ -97,6 +109,31 @@ export function activityBreadcrumbItems(
         },
         { view: 'list' },
       ),
+    });
+  }
+  return items;
+}
+
+function organiserBreadcrumbs(
+  locale: Locale,
+  listing: ActivityListing,
+  copy: BreadcrumbCopy,
+  pathname: string,
+): readonly ActivityBreadcrumbItem[] | null {
+  const bits = pathname.split('/').filter(Boolean);
+  if (bits.length < 2 || isKindPageSlug(bits[0])) {
+    return null;
+  }
+  const [orgSlug, areaSlug, activitySlug] = bits;
+  const items: ActivityBreadcrumbItem[] = [
+    { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
+    { label: listingOrgName(locale, listing), href: organiserPath(locale, orgSlug) },
+  ];
+  if (activitySlug) {
+    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+    items.push({
+      label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+      href: organiserAreaPath(locale, orgSlug, areaSlug),
     });
   }
   return items;

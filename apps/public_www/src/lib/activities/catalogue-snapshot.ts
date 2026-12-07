@@ -6,7 +6,13 @@ import { stagingScopeAreaIds } from '@/lib/home-wizard/area-scope';
 import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices';
 import { getSearchConfig } from '@/lib/site-config';
 
-import { activityPathsFor, activityPathsFromPayload, type ActivityPath } from './activity-paths';
+import {
+  activityPathsFor,
+  activityPathsFromPayload,
+  organiserSlugsFromPayload,
+  type ActivityPath,
+} from './activity-paths';
+import { organiserPages, type OrganiserPage } from './organiser-pages';
 import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
 import { KIND_PAGES, kindPageForKind } from './kind-pages';
@@ -192,7 +198,8 @@ function loadCatalogue(): Catalogue {
         `Set ${CATALOGUE_SNAPSHOT_PATH_ENV} to the downloaded snapshot.`,
     );
   }
-  const paths = activityPathsFor(capped, readPreviousActivityPaths());
+  const previous = readPreviousActivityPaths();
+  const paths = activityPathsFor(capped, previous?.paths, previous?.orgSlugs);
   const idByPath = new Map<string, string>();
   for (const [id, path] of paths) {
     idByPath.set(path.pathname, id);
@@ -201,13 +208,20 @@ function loadCatalogue(): Catalogue {
   return cachedCatalogue;
 }
 
-function readPreviousActivityPaths(): ReadonlyMap<string, ActivityPath> | undefined {
+function readPreviousActivityPaths(): {
+  readonly paths: ReadonlyMap<string, ActivityPath>;
+  readonly orgSlugs: ReadonlyMap<string, string>;
+} | undefined {
   const filePath = process.env.PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS?.trim();
   if (!filePath || !existsSync(filePath)) {
     return undefined;
   }
   try {
-    return activityPathsFromPayload(JSON.parse(readFileSync(filePath, 'utf8')));
+    const payload = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
+    return {
+      paths: activityPathsFromPayload(payload),
+      orgSlugs: organiserSlugsFromPayload(payload),
+    };
   } catch {
     return undefined;
   }
@@ -230,23 +244,29 @@ export function activityPathFor(activityId: string): ActivityPath | null {
   return loadCatalogue().paths.get(activityId) ?? null;
 }
 
-/** Compact path table: kinds and areas are stored once, then each id points at them. */
 export function activityPagesPayload(): {
-  readonly kinds: readonly string[];
+  readonly orgs: readonly string[];
   readonly areas: readonly string[];
-  readonly paths: Readonly<Record<string, readonly [number, number, string]>>;
+  readonly orgIds: Readonly<Record<string, number>>;
+  readonly paths: Readonly<Record<string, readonly [number, number, string?]>>;
 } {
-  const kinds: string[] = [];
+  const orgs: string[] = [];
   const areas: string[] = [];
-  const kindIndex = new Map<string, number>();
+  const orgIndex = new Map<string, number>();
   const areaIndex = new Map<string, number>();
-  const paths: Record<string, [number, number, string]> = {};
-  for (const [id, path] of loadCatalogue().paths) {
-    let kindAt = kindIndex.get(path.kindSlug);
-    if (kindAt === undefined) {
-      kindAt = kinds.length;
-      kinds.push(path.kindSlug);
-      kindIndex.set(path.kindSlug, kindAt);
+  const orgIds: Record<string, number> = {};
+  const paths: Record<string, [number, number] | [number, number, string]> = {};
+  const entries = [...loadCatalogue().paths.entries()].sort(([left], [right]) => left.localeCompare(right));
+  for (const [id, path] of entries) {
+    let orgAt = orgIndex.get(path.orgSlug);
+    if (orgAt === undefined) {
+      orgAt = orgs.length;
+      orgs.push(path.orgSlug);
+      orgIndex.set(path.orgSlug, orgAt);
+    }
+    const listing = catalogueListing(id);
+    if (listing) {
+      orgIds[listing.organization.id] = orgAt;
     }
     let areaAt = areaIndex.get(path.areaSlug);
     if (areaAt === undefined) {
@@ -254,33 +274,34 @@ export function activityPagesPayload(): {
       areas.push(path.areaSlug);
       areaIndex.set(path.areaSlug, areaAt);
     }
-    paths[id] = [kindAt, areaAt, path.activitySlug];
+    paths[id] = path.activitySlug ? [orgAt, areaAt, path.activitySlug] : [orgAt, areaAt];
   }
-  return { kinds, areas, paths };
+  return { orgs, areas, orgIds, paths };
 }
 
 export function catalogueListingByPath(
-  kind: string,
+  segment: string,
   area: string,
-  activity: string,
+  activity?: string,
 ): ActivityListing | null {
-  const id = loadCatalogue().idByPath.get(`/${kind}/${area}/${activity}`);
+  const pathname = activity ? `/${segment}/${area}/${activity}` : `/${segment}/${area}`;
+  const id = loadCatalogue().idByPath.get(pathname);
   return id ? catalogueListing(id) : null;
 }
 
 export function catalogueActivityParams(): Array<{
   locale: Locale;
-  kind: string;
+  segment: string;
   area: string;
   activity: string;
 }> {
-  const paths = [...loadCatalogue().paths.values()];
+  const paths = [...loadCatalogue().paths.values()].filter((path) => path.activitySlug !== '');
   const exported =
     paths.length > 0
       ? paths
       : [
           {
-            kindSlug: EXPORT_PLACEHOLDER_ID,
+            orgSlug: EXPORT_PLACEHOLDER_ID,
             areaSlug: EXPORT_PLACEHOLDER_ID,
             activitySlug: EXPORT_PLACEHOLDER_ID,
           },
@@ -288,11 +309,46 @@ export function catalogueActivityParams(): Array<{
   return SUPPORTED_LOCALES.flatMap((locale) =>
     exported.map((path) => ({
       locale,
-      kind: path.kindSlug,
+      segment: path.orgSlug,
       area: path.areaSlug,
       activity: path.activitySlug,
     })),
   );
+}
+
+export function catalogueSegmentSlugs(): readonly string[] {
+  const paths = loadCatalogue().paths;
+  if (paths.size === 0) {
+    return [];
+  }
+  const present = new Set([...paths.values()].map((path) => path.kindSlug));
+  const kinds = KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
+  const orgs = new Set([...paths.values()].map((path) => path.orgSlug).filter(Boolean));
+  return [...kinds, ...[...orgs].sort()];
+}
+
+export function catalogueDirectoryParams(): Array<{ segment: string; area: string }> {
+  const seen = new Set<string>();
+  const pairs: Array<{ segment: string; area: string }> = [];
+  for (const path of loadCatalogue().paths.values()) {
+    for (const segment of [path.kindSlug, path.orgSlug]) {
+      if (!segment) {
+        continue;
+      }
+      const key = `${segment}/${path.areaSlug}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      pairs.push({ segment, area: path.areaSlug });
+    }
+  }
+  return pairs;
+}
+
+export function catalogueOrganiserPages(): readonly OrganiserPage[] {
+  const catalogue = loadCatalogue();
+  return organiserPages(catalogue.pages, catalogue.paths);
 }
 
 function hasEnoughListings(category: CatalogueCategory): boolean {
@@ -383,27 +439,6 @@ export function catalogueCategories(): readonly CatalogueCategory[] {
 
 export function catalogueCategory(typeId: string): CatalogueCategory | null {
   return catalogueCategories().find((category) => category.typeId === typeId) ?? null;
-}
-
-/** Kind slugs that have a pre-rendered activity, in hub order. */
-export function catalogueExportedKindSlugs(): readonly string[] {
-  const present = new Set([...loadCatalogue().paths.values()].map((path) => path.kindSlug));
-  return KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
-}
-
-/** Every kind and area pair that has a pre-rendered activity. */
-export function catalogueKindAreaParams(): Array<{ kind: string; area: string }> {
-  const seen = new Set<string>();
-  const pairs: Array<{ kind: string; area: string }> = [];
-  for (const path of loadCatalogue().paths.values()) {
-    const key = `${path.kindSlug}/${path.areaSlug}`;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    pairs.push({ kind: path.kindSlug, area: path.areaSlug });
-  }
-  return pairs;
 }
 
 /** Topic pages that stay under `/activities/{topic}`. Kind pages have their own route. */

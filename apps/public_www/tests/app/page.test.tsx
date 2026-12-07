@@ -145,9 +145,7 @@ describe('DiscoveryHomePage', () => {
     expect(popularFrame).toHaveClass('mx-auto', 'max-w-7xl', 'px-4', 'sm:px-6', 'lg:px-8');
 
     const activityLinks = Array.from(
-      document.querySelectorAll(
-        '#home-catalogue-heading ~ ul a[href^="/en/classes/"], #home-catalogue-heading ~ ul a[href^="/en/camps/"], #home-catalogue-heading ~ ul a[href^="/en/places/"], #home-catalogue-heading ~ ul a[href^="/en/nurseries/"], #home-catalogue-heading ~ ul a[href^="/en/eat/"]',
-      ),
+      catalogueFrame?.querySelectorAll('a[data-activity-link]') ?? [],
     );
     expect(activityLinks).toHaveLength(HOME_ACTIVITY_LINK_LIMIT);
     expect(document.querySelector('a[href^="/en/activities/baby-toddler"]')).toBeInTheDocument();

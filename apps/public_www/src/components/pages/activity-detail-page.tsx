@@ -320,7 +320,13 @@ export function ActivityDetailPage({
     >
       <ActivityBreadcrumb
         backHref={backHref}
-        items={activityBreadcrumbItems(locale, listing, copy, landingTypeIds)}
+        items={activityBreadcrumbItems(
+          locale,
+          listing,
+          copy,
+          landingTypeIds,
+          pagePath?.replace(/^\/(?:en|zh-HK)(?=\/)/, '').replace(/\/$/, '') ?? null,
+        )}
         copy={copy}
       />
       <div className="mt-2 grid gap-x-8 gap-y-6 short:grid-cols-2 short:items-start short:gap-x-6 lg:grid-cols-[minmax(0,1fr)_360px]">

@@ -2,9 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import en from '../src/content/en.json';
 
-/** An activity page, not the kind landing at `/en/classes/`. */
-const ACTIVITY_LINK =
-  'a[href*="/en/classes/"]:not([href$="/classes/"]), a[href*="/en/camps/"]:not([href$="/camps/"]), a[href*="/en/places/"]:not([href$="/places/"]), a[href*="/en/nurseries/"]:not([href$="/nurseries/"]), a[href*="/en/eat/"]:not([href$="/eat/"])';
+/** An activity page. Kind and topic links do not carry this attribute. */
+const ACTIVITY_LINK = 'a[data-activity-link]';
 
 /**
  * Search crawlers and AI fetchers often skip or time out on API calls.

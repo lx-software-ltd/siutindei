@@ -52,6 +52,7 @@ export function HomeCatalogueLinks({ locale, content }: HomeCatalogueLinksProps)
           {featured.map((listing) => (
             <li key={listing.activity.id}>
               <Link
+                data-activity-link
                 href={staticActivityPath(
                   locale,
                   activityPathFor(listing.activity.id)?.pathname ?? `/activity/${listing.activity.id}`,
