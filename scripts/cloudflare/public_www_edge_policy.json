@@ -17,12 +17,11 @@
   },
   "bot_management": {
     "fight_mode": false,
-    "ai_bots_protection": "block",
-    "ai_training": "block",
+    "ai_bots_protection": "disabled",
+    "ai_training": "disallow",
     "ai_search": "disabled",
     "ai_user": "disabled",
-    "is_robots_txt_managed": false,
-    "bot_preference_sync_enabled": false
+    "bot_preference_sync_enabled": true
   },
   "rulesets": {
     "http_ratelimit": {
