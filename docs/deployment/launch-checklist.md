@@ -268,7 +268,13 @@ Verify each with `curl -sI https://<domain>` (expect 200/301, valid cert).
 9. Crawlers: `https://siutindei.com/robots.txt` names the AI search and
    training groups, and after `scripts/cloudflare/edge_policy.py apply
    --section bot --yes`, `edge_policy.py plan --section bot` reports
-   `bot/bot_management` as `noop`.
+   `bot/bot_management` as `noop`. The file starts with Cloudflare's
+   managed groups, followed by the built ones. Then confirm Google can
+   crawl: in Search Console, the sitemap status is "Success" and URL
+   Inspection of `https://siutindei.com/en/` shows "Page fetch:
+   Successful" for a real crawl, not only for "Test live URL". A
+   request with a spoofed Googlebot user agent proves nothing, because
+   Cloudflare identifies Googlebot by address.
 
 ## 9. Mobile beta (after web go-live)
 

@@ -95,16 +95,27 @@ describe('Cloudflare edge policy contract', () => {
     expect(ROBOTS_DISALLOWED_PATHS).toContain('/cdn-cgi/');
   });
 
-  it('admits AI search and user fetchers and blocks training crawlers, as robots.txt says', () => {
+  it('admits AI search and user fetchers and refuses training-only crawlers, as robots.txt says', () => {
     expect(policy.bot_management).toMatchObject({
-      ai_training: 'block',
+      ai_training: 'disallow',
       ai_search: 'disabled',
       ai_user: 'disabled',
-      is_robots_txt_managed: false,
-      bot_preference_sync_enabled: false,
+      bot_preference_sync_enabled: true,
     });
     expect(AI_SEARCH_USER_AGENTS).toContain('OAI-SearchBot');
     expect(AI_TRAINING_USER_AGENTS).toContain('GPTBot');
+  });
+
+  it('never uses a bot setting that refuses Googlebot, Bingbot, or Applebot', () => {
+    // Cloudflare applies `block` and `only_on_ad_pages` on Training to the
+    // crawlers that serve both search and training. The legacy switch is
+    // kept off so an apply cannot bring a blanket AI block back.
+    const refusesSearchEngines = ['block', 'only_on_ad_pages'];
+    expect(refusesSearchEngines).not.toContain(
+      policy.bot_management.ai_training,
+    );
+    expect(policy.bot_management.ai_bots_protection).toBe('disabled');
+    expect(policy.bot_management.fight_mode).toBe(false);
   });
 
   it('never stores the edge secret in the repository', () => {
