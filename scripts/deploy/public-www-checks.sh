@@ -9,6 +9,11 @@ case "$phase" in
     npm run assert:build-env-contract --prefix apps/public_www
     ;;
   post-build)
+    # The promote template can only upload the digest file. The path table
+    # rides in it, so the next build can keep slugs it already published.
+    python3 scripts/deploy/catalogue_snapshot_digests.py --embed-activity-pages \
+      "${RUNNER_TEMP:-/tmp}/promote-inputs/catalogue-digests.json" \
+      apps/public_www/out/activity-pages.json
     ;;
   *)
     echo "public-www-checks.sh expects pre-build or post-build" >&2

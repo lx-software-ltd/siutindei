@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   activityPathsFor,
+  activityPathsFromPayload,
   areaSlugForAreaId,
   clipSlug,
   englishSlug,
@@ -120,6 +121,20 @@ describe('activity paths', () => {
     );
     expect(slugs.filter((slug) => reserved.has(slug))).toEqual([]);
     expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
+  it('reads a path table stored inside the catalogue digest', () => {
+    const paths = activityPathsFromPayload({
+      aaaaaaaa: 'hash',
+      activityPages: {
+        kinds: ['classes'],
+        areas: ['stanley'],
+        paths: { 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee': [0, 0, 'swimming-class'] },
+      },
+    });
+    expect(paths.get('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.pathname).toBe(
+      '/classes/stanley/swimming-class',
+    );
   });
 
   it('uses the organiser, then the id, when the name has no English letters', () => {

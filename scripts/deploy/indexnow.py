@@ -65,7 +65,11 @@ def changed_activity_ids(
     return sorted(
         activity_id
         for activity_id in ids
+        if isinstance(previous.get(activity_id), str)
+        or isinstance(current.get(activity_id), str)
         if previous.get(activity_id) != current.get(activity_id)
+        and isinstance(previous.get(activity_id), (str, type(None)))
+        and isinstance(current.get(activity_id), (str, type(None)))
     )
 
 
@@ -103,16 +107,28 @@ def activity_paths(payload: object) -> dict[str, str]:
 
 
 def legacy_activity_ids(payload: object) -> list[str] | None:
-    """Ids from the pre-slug ``activity-pages.json``. None once paths exist."""
+    """Ids from the pre-slug catalogue. None once a path table is stored."""
     if not isinstance(payload, dict):
         return None
+    pages = payload.get("activityPages")
+    if isinstance(pages, dict):
+        nested = pages.get("paths")
+        if isinstance(nested, dict) and nested:
+            return None
     paths = payload.get("paths")
     if isinstance(paths, dict) and paths:
         return None
     raw = payload.get("ids")
-    if not isinstance(raw, list):
-        return None
-    return [activity_id for activity_id in raw if isinstance(activity_id, str)]
+    if isinstance(raw, list):
+        return [activity_id for activity_id in raw if isinstance(activity_id, str)]
+    flat = [
+        activity_id
+        for activity_id, digest in payload.items()
+        if isinstance(activity_id, str) and isinstance(digest, str)
+    ]
+    if flat and len(flat) == len(payload):
+        return sorted(flat)
+    return None
 
 
 def urls_to_submit(
@@ -199,13 +215,28 @@ def submit(
     return ok
 
 
-def _read_digests(path: str | None) -> dict[str, str] | None:
+def _read_json(path: str | None) -> object | None:
     if not path:
         return None
     file = Path(path)
     if not file.is_file() or file.stat().st_size == 0:
         return None
     return json.loads(file.read_text(encoding="utf-8"))
+
+
+def _read_digests(path: str | None) -> dict[str, str] | None:
+    payload = _read_json(path)
+    return payload if isinstance(payload, dict) else None
+
+
+def _stored_previous_digest() -> object | None:
+    """Digest file the promote template already downloads. It is not a CLI arg."""
+    root = os.environ.get("RUNNER_TEMP", "").strip()
+    if not root:
+        return None
+    return _read_json(
+        str(Path(root) / "promote-inputs" / "previous-catalogue-digests.json")
+    )
 
 
 def write_key(out_dir: Path) -> int:
@@ -245,11 +276,11 @@ def ping(
     pages = None
     if pages_file.is_file() and pages_file.stat().st_size > 0:
         pages = json.loads(pages_file.read_text(encoding="utf-8"))
-    previous_pages = None
-    if previous_pages_path:
-        previous_file = Path(previous_pages_path)
-        if previous_file.is_file() and previous_file.stat().st_size > 0:
-            previous_pages = json.loads(previous_file.read_text(encoding="utf-8"))
+    previous_pages = _read_json(previous_pages_path)
+    if previous_pages is None:
+        previous_pages = _read_json(previous_path)
+    if previous_pages is None:
+        previous_pages = _stored_previous_digest()
     urls = urls_to_submit(
         origin,
         sitemap,

@@ -65,6 +65,41 @@ def test_digests_change_only_for_the_edited_activity() -> None:
     assert indexnow.changed_activity_ids(before, after) == [edited_id]
 
 
+def test_digest_file_keeps_the_previous_path_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {
+        "kinds": ["classes"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+    previous = tmp_path / "previous.json"
+    previous.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, pages),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CATALOGUE_DIGEST_PREVIOUS_PATH", str(previous))
+    written = tmp_path / "current.json"
+    embedded = tmp_path / "embedded.json"
+
+    assert catalogue_snapshot_digests.main([str(FIXTURE), str(written)]) == 0
+    catalogue_snapshot_digests.main([str(FIXTURE), str(embedded)])
+    assert (
+        catalogue_snapshot_digests.embed_activity_pages(
+            embedded, _write_pages(tmp_path, pages)
+        )
+        == 0
+    )
+    assert json.loads(written.read_text(encoding="utf-8"))["activityPages"] == pages
+    assert written.read_bytes() == embedded.read_bytes()
+
+
+def _write_pages(tmp_path: Path, pages: dict) -> Path:
+    path = tmp_path / "activity-pages.json"
+    path.write_text(json.dumps(pages), encoding="utf-8")
+    return path
+
+
 def test_digest_file_is_byte_stable(tmp_path: Path) -> None:
     first, second = tmp_path / "first.json", tmp_path / "second.json"
     assert catalogue_snapshot_digests.main([str(FIXTURE), str(first)]) == 0
@@ -83,8 +118,15 @@ def test_legacy_pages_announce_the_sitemap_and_the_old_urls() -> None:
     assert f"{ORIGIN}/en/activity/a1/" in urls
     assert f"{ORIGIN}/zh-HK/activity/a1/" in urls
     assert indexnow.legacy_activity_ids({"ids": ["a1"]}) == ["a1"]
+    assert indexnow.legacy_activity_ids({"a1": "hash"}) == ["a1"]
     assert (
         indexnow.legacy_activity_ids({"paths": {"a1": "/classes/stanley/sailing"}})
+        is None
+    )
+    assert (
+        indexnow.legacy_activity_ids(
+            {"a1": "hash", "activityPages": {"paths": {"a1": [0, 0, "sailing"]}}}
+        )
         is None
     )
     assert indexnow.activity_paths(
@@ -162,7 +204,19 @@ def test_ping_posts_changed_urls_and_never_fails_the_deploy(
 ) -> None:
     (tmp_path / "sitemap.xml").write_text(SITEMAP, encoding="utf-8")
     previous, current = tmp_path / "previous.json", tmp_path / "current.json"
-    previous.write_text(json.dumps({"a1": "old"}), encoding="utf-8")
+    previous.write_text(
+        json.dumps(
+            {
+                "a1": "old",
+                "activityPages": {
+                    "kinds": ["classes"],
+                    "areas": ["stanley"],
+                    "paths": {"a1": [0, 0, "sailing"]},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     current.write_text(json.dumps({"a1": "new"}), encoding="utf-8")
     (tmp_path / "activity-pages.json").write_text(
         json.dumps({"paths": {"a1": "/classes/stanley/sailing"}}),

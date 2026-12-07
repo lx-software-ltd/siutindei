@@ -199,7 +199,15 @@ export function activityPathsFromPayload(payload: unknown): ReadonlyMap<string, 
   if (!payload || typeof payload !== 'object') {
     return new Map();
   }
-  const record = payload as { kinds?: unknown; areas?: unknown; paths?: unknown };
+  const record = payload as {
+    kinds?: unknown;
+    areas?: unknown;
+    paths?: unknown;
+    activityPages?: unknown;
+  };
+  if (record.activityPages && typeof record.activityPages === 'object') {
+    return activityPathsFromPayload(record.activityPages);
+  }
   const raw = record.paths;
   if (!raw || typeof raw !== 'object') {
     return new Map();
