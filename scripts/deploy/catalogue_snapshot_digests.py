@@ -28,9 +28,12 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+import indexnow
 
 
 def _canonical(value: Any) -> str:
@@ -68,6 +71,78 @@ def digest_document(
     return _canonical(payload) + "\n"
 
 
+def _org_slugs(pages: dict[str, Any] | None) -> dict[str, str]:
+    if not isinstance(pages, dict):
+        return {}
+    orgs = pages.get("orgs") if isinstance(pages.get("orgs"), list) else []
+    slugs: dict[str, str] = {}
+    raw = pages.get("orgIds")
+    if isinstance(raw, dict):
+        for org_id, index in raw.items():
+            if (
+                isinstance(org_id, str)
+                and isinstance(index, int)
+                and 0 <= index < len(orgs)
+                and isinstance(orgs[index], str)
+            ):
+                slugs[org_id] = orgs[index]
+    retained = pages.get("retainedOrgIds")
+    if isinstance(retained, dict):
+        for org_id, slug in retained.items():
+            if (
+                isinstance(org_id, str)
+                and isinstance(slug, str)
+                and slug
+                and org_id not in slugs
+            ):
+                slugs[org_id] = slug
+    return slugs
+
+
+def _remembered_paths(pages: dict[str, Any] | None) -> dict[str, str]:
+    """Live paths plus pathnames kept for activities that had already left."""
+    paths = indexnow.activity_paths(pages)
+    if not isinstance(pages, dict):
+        return paths
+    retained = pages.get("retained")
+    if isinstance(retained, dict):
+        for activity_id, pathname in retained.items():
+            if (
+                isinstance(activity_id, str)
+                and isinstance(pathname, str)
+                and pathname.startswith("/")
+                and activity_id not in paths
+            ):
+                paths[activity_id] = pathname
+    return paths
+
+
+def merge_retained_pages(
+    previous_pages: dict[str, Any] | None, pages: dict[str, Any]
+) -> dict[str, Any]:
+    """Keep departed slugs in the digest. The public file does not list them."""
+    if pages.get("retained") or pages.get("retainedOrgIds") or not previous_pages:
+        return pages
+    current = indexnow.activity_paths(pages)
+    retained = {
+        activity_id: pathname
+        for activity_id, pathname in sorted(_remembered_paths(previous_pages).items())
+        if activity_id not in current
+    }
+    current_orgs = set(_org_slugs(pages))
+    retained_orgs = {
+        org_id: slug
+        for org_id, slug in sorted(_org_slugs(previous_pages).items())
+        if org_id not in current_orgs
+    }
+    merged = dict(pages)
+    if retained:
+        merged["retained"] = retained
+    if retained_orgs:
+        merged["retainedOrgIds"] = retained_orgs
+    return merged
+
+
 def embed_activity_pages(digests_path: Path, pages_path: Path) -> int:
     """Fold the built path table into the digest file the promote job already uploads."""
     if not digests_path.is_file() or not pages_path.is_file():
@@ -84,6 +159,7 @@ def embed_activity_pages(digests_path: Path, pages_path: Path) -> int:
     pages = json.loads(pages_path.read_text(encoding="utf-8"))
     if not isinstance(pages, dict):
         return 0
+    pages = merge_retained_pages(activity_pages_from(stored), pages)
     digests_path.write_text(digest_document(digests, pages), encoding="utf-8")
     print(f"Attached activity paths for {len(digests)} activities.")
     return 0
@@ -98,35 +174,66 @@ def _pages_in(path: Path) -> dict[str, Any] | None:
         return None
 
 
+def _runner_previous() -> dict[str, Any] | None:
+    """The file the promote step downloads, when this script runs after it."""
+    root = os.environ.get("RUNNER_TEMP", "").strip()
+    if not root:
+        return None
+    for relative in (
+        "previous-catalogue-digests.json",
+        "promote-inputs/previous-catalogue-digests.json",
+    ):
+        pages = _pages_in(Path(root) / relative)
+        if pages:
+            return pages
+    return None
+
+
+def _download_previous(bucket: str) -> dict[str, Any] | None:
+    """Retry the download. One short attempt can fail while the workflow's copy works."""
+    delay = float(os.environ.get("CATALOGUE_DIGEST_RETRY_SECONDS", "2"))
+    with tempfile.TemporaryDirectory() as temp:
+        destination = Path(temp) / "previous.json"
+        for attempt in range(3):
+            try:
+                result = subprocess.run(
+                    [
+                        "aws",
+                        "s3",
+                        "cp",
+                        "--only-show-errors",
+                        f"s3://{bucket}/releases/production-catalogue-digests.json",
+                        str(destination),
+                    ],
+                    check=False,
+                    timeout=180,
+                    capture_output=True,
+                    text=True,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                result = None
+            if result is not None and result.returncode == 0:
+                return _pages_in(destination)
+            if attempt < 2:
+                time.sleep(delay)
+    print(
+        "::warning::Could not read the previous catalogue digest. "
+        "The refresh will rebuild."
+    )
+    return None
+
+
 def _previous_activity_pages() -> dict[str, Any] | None:
     local = os.environ.get("CATALOGUE_DIGEST_PREVIOUS_PATH", "").strip()
     if local:
         return _pages_in(Path(local))
+    cached = _runner_previous()
+    if cached:
+        return cached
     bucket = os.environ.get("STAGING_BUCKET", "").strip()
     if not bucket:
         return None
-    with tempfile.TemporaryDirectory() as temp:
-        destination = Path(temp) / "previous.json"
-        try:
-            result = subprocess.run(
-                [
-                    "aws",
-                    "s3",
-                    "cp",
-                    "--only-show-errors",
-                    f"s3://{bucket}/releases/production-catalogue-digests.json",
-                    str(destination),
-                ],
-                check=False,
-                timeout=60,
-                capture_output=True,
-                text=True,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        if result.returncode != 0:
-            return None
-        return _pages_in(destination)
+    return _download_previous(bucket)
 
 
 def main(argv: list[str]) -> int:

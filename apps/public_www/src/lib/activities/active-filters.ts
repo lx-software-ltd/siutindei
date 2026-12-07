@@ -19,6 +19,7 @@ export interface ActiveFilterCopy {
   readonly weekendLabel: string;
   readonly weekdaysLabel: string;
   readonly priceUpToLabel: string;
+  readonly organiserFilterLabel: string;
 }
 
 export interface ActiveFilter {
@@ -55,8 +56,16 @@ export function activeFilters(
   locale: Locale,
   filters: SearchFiltersState,
   copy: ActiveFilterCopy,
+  organizationLabel?: string | null,
 ): readonly ActiveFilter[] {
   const chips: ActiveFilter[] = [];
+  if (filters.organizationId) {
+    chips.push({
+      id: 'org',
+      label: organizationLabel || copy.organiserFilterLabel,
+      without: { ...filters, organizationId: null },
+    });
+  }
   const place = placeLabelForFilters(filters, locale);
   if (place) {
     chips.push({

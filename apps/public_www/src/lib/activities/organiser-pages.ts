@@ -60,7 +60,8 @@ export function organiserCanonicalPath(
  */
 export function organiserAreaIsIndexable(page: OrganiserPage, area: OrganiserAreaPage): boolean {
   if (area.collapsedActivityId) {
-    return activityIsIndexable(area.listings[0]);
+    const collapsed = area.listings.find((listing) => listing.activity.id === area.collapsedActivityId);
+    return collapsed ? activityIsIndexable(collapsed) : false;
   }
   if (page.areas.length < 2) {
     return false;

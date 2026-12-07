@@ -244,6 +244,15 @@ function assignOrgSlugs(
       slugs.set(id, previous);
     }
   }
+  // A departed organiser keeps its slug, so a new one with the same name does not take it.
+  if (previousOrgSlugs) {
+    for (const [id, slug] of previousOrgSlugs) {
+      if (byOrg.has(id) || !slug || used.has(slug) || RESERVED_ORG_SLUGS.has(slug)) {
+        continue;
+      }
+      used.add(slug);
+    }
+  }
   for (const id of ids) {
     if (slugs.has(id)) {
       continue;
@@ -262,6 +271,26 @@ function samePlace(path: ActivityPath | undefined, orgSlug: string, areaSlug: st
   return Boolean(path?.orgSlug && path.orgSlug === orgSlug && path.areaSlug === areaSlug);
 }
 
+function previouslyCollapsed(
+  group: readonly ActivityListing[],
+  previous: ReadonlyMap<string, ActivityPath> | undefined,
+  orgSlug: string,
+  areaSlug: string,
+  retainedIds: ReadonlySet<string> | undefined,
+  retained: boolean,
+): ActivityListing | undefined {
+  return group
+    .filter((listing) => {
+      const isRetained = retainedIds?.has(listing.activity.id) ?? false;
+      if (isRetained !== retained) {
+        return false;
+      }
+      const previousPath = previous?.get(listing.activity.id);
+      return samePlace(previousPath, orgSlug, areaSlug) && previousPath.activitySlug === '';
+    })
+    .sort((left, right) => left.activity.id.localeCompare(right.activity.id))[0];
+}
+
 /**
  * Paths for the listings the build exports.
  * `/{organiser}/{area}/{activity}/`, or `/{organiser}/{area}/` when that
@@ -270,11 +299,14 @@ function samePlace(path: ActivityPath | undefined, orgSlug: string, areaSlug: st
  * already owns `/{organiser}/{area}/` keeps it when another activity is
  * added, and an activity that already has its own slug does not later
  * collapse onto the area. A slug kept from the previous build stays put.
+ * `retainedIds` are activities that have left. Their slugs stay reserved,
+ * and a venue URL they still own is not given to whoever is published now.
  */
 export function activityPathsFor(
   listings: readonly ActivityListing[],
   previous?: ReadonlyMap<string, ActivityPath>,
   previousOrgSlugs?: ReadonlyMap<string, string>,
+  retainedIds?: ReadonlySet<string>,
 ): ReadonlyMap<string, ActivityPath> {
   const orgSlugs = assignOrgSlugs(listings, previousOrgSlugs);
   const groups = new Map<string, ActivityListing[]>();
@@ -289,21 +321,28 @@ export function activityPathsFor(
   const paths = new Map<string, ActivityPath>();
   for (const [key, group] of groups) {
     const [orgSlug, areaSlug] = key.split('\n');
-    const owner = group
-      .filter((listing) => {
-        const previousPath = previous?.get(listing.activity.id);
-        return samePlace(previousPath, orgSlug, areaSlug) && previousPath.activitySlug === '';
-      })
-      .sort((left, right) => left.activity.id.localeCompare(right.activity.id))[0];
+    const present = new Set(group.map((listing) => listing.activity.id));
+    const used = new Set<string>();
+    if (previous && retainedIds) {
+      for (const [id, path] of previous) {
+        if (!retainedIds.has(id) || present.has(id) || !samePlace(path, orgSlug, areaSlug)) {
+          continue;
+        }
+        used.add(path.activitySlug);
+      }
+    }
+    const owner = previouslyCollapsed(group, previous, orgSlug, areaSlug, retainedIds, false)
+      ?? previouslyCollapsed(group, previous, orgSlug, areaSlug, retainedIds, true);
     const alone = group.length === 1 ? group[0] : null;
     const previousAlone = alone ? previous?.get(alone.activity.id) : undefined;
     const alreadyHasSlug = samePlace(previousAlone, orgSlug, areaSlug) && previousAlone.activitySlug !== '';
     const collapseAlone = !owner
       && alone !== null
       && !alreadyHasSlug
+      && !used.has('')
       && nameStartsWithOrg(englishSlug(listingTitle('en', alone)), orgSlug);
-    const used = new Set<string>();
     if (owner) {
+      used.add('');
       paths.set(owner.activity.id, pathFor(kindSlugFor(owner), orgSlug, areaSlug, ''));
     }
     if (!collapseAlone && previous) {

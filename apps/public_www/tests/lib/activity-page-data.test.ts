@@ -37,13 +37,13 @@ describe('activity page data', () => {
     clearCatalogueCacheForTests();
   });
 
-  it('links the breadcrumb through the hub and the landing page when there is one', () => {
+  it('links the breadcrumb to the organiser, and to search when the page has no path', () => {
     const landingTypeIds = catalogueCategories().map((category) => category.typeId);
     const items = activityBreadcrumbItems('en', listing, copy, landingTypeIds);
 
     expect(items[0]).toEqual({ label: 'Home', href: '/en/' });
-    expect(items[1]).toEqual({ label: 'Activities', href: '/en/activities/' });
-    expect(items[2].href).toMatch(/^\/en\/(classes|camps|places|nurseries|eat)\/$/);
+    expect(items[1].label).toBe(listing.organization.name);
+    expect(items[1].href).toContain(`org=${listing.organization.id}`);
 
     const onPage = activityBreadcrumbItems(
       'en',
@@ -111,10 +111,11 @@ describe('activity page data', () => {
     expect(trail.itemListElement.map((item) => item.name)).toEqual(['Home', 'Stanley Main Beach']);
   });
 
-  it('falls back to a type search when the type has no landing page', () => {
+  it('keeps the organiser trail when the activity has no landing page', () => {
     const items = activityBreadcrumbItems('en', listing, copy, []);
 
-    expect(items[2].href).toMatch(/^\/en\/search\//);
+    expect(items.map((item) => item.label)).toEqual(['Home', listing.organization.name]);
+    expect(items[1].href).toContain('/en/search/');
   });
 
   it('writes a meta description from the listing facts within the length limit', () => {

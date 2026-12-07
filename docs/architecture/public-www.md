@@ -326,6 +326,18 @@ Source: [`apps/public_www`](../../apps/public_www).
   activity URL still lands on a page, and they are indexed from two. A slug
   kept from the previous build stays put when another activity is added
   or removed, including one that leaves the catalogue and comes back.
+  A slug or venue URL that still belongs to an activity which has left
+  is not given to a different activity, and a new organiser does not take
+  the slug of an organiser that has left. The public
+  `/activity-pages.json` lists only the pages this build exports.
+  Departed ids stay in the digest, not in that file. On staging, an
+  organiser page counts every listing that organiser has in the fixture.
+  The build still pre-renders sixty activity pages. A snapshot build
+  reads `<snapshot>.activity-pages.json` beside the snapshot, and a
+  fixture build reads `fixtures/previous-activity-pages.json`, so those
+  URLs stay put when a name changes. The digest script retries its
+  download of the live path table three times, waiting up to 180 seconds
+  each time, and also reads a digest already present under `RUNNER_TEMP`.
   That path table is stored inside
   `releases/production-catalogue-digests.json`, which the promote
   workflow already uploads. Paths from the previous three-part shape
@@ -339,7 +351,11 @@ Source: [`apps/public_www`](../../apps/public_www).
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).
   An organiser page limits those links, and its search link, to that
-  organiser.
+  organiser. The search shows that organiser as a filter that can be
+  removed. An area link that would open one collapsed activity while
+  counting several listings goes to that search instead. A one-activity
+  organiser says "1 activity", and the `?id=` page uses the organiser
+  trail.
   The home page also links twelve activities.
 - **Offered topics:** the wizard and the search panel offer only topics
   with at least one class or camp in the catalogue (`offeredTopicIds()`,

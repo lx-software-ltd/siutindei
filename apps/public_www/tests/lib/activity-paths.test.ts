@@ -206,6 +206,72 @@ describe('activity paths', () => {
     );
   });
 
+  it('does not give a departed activity or organiser slug to someone else', () => {
+    const sailing = listing(
+      'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      'Saturday sailing',
+      'Harbour Club',
+      { orgId: 'org-harbour' },
+    );
+    const kayak = listing('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Kayak', 'Harbour Club', {
+      orgId: 'org-harbour',
+    });
+    const first = activityPathsFor([sailing, kayak]);
+    const kayakPath = first.get(kayak.activity.id);
+    const replacement = listing('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Kayak', 'Harbour Club', {
+      orgId: 'org-harbour',
+    });
+    const next = activityPathsFor(
+      [sailing, replacement],
+      new Map([
+        [sailing.activity.id, first.get(sailing.activity.id)!],
+        [kayak.activity.id, kayakPath!],
+      ]),
+      new Map([['org-harbour', 'harbour-club']]),
+      new Set([kayak.activity.id]),
+    );
+    expect(next.get(sailing.activity.id)?.activitySlug).toBe(first.get(sailing.activity.id)?.activitySlug);
+    expect(next.get(replacement.activity.id)?.activitySlug).not.toBe('kayak');
+
+    const beachId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const beach = activityPathsFor([
+      listing(beachId, 'Stanley Main Beach', 'Stanley Main Beach', {
+        orgId: 'org-beach',
+        kind: 'place',
+      }),
+    ]);
+    const cafeId = 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const cafe = activityPathsFor(
+      [listing(cafeId, 'Stanley Main Beach Cafe', 'Stanley Main Beach', { orgId: 'org-beach', kind: 'eat' })],
+      beach,
+      new Map([['org-beach', 'stanley-main-beach']]),
+      new Set([beachId]),
+    );
+    expect(cafe.get(cafeId)?.pathname).not.toBe('/stanley-main-beach/stanley');
+
+    const returned = activityPathsFor(
+      [
+        listing(beachId, 'Stanley Main Beach', 'Stanley Main Beach', { orgId: 'org-beach', kind: 'place' }),
+        listing(cafeId, 'Stanley Main Beach Cafe', 'Stanley Main Beach', { orgId: 'org-beach', kind: 'eat' }),
+      ],
+      new Map([
+        [beachId, beach.get(beachId)!],
+        [cafeId, { ...cafe.get(cafeId)!, activitySlug: '', pathname: '/stanley-main-beach/stanley' }],
+      ]),
+      new Map([['org-beach', 'stanley-main-beach']]),
+      new Set([beachId]),
+    );
+    expect(returned.get(cafeId)?.pathname).toBe('/stanley-main-beach/stanley');
+    expect(returned.get(beachId)?.activitySlug).not.toBe('');
+
+    const taken = activityPathsFor(
+      [listing('dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'One', 'Harbour Club', { orgId: 'org-new' })],
+      undefined,
+      new Map([['org-gone', 'harbour-club']]),
+    );
+    expect(taken.get('dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.orgSlug).not.toBe('harbour-club');
+  });
+
   it('does not reuse a three-part path from the previous build', () => {
     const fresh = activityPathsFor(
       [listing('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Saturday sailing', 'Harbour Club')],

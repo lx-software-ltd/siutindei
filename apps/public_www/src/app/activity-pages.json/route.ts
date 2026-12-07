@@ -1,4 +1,4 @@
-import { activityPagesPayload } from '@/lib/activities/catalogue-snapshot';
+import { activityPagesPayload } from '@/lib/activities/activity-pages-payload';
 
 export const dynamic = 'force-static';
 

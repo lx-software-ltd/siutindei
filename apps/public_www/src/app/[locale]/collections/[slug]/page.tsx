@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { DirectoryLanding } from '@/components/pages/directory-landing';
-import { formatContentTemplate } from '@/content/content-field-utils';
+import { formatContentTemplate, templateForCount } from '@/content/content-field-utils';
 import { SUPPORTED_LOCALES } from '@/content/locales';
 import { collectionPageFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import { catalogueListings, EXPORT_PLACEHOLDER_ID } from '@/lib/activities/catalogue-snapshot';
@@ -61,10 +61,17 @@ export default async function CollectionPage({ params }: CollectionRouteProps) {
       locale={locale}
       content={content}
       heading={name}
-      intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
-        count: page?.listings.length ?? 0,
-        collectionLower: name.toLocaleLowerCase(locale),
-      })}
+      intro={formatContentTemplate(
+        templateForCount(
+          page?.listings.length ?? 0,
+          content.directory.collectionIntroTemplate,
+          content.directory.collectionIntroSingleTemplate,
+        ),
+        {
+          count: page?.listings.length ?? 0,
+          collectionLower: name.toLocaleLowerCase(locale),
+        },
+      )}
       path={path}
       breadcrumbs={[
         { label: content.activityDetail.homeLabel, href: localizePath(ROUTES.home, locale) },

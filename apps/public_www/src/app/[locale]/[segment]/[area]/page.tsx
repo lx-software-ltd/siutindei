@@ -5,7 +5,7 @@ import {
   StaticActivityPage,
   staticActivityMetadata,
 } from '@/components/pages/static-activity-page';
-import { formatContentTemplate } from '@/content/content-field-utils';
+import { formatContentTemplate, templateForCount } from '@/content/content-field-utils';
 import { SUPPORTED_LOCALES } from '@/content/locales';
 import {
   areaSlugForAreaId,
@@ -122,7 +122,14 @@ export async function generateMetadata({ params }: SegmentAreaRouteProps): Promi
       locale,
       path: canonical,
       title: formatContentTemplate(content.seo.organiserArea.titleTemplate, values),
-      description: formatContentTemplate(content.seo.organiserArea.descriptionTemplate, values),
+      description: formatContentTemplate(
+        templateForCount(
+          organiserArea.listings.length,
+          content.seo.organiserArea.descriptionTemplate,
+          content.seo.organiserArea.descriptionSingleTemplate,
+        ),
+        values,
+      ),
       siteName: getSiteConfig().siteName,
       socialImage: {
         url: content.seo.defaultSocialImage,
@@ -195,10 +202,17 @@ export default async function SegmentAreaPage({ params }: SegmentAreaRouteProps)
           organiser: orgName,
           place: areaLabel,
         })}
-        intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
-          count: organiserArea.listings.length,
-          collectionLower: lowerCategory(locale, orgName),
-        })}
+        intro={formatContentTemplate(
+          templateForCount(
+            organiserArea.listings.length,
+            content.directory.collectionIntroTemplate,
+            content.directory.collectionIntroSingleTemplate,
+          ),
+          {
+            count: organiserArea.listings.length,
+            collectionLower: lowerCategory(locale, orgName),
+          },
+        )}
         path={path}
         breadcrumbs={[
           { label: content.activityDetail.homeLabel, href: localizePath(ROUTES.home, locale) },
@@ -231,10 +245,17 @@ export default async function SegmentAreaPage({ params }: SegmentAreaRouteProps)
       locale={locale}
       content={content}
       heading={kindLabel}
-      intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
-        count: kindListings.length,
-        collectionLower: kindLabel.toLocaleLowerCase(locale),
-      })}
+      intro={formatContentTemplate(
+        templateForCount(
+          kindListings.length,
+          content.directory.collectionIntroTemplate,
+          content.directory.collectionIntroSingleTemplate,
+        ),
+        {
+          count: kindListings.length,
+          collectionLower: kindLabel.toLocaleLowerCase(locale),
+        },
+      )}
       path={path}
       breadcrumbs={[
         { label: content.activityDetail.homeLabel, href: localizePath(ROUTES.home, locale) },

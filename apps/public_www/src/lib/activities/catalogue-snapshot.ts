@@ -7,14 +7,10 @@ import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices'
 import { getSearchConfig } from '@/lib/site-config';
 
 import {
-  organiserSlugsFromPayload,
-  stickyActivityPaths,
-} from './activity-path-table';
-import {
   activityPathsFor,
-  retainedActivityPathnames,
   type ActivityPath,
 } from './activity-paths';
+import { readPreviousActivityPaths } from './previous-activity-paths';
 import { organiserPages, type OrganiserPage } from './organiser-pages';
 import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
@@ -72,9 +68,12 @@ interface Catalogue {
   readonly all: readonly ActivityListing[];
   /** The listings the build pre-renders. */
   readonly pages: readonly ActivityListing[];
-  /** Pre-rendered id to its kind / area / name path. */
+  /** Every listing's path, including ones this build does not pre-render. */
   readonly paths: ReadonlyMap<string, ActivityPath>;
-  /** Pathname to id, so a page can find its listing without scanning. */
+  /** Ids that have a static activity page. */
+  readonly exportedIds: ReadonlySet<string>;
+  readonly byId: ReadonlyMap<string, ActivityListing>;
+  /** Pathname to id, for the pages this build exports. */
   readonly idByPath: ReadonlyMap<string, string>;
 }
 
@@ -194,32 +193,17 @@ function loadCatalogue(): Catalogue {
     );
   }
   const previous = readPreviousActivityPaths();
-  const paths = activityPathsFor(capped, previous?.paths, previous?.orgSlugs);
+  const paths = activityPathsFor(listings, previous?.paths, previous?.orgSlugs, previous?.retainedIds);
+  const exportedIds = new Set(capped.map((listing) => listing.activity.id));
+  const byId = new Map(listings.map((listing) => [listing.activity.id, listing]));
   const idByPath = new Map<string, string>();
-  for (const [id, path] of paths) {
-    idByPath.set(path.pathname, id);
+  for (const [id, activityPath] of paths) {
+    if (exportedIds.has(id)) {
+      idByPath.set(activityPath.pathname, id);
+    }
   }
-  cachedCatalogue = { all: listings, pages: capped, paths, idByPath };
+  cachedCatalogue = { all: listings, pages: capped, paths, exportedIds, byId, idByPath };
   return cachedCatalogue;
-}
-
-function readPreviousActivityPaths(): {
-  readonly paths: ReadonlyMap<string, ActivityPath>;
-  readonly orgSlugs: ReadonlyMap<string, string>;
-} | undefined {
-  const filePath = process.env.PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS?.trim();
-  if (!filePath || !existsSync(filePath)) {
-    return undefined;
-  }
-  try {
-    const payload = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
-    return {
-      paths: stickyActivityPaths(payload),
-      orgSlugs: organiserSlugsFromPayload(payload),
-    };
-  } catch {
-    return undefined;
-  }
 }
 
 /** Every activity of the catalogue in the public area scope, grouped. */
@@ -228,7 +212,12 @@ export function catalogueListings(): readonly ActivityListing[] {
 }
 
 export function catalogueListing(activityId: string): ActivityListing | null {
-  return catalogueListings().find((listing) => listing.activity.id === activityId) ?? null;
+  return loadCatalogue().byId.get(activityId) ?? null;
+}
+
+/** The path assigned to an activity, including one this build does not pre-render. */
+export function cataloguePathFor(activityId: string): ActivityPath | null {
+  return loadCatalogue().paths.get(activityId) ?? null;
 }
 
 export function catalogueActivityIds(): readonly string[] {
@@ -236,54 +225,16 @@ export function catalogueActivityIds(): readonly string[] {
 }
 
 export function activityPathFor(activityId: string): ActivityPath | null {
-  return loadCatalogue().paths.get(activityId) ?? null;
+  const catalogue = loadCatalogue();
+  if (!catalogue.exportedIds.has(activityId)) {
+    return null;
+  }
+  return catalogue.paths.get(activityId) ?? null;
 }
 
-export function activityPagesPayload(): {
-  readonly orgs: readonly string[];
-  readonly areas: readonly string[];
-  readonly orgIds: Readonly<Record<string, number>>;
-  readonly paths: Readonly<Record<string, readonly [number, number, string?]>>;
-  readonly retained: Readonly<Record<string, string>>;
-  readonly retainedOrgIds: Readonly<Record<string, string>>;
-} {
-  const orgs: string[] = [];
-  const areas: string[] = [];
-  const orgIndex = new Map<string, number>();
-  const areaIndex = new Map<string, number>();
-  const orgIds: Record<string, number> = {};
-  const paths: Record<string, [number, number] | [number, number, string]> = {};
-  const entries = [...loadCatalogue().paths.entries()].sort(([left], [right]) => left.localeCompare(right));
-  for (const [id, path] of entries) {
-    let orgAt = orgIndex.get(path.orgSlug);
-    if (orgAt === undefined) {
-      orgAt = orgs.length;
-      orgs.push(path.orgSlug);
-      orgIndex.set(path.orgSlug, orgAt);
-    }
-    const listing = catalogueListing(id);
-    if (listing) {
-      orgIds[listing.organization.id] = orgAt;
-    }
-    let areaAt = areaIndex.get(path.areaSlug);
-    if (areaAt === undefined) {
-      areaAt = areas.length;
-      areas.push(path.areaSlug);
-      areaIndex.set(path.areaSlug, areaAt);
-    }
-    paths[id] = path.activitySlug ? [orgAt, areaAt, path.activitySlug] : [orgAt, areaAt];
-  }
-  const previous = readPreviousActivityPaths();
-  const retained = retainedActivityPathnames(previous?.paths, new Set(Object.keys(paths)));
-  const retainedOrgIds: Record<string, string> = {};
-  if (previous) {
-    for (const [orgId, slug] of previous.orgSlugs) {
-      if (orgIds[orgId] === undefined) {
-        retainedOrgIds[orgId] = slug;
-      }
-    }
-  }
-  return { orgs, areas, orgIds, paths, retained, retainedOrgIds };
+/** The built catalogue. The public path file is assembled from this. */
+export function catalogueState(): Catalogue {
+  return loadCatalogue();
 }
 
 export function catalogueListingByPath(
@@ -302,7 +253,10 @@ export function catalogueActivityParams(): Array<{
   area: string;
   activity: string;
 }> {
-  const paths = [...loadCatalogue().paths.values()].filter((path) => path.activitySlug !== '');
+  const catalogue = loadCatalogue();
+  const paths = [...catalogue.paths.entries()]
+    .filter(([id, path]) => catalogue.exportedIds.has(id) && path.activitySlug !== '')
+    .map(([, path]) => path);
   const exported =
     paths.length > 0
       ? paths
@@ -324,30 +278,42 @@ export function catalogueActivityParams(): Array<{
 }
 
 export function catalogueSegmentSlugs(): readonly string[] {
-  const paths = loadCatalogue().paths;
-  if (paths.size === 0) {
+  const pages = catalogueOrganiserPages();
+  if (pages.length === 0 && loadCatalogue().exportedIds.size === 0) {
     return [];
   }
-  const present = new Set([...paths.values()].map((path) => path.kindSlug));
+  const present = new Set<string>();
+  const catalogue = loadCatalogue();
+  for (const id of catalogue.exportedIds) {
+    const path = catalogue.paths.get(id);
+    if (path) {
+      present.add(path.kindSlug);
+    }
+  }
   const kinds = KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
-  const orgs = new Set([...paths.values()].map((path) => path.orgSlug).filter(Boolean));
-  return [...kinds, ...[...orgs].sort()];
+  return [...kinds, ...pages.map((page) => page.orgSlug)];
 }
 
 export function catalogueDirectoryParams(): Array<{ segment: string; area: string }> {
   const seen = new Set<string>();
   const pairs: Array<{ segment: string; area: string }> = [];
-  for (const path of loadCatalogue().paths.values()) {
-    for (const segment of [path.kindSlug, path.orgSlug]) {
-      if (!segment) {
-        continue;
-      }
-      const key = `${segment}/${path.areaSlug}`;
-      if (seen.has(key)) {
-        continue;
-      }
-      seen.add(key);
-      pairs.push({ segment, area: path.areaSlug });
+  const add = (segment: string, area: string) => {
+    const key = `${segment}/${area}`;
+    if (!segment || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    pairs.push({ segment, area });
+  };
+  const catalogue = loadCatalogue();
+  for (const [id, path] of catalogue.paths) {
+    if (catalogue.exportedIds.has(id)) {
+      add(path.kindSlug, path.areaSlug);
+    }
+  }
+  for (const page of catalogueOrganiserPages()) {
+    for (const area of page.areas) {
+      add(page.orgSlug, area.areaSlug);
     }
   }
   return pairs;
@@ -355,7 +321,14 @@ export function catalogueDirectoryParams(): Array<{ segment: string; area: strin
 
 export function catalogueOrganiserPages(): readonly OrganiserPage[] {
   const catalogue = loadCatalogue();
-  return organiserPages(catalogue.pages, catalogue.paths);
+  const exportedOrgs = new Set<string>();
+  for (const id of catalogue.exportedIds) {
+    const slug = catalogue.paths.get(id)?.orgSlug;
+    if (slug) {
+      exportedOrgs.add(slug);
+    }
+  }
+  return organiserPages(catalogue.all, catalogue.paths).filter((page) => exportedOrgs.has(page.orgSlug));
 }
 
 function hasEnoughListings(category: CatalogueCategory): boolean {

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -105,6 +106,104 @@ def _write_pages(tmp_path: Path, pages: dict) -> Path:
     path = tmp_path / "activity-pages.json"
     path.write_text(json.dumps(pages), encoding="utf-8")
     return path
+
+
+def test_embed_keeps_departed_slugs_out_of_the_public_table(tmp_path: Path) -> None:
+    previous_pages = {
+        "orgs": ["harbour-club", "gone-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0, "org-gone": 1},
+        "paths": {
+            "a1": [0, 0, "sailing"],
+            "a2": [0, 0, "kayak"],
+        },
+        "retained": {"a0": "/harbour-club/stanley/old"},
+        "retainedOrgIds": {"org-older": "older-club"},
+    }
+    digest = tmp_path / "digests.json"
+    digest.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, previous_pages),
+        encoding="utf-8",
+    )
+    public = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0},
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+
+    assert (
+        catalogue_snapshot_digests.embed_activity_pages(
+            digest, _write_pages(tmp_path, public)
+        )
+        == 0
+    )
+
+    stored = json.loads(digest.read_text(encoding="utf-8"))["activityPages"]
+    assert stored["paths"] == public["paths"]
+    assert stored["retained"]["a2"] == "/harbour-club/stanley/kayak"
+    assert stored["retained"]["a0"] == "/harbour-club/stanley/old"
+    assert stored["retainedOrgIds"]["org-gone"] == "gone-club"
+    assert stored["retainedOrgIds"]["org-older"] == "older-club"
+    assert "org-1" not in stored["retainedOrgIds"]
+
+
+def test_previous_pages_come_from_the_workflow_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+    runner = tmp_path / "runner"
+    (runner / "promote-inputs").mkdir(parents=True)
+    previous = runner / "promote-inputs" / "previous-catalogue-digests.json"
+    previous.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, pages),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("CATALOGUE_DIGEST_PREVIOUS_PATH", raising=False)
+    monkeypatch.setenv("RUNNER_TEMP", str(runner))
+    written = tmp_path / "current.json"
+
+    assert catalogue_snapshot_digests.main([str(FIXTURE), str(written)]) == 0
+
+    assert json.loads(written.read_text(encoding="utf-8"))["activityPages"] == pages
+
+
+def test_previous_download_retries_after_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {"orgs": ["harbour-club"], "areas": ["stanley"], "paths": {"a1": [0, 0]}}
+    downloaded = tmp_path / "downloaded.json"
+    downloaded.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, pages),
+        encoding="utf-8",
+    )
+    calls = {"count": 0}
+
+    def flaky(command, **kwargs):
+        calls["count"] += 1
+        destination = Path(command[-1])
+        if calls["count"] == 1:
+            return subprocess.CompletedProcess(command, 1, "", "slow")
+        destination.write_bytes(downloaded.read_bytes())
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.delenv("CATALOGUE_DIGEST_PREVIOUS_PATH", raising=False)
+    monkeypatch.delenv("RUNNER_TEMP", raising=False)
+    monkeypatch.setenv("STAGING_BUCKET", "example-bucket")
+    monkeypatch.setenv("CATALOGUE_DIGEST_RETRY_SECONDS", "0")
+    monkeypatch.setattr(catalogue_snapshot_digests.subprocess, "run", flaky)
+    written = tmp_path / "current.json"
+
+    assert catalogue_snapshot_digests.main([str(FIXTURE), str(written)]) == 0
+
+    assert calls["count"] == 2
+    assert json.loads(written.read_text(encoding="utf-8"))["activityPages"][
+        "paths"
+    ] == {"a1": [0, 0]}
 
 
 def test_digest_file_is_byte_stable(tmp_path: Path) -> None:

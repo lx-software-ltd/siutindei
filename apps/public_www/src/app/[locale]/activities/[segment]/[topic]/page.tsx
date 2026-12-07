@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { DirectoryLanding } from '@/components/pages/directory-landing';
-import { formatContentTemplate } from '@/content/content-field-utils';
+import { formatContentTemplate, templateForCount } from '@/content/content-field-utils';
 import { areaTopicPath, neighbourhoodForAreaSlug } from '@/lib/activities/activity-paths';
 import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPageBySlug } from '@/lib/activities/area-pages';
 import { catalogueListings } from '@/lib/activities/catalogue-snapshot';
@@ -70,10 +70,17 @@ export default async function AreaTopicPage({ params }: AreaTopicRouteProps) {
       locale={locale}
       content={content}
       heading={topicName}
-      intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
-        count: category?.listings.length ?? 0,
-        collectionLower: topicName.toLocaleLowerCase(locale),
-      })}
+      intro={formatContentTemplate(
+        templateForCount(
+          category?.listings.length ?? 0,
+          content.directory.collectionIntroTemplate,
+          content.directory.collectionIntroSingleTemplate,
+        ),
+        {
+          count: category?.listings.length ?? 0,
+          collectionLower: topicName.toLocaleLowerCase(locale),
+        },
+      )}
       path={path}
       breadcrumbs={[
         { label: content.activityDetail.homeLabel, href: localizePath(ROUTES.home, locale) },

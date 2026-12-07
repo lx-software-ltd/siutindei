@@ -15,12 +15,13 @@ interface SearchResultsSummaryProps {
   readonly filters: SearchFiltersState;
   readonly total: number | null;
   readonly isLoading: boolean;
+  readonly organizationLabel?: string | null;
   readonly onApply: (next: SearchFiltersState) => void;
   readonly viewToggle?: ReactNode;
 }
 
-/** The one filter phones cannot see or change in the search bar or the filter row. */
-const PHONE_CHIP_ID = 'query';
+/** Filters phones cannot see in the search bar or the filter row. */
+const PHONE_CHIP_IDS = new Set(['query', 'org']);
 
 export function resultCountText(
   copy: Pick<SiteContent['searchPage'], 'resultCountLabel' | 'resultCountSingleLabel'>,
@@ -43,12 +44,13 @@ export function SearchResultsSummary({
   filters,
   total,
   isLoading,
+  organizationLabel = null,
   onApply,
   viewToggle,
 }: SearchResultsSummaryProps) {
-  const chips = activeFilters(locale, filters, copy);
+  const chips = activeFilters(locale, filters, copy, organizationLabel);
   const removable = chips.filter((chip) => chip.without !== null);
-  const showsOnPhones = chips.some((chip) => chip.id === PHONE_CHIP_ID);
+  const showsOnPhones = chips.some((chip) => PHONE_CHIP_IDS.has(chip.id));
 
   return (
     <div
@@ -65,7 +67,7 @@ export function SearchResultsSummary({
       </p>
       <ul aria-label={copy.activeFiltersLabel} className="flex min-w-0 flex-wrap items-center gap-2">
         {chips.map((chip) => (
-          <li key={chip.id} className={chip.id === PHONE_CHIP_ID ? '' : 'max-md:hidden'}>
+            <li key={chip.id} className={PHONE_CHIP_IDS.has(chip.id) ? '' : 'max-md:hidden'}>
             {chip.without ? (
               <button
                 type="button"

@@ -206,6 +206,7 @@ describe('search-params', () => {
     const parsed = parseSearchFiltersFromQuery(new URLSearchParams(query));
 
     expect(parsed.organizationId).toBe(organizationId);
+    expect(activeRefinementCount(parsed)).toBe(1);
     expect(filtersToApiParams(parsed).organizationIds).toEqual([organizationId]);
     expect(parseSearchFiltersFromQuery(new URLSearchParams('org=not-an-id')).organizationId).toBeUndefined();
   });

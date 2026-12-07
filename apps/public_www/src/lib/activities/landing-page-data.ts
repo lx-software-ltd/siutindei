@@ -21,10 +21,12 @@ import {
   activityPathFor,
   catalogueKindPages,
   catalogueListings,
+  cataloguePathFor,
   catalogueTopicPages,
   latestUpdate,
   type CatalogueCategory,
 } from './catalogue-snapshot';
+import type { ActivityPath } from './activity-paths';
 import { listingVariants } from './group-listings';
 import { listingTitle } from './listing-utils';
 import { classPriceEquivalent, formatDisplayedAmount, listingPrices } from './price-format';
@@ -95,12 +97,14 @@ export function organiserBrowseGroups(
   listings: readonly ActivityListing[],
   organizationId: string,
   orgSlug: string,
+  pathOf: (activityId: string) => ActivityPath | null = cataloguePathFor,
 ): readonly CategoryLinkGroup[] {
   const search = (extra: Partial<SearchFiltersState>): string =>
     buildSearchPageHref(locale, { ...DEFAULT_SEARCH_FILTERS, organizationId, ...extra }, { view: 'list' });
   const kinds = new Map<string, { label: string; count: number; kind: string }>();
   const topics = new Map<string, { label: string; count: number }>();
   const areas = new Map<string, { label: string; count: number }>();
+  const collapsedAreas = new Set<string>();
   for (const listing of listings) {
     const kindPage = kindPageForKind(listing.activity.kind);
     if (kindPage) {
@@ -124,6 +128,9 @@ export function organiserBrowseGroups(
         count: 0,
       };
       areas.set(areaSlug, { ...current, count: current.count + 1 });
+      if (pathOf(listing.activity.id)?.activitySlug === '') {
+        collapsedAreas.add(areaSlug);
+      }
     }
   }
   const groups: CategoryLinkGroup[] = [];
@@ -155,12 +162,21 @@ export function organiserBrowseGroups(
     groups.push({
       id: 'areas',
       heading: copy.organiserAreasHeading,
-      links: [...areas.entries()].map(([areaSlug, area]) => ({
-        typeId: areaSlug,
-        label: area.label,
-        href: organiserAreaPath(locale, orgSlug, areaSlug),
-        count: area.count,
-      })),
+      links: [...areas.entries()].map(([areaSlug, area]) => {
+        const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+        const href = collapsedAreas.has(areaSlug) && area.count > 1
+          ? search({
+              regionId: neighbourhood?.regionId ?? null,
+              neighbourhoodId: neighbourhood?.id ?? null,
+            })
+          : organiserAreaPath(locale, orgSlug, areaSlug);
+        return {
+          typeId: areaSlug,
+          label: area.label,
+          href,
+          count: area.count,
+        };
+      }),
     });
   }
   return groups;

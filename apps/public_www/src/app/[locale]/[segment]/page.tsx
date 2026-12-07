@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import { CatalogueCategoryLanding } from '@/components/pages/catalogue-category-landing';
 import { DirectoryLanding } from '@/components/pages/directory-landing';
-import { formatContentTemplate } from '@/content/content-field-utils';
+import { formatContentTemplate, templateForCount } from '@/content/content-field-utils';
 import { SUPPORTED_LOCALES } from '@/content/locales';
 import {
   isKindPageSlug,
@@ -93,10 +93,17 @@ export async function generateMetadata({ params }: SegmentRouteProps): Promise<M
       locale,
       path: canonical,
       title: formatContentTemplate(content.seo.organiser.titleTemplate, { organiser: orgName }),
-      description: formatContentTemplate(content.seo.organiser.descriptionTemplate, {
-        count: organiser.listings.length,
-        organiser: orgName,
-      }),
+      description: formatContentTemplate(
+        templateForCount(
+          organiser.listings.length,
+          content.seo.organiser.descriptionTemplate,
+          content.seo.organiser.descriptionSingleTemplate,
+        ),
+        {
+          count: organiser.listings.length,
+          organiser: orgName,
+        },
+      ),
       siteName: getSiteConfig().siteName,
       socialImage: {
         url: content.seo.defaultSocialImage,
@@ -131,10 +138,17 @@ export default async function SegmentPage({ params }: SegmentRouteProps) {
         locale={locale}
         content={content}
         heading={orgName}
-        intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
-          count: organiser.listings.length,
-          collectionLower: lowerCategory(locale, orgName),
-        })}
+        intro={formatContentTemplate(
+          templateForCount(
+            organiser.listings.length,
+            content.directory.collectionIntroTemplate,
+            content.directory.collectionIntroSingleTemplate,
+          ),
+          {
+            count: organiser.listings.length,
+            collectionLower: lowerCategory(locale, orgName),
+          },
+        )}
         path={path}
         breadcrumbs={[
           { label: content.activityDetail.homeLabel, href: localizePath(ROUTES.home, locale) },

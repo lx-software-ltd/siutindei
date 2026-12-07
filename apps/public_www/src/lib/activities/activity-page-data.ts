@@ -1,27 +1,21 @@
 import type { Locale } from '@/content/locales';
-import { homeWizardChoices, kindOption, labelForLocale } from '@/lib/home-wizard/choices';
+import { labelForLocale } from '@/lib/home-wizard/choices';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
-import { categoryLandingPath } from './activity-href';
 import {
-  areaSlugForAreaId,
   isKindPageSlug,
-  kindAreaPath,
   neighbourhoodForAreaSlug,
   organiserAreaPath,
   organiserPath,
 } from './activity-paths';
 import { listingVenues } from './group-listings';
-import { kindPageForKind } from './kind-pages';
 import {
   categoryLabelForListing,
-  categoryTypeIdForListing,
   isCatchAllAgeRange,
   listingAgeLabel,
   placeLabelForLocation,
   shortPlaceLabel,
-  TOPIC_KINDS,
 } from './listing-facts';
 import {
   isTemplateDescription,
@@ -49,71 +43,45 @@ interface BreadcrumbCopy {
 }
 
 /**
- * On a pre-rendered activity page the trail follows the URL: Home, the
- * organiser, then the area. The `?id=` page has no organiser path yet, so
- * it keeps Home, the hub, the kind, the topic, and the area.
+ * Home, then the organiser. A pre-rendered path adds the area when this
+ * activity has its own slug. The `?id=` page uses the same organiser trail
+ * and links the organiser to a search of their activities.
  */
 export function activityBreadcrumbItems(
   locale: Locale,
   listing: ActivityListing,
   copy: BreadcrumbCopy,
-  landingTypeIds: readonly string[],
+  _landingTypeIds: readonly string[],
   pathname?: string | null,
 ): readonly ActivityBreadcrumbItem[] {
-  const fromPath = pathname ? organiserBreadcrumbs(locale, listing, copy, pathname) : null;
-  if (fromPath) {
-    return fromPath;
-  }
+  const bits = (pathname ?? '').split('/').filter(Boolean);
+  const onOrganiserPath = bits.length >= 2 && !isKindPageSlug(bits[0]);
+  const orgSlug = onOrganiserPath ? bits[0] : '';
+  const areaSlug = onOrganiserPath ? bits[1] : '';
+  const activitySlug = onOrganiserPath ? (bits[2] ?? '') : '';
+  const orgName = listingOrgName(locale, listing);
+  const title = listingTitle(locale, listing);
   const items: ActivityBreadcrumbItem[] = [
     { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
-    { label: copy.searchLabel, href: localizePath(ROUTES.activities, locale) },
   ];
-  const kind = listing.activity.kind;
-  const kindPage = kindPageForKind(kind);
-  if (kindPage && (landingTypeIds.includes(kindPage.slug) || kindOption(kind))) {
+  const collapsed = onOrganiserPath && activitySlug === '';
+  if (!(collapsed && orgName === title)) {
     items.push({
-      label: labelForLocale(kindPage.labels, locale),
-      href: landingTypeIds.includes(kindPage.slug)
-        ? categoryLandingPath(locale, kindPage.slug)
-        : buildSearchPageHref(locale, { ...DEFAULT_SEARCH_FILTERS, kind }, { view: 'list' }),
-    });
-  }
-  const typeId = TOPIC_KINDS.has(kind) ? categoryTypeIdForListing(listing) : null;
-  const categoryLabel = categoryLabelForListing(locale, listing);
-  if (typeId && categoryLabel) {
-    items.push({
-      label: categoryLabel,
-      href: landingTypeIds.includes(typeId)
-        ? categoryLandingPath(locale, typeId)
+      label: orgName,
+      href: orgSlug
+        ? organiserPath(locale, orgSlug)
         : buildSearchPageHref(
             locale,
-            { ...DEFAULT_SEARCH_FILTERS, activityTypeIds: [typeId] },
+            { ...DEFAULT_SEARCH_FILTERS, organizationId: listing.organization.id },
             { view: 'list' },
           ),
     });
   }
-  const neighbourhood = homeWizardChoices.neighbourhoods.find(
-    (entry) => entry.areaId === listing.location.areaId,
-  );
-  const place = shortPlaceLabel(locale, listing.location);
-  const areaSlug = areaSlugForAreaId(listing.location.areaId) ?? 'other';
-  if (place && kindPage) {
+  if (activitySlug && orgSlug) {
+    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
     items.push({
-      label: place,
-      href: kindAreaPath(locale, kindPage.slug, areaSlug),
-    });
-  } else if (neighbourhood && place) {
-    items.push({
-      label: place,
-      href: buildSearchPageHref(
-        locale,
-        {
-          ...DEFAULT_SEARCH_FILTERS,
-          regionId: neighbourhood.regionId,
-          neighbourhoodId: neighbourhood.id,
-        },
-        { view: 'list' },
-      ),
+      label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+      href: organiserAreaPath(locale, orgSlug, areaSlug),
     });
   }
   return items;
@@ -155,31 +123,6 @@ export function organiserActivityBreadcrumbs(
         href: localizePath(areaCanonical, locale),
       });
     }
-  }
-  return items;
-}
-
-function organiserBreadcrumbs(
-  locale: Locale,
-  listing: ActivityListing,
-  copy: BreadcrumbCopy,
-  pathname: string,
-): readonly ActivityBreadcrumbItem[] | null {
-  const bits = pathname.split('/').filter(Boolean);
-  if (bits.length < 2 || isKindPageSlug(bits[0])) {
-    return null;
-  }
-  const [orgSlug, areaSlug, activitySlug] = bits;
-  const items: ActivityBreadcrumbItem[] = [
-    { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
-    { label: listingOrgName(locale, listing), href: organiserPath(locale, orgSlug) },
-  ];
-  if (activitySlug) {
-    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
-    items.push({
-      label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
-      href: organiserAreaPath(locale, orgSlug, areaSlug),
-    });
   }
   return items;
 }

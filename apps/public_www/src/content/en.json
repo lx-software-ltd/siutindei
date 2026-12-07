@@ -100,6 +100,7 @@
     "guidesHeading": "Guides",
     "guidesIntro": "Each guide is written from listings that are on the site.",
     "collectionIntroTemplate": "{count} listings. Ages, times and prices are the ones the organiser published.",
+    "collectionIntroSingleTemplate": "1 listing. Ages, times and prices are the ones the organiser published.",
     "emptyGuideLabel": "This guide is not on the site.",
     "organiserParagraphs": [
       "A listing is free, and it stays free. Siu Tin Dei is a directory a parent in Stanley started, so families can find classes, camps and places to play without hearing about them at the school gate.",
@@ -159,11 +160,13 @@
     },
     "organiser": {
       "titleTemplate": "{organiser} for children",
-      "descriptionTemplate": "{count} activities from {organiser}. Each page shows ages, times, prices, and how to contact them."
+      "descriptionTemplate": "{count} activities from {organiser}. Each page shows ages, times, prices, and how to contact them.",
+      "descriptionSingleTemplate": "1 activity from {organiser}. Each page shows ages, times, prices, and how to contact them."
     },
     "organiserArea": {
       "titleTemplate": "{organiser} in {place}",
-      "descriptionTemplate": "{count} activities from {organiser} in {place}."
+      "descriptionTemplate": "{count} activities from {organiser} in {place}.",
+      "descriptionSingleTemplate": "1 activity from {organiser} in {place}."
     },
     "activityDetail": {
       "title": "Activity details",
@@ -325,6 +328,7 @@
     "parentVerifiedLabel": "Parent-Verified",
     "resultCountLabel": "{count} activities",
     "resultCountSingleLabel": "1 activity",
+    "organiserFilterLabel": "This organiser",
     "activeFiltersLabel": "Active filters",
     "removeFilterLabel": "Remove filter: {label}",
     "clearFiltersLabel": "Clear all",

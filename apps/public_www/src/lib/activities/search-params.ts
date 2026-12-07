@@ -227,6 +227,7 @@ function parseActivityTypeIds(value: string | null): string[] {
 
 export function activeRefinementCount(filters: SearchFiltersState): number {
   return [
+    filters.organizationId,
     filters.free,
     filters.freeTrial,
     filters.day,
