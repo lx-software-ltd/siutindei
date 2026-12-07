@@ -8,13 +8,14 @@ import type { SiteContent } from '@/content/types';
 import { ActivityDetailPage } from '@/components/pages/activity-detail-page';
 import { staticActivityPath } from '@/lib/activities/activity-href';
 import {
-  activityBreadcrumbItems,
   activityMetaDescription,
   activityStructuredData,
   breadcrumbStructuredData,
+  organiserActivityBreadcrumbs,
   serializeJsonLd,
 } from '@/lib/activities/activity-page-data';
 import { listingImageUrls, listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
+import { catalogueOrganiserPages, activityPathFor } from '@/lib/activities/catalogue-snapshot';
 import { activityIsIndexable } from '@/lib/activities/organiser-pages';
 import { ROUTES } from '@/lib/routes';
 import { buildLocalizedMetadata, getSiteOrigin } from '@/lib/seo';
@@ -95,10 +96,23 @@ export function StaticActivityPage({
   const pagePath = staticActivityPath(locale, pathname);
   const pageUrl = new URL(pagePath, siteOrigin).toString();
   const title = listingTitle(locale, listing);
+  const organiser = catalogueOrganiserPages().find((page) =>
+    page.listings.some((item) => item.activity.id === listing.activity.id),
+  );
+  const crumbItems = organiser
+    ? organiserActivityBreadcrumbs(
+        locale,
+        listing,
+        content.activityDetail,
+        pathname,
+        organiser,
+        (activityId) => activityPathFor(activityId)?.pathname ?? pathname,
+      )
+    : [];
   const course = activityStructuredData(locale, listing, listingImageUrls(listing), pageUrl);
   const breadcrumbs = breadcrumbStructuredData(
     siteOrigin,
-    activityBreadcrumbItems(locale, listing, content.activityDetail, landingTypeIds, pathname),
+    crumbItems,
     { label: title, href: pagePath },
   );
   return (
@@ -112,6 +126,7 @@ export function StaticActivityPage({
         initialListing={listing}
         landingTypeIds={landingTypeIds}
         pagePath={pagePath}
+        breadcrumbItems={crumbItems}
       />
     </>
   );

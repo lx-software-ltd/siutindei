@@ -30,6 +30,11 @@ import {
   pickTranslation,
 } from './listing-utils';
 import { buildSearchPageHref } from './map-search-url';
+import {
+  organiserAreaCanonicalPath,
+  organiserCanonicalPath,
+  type OrganiserPage,
+} from './organiser-pages';
 import { DEFAULT_SEARCH_FILTERS } from './search-params';
 import type { ActivityListing, SearchPricing } from './types';
 
@@ -110,6 +115,46 @@ export function activityBreadcrumbItems(
         { view: 'list' },
       ),
     });
+  }
+  return items;
+}
+
+/**
+ * Crumbs for a pre-rendered activity. Each link goes to that page's
+ * canonical URL. A crumb that would point at this page, or repeat its
+ * title, is left off. The area crumb is only there when the organiser
+ * has another area and this URL is not the activity itself.
+ */
+export function organiserActivityBreadcrumbs(
+  locale: Locale,
+  listing: ActivityListing,
+  copy: BreadcrumbCopy,
+  pathname: string,
+  organiser: OrganiserPage,
+  pathnameOf: (activityId: string) => string,
+): readonly ActivityBreadcrumbItem[] {
+  const bits = pathname.split('/').filter(Boolean);
+  const areaSlug = bits[1] ?? '';
+  const activitySlug = bits[2] ?? '';
+  const title = listingTitle(locale, listing);
+  const orgName = listingOrgName(locale, listing);
+  const items: ActivityBreadcrumbItem[] = [
+    { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
+  ];
+  const orgCanonical = organiserCanonicalPath(organiser, pathnameOf);
+  if (orgCanonical !== pathname && orgName !== title) {
+    items.push({ label: orgName, href: localizePath(orgCanonical, locale) });
+  }
+  const area = organiser.areas.find((item) => item.areaSlug === areaSlug);
+  if (area && !area.collapsedActivityId && organiser.areas.length > 1 && activitySlug) {
+    const areaCanonical = organiserAreaCanonicalPath(organiser, area, pathnameOf);
+    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+    if (areaCanonical !== pathname) {
+      items.push({
+        label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+        href: localizePath(areaCanonical, locale),
+      });
+    }
   }
   return items;
 }

@@ -157,6 +157,14 @@
       "titleTemplate": "{category} for children in {place}",
       "descriptionTemplate": "{count} {categoryLower} listings for children in {placeFull}. Compare who each suits, when it runs, and what it costs, and contact the organiser."
     },
+    "organiser": {
+      "titleTemplate": "{organiser} for children",
+      "descriptionTemplate": "{count} activities from {organiser}. Each page shows ages, times, prices, and how to contact them."
+    },
+    "organiserArea": {
+      "titleTemplate": "{organiser} in {place}",
+      "descriptionTemplate": "{count} activities from {organiser} in {place}."
+    },
     "activityDetail": {
       "title": "Activity details",
       "description": "View schedules, pricing, and contact the provider on Siu Tin Dei."
@@ -472,6 +480,7 @@
     "browseByKindHeading": "Browse by type",
     "browseByTopicHeading": "Browse by topic",
     "browseByAreaHeading": "Where we are open",
+    "organiserAreasHeading": "Its areas",
     "otherKindsHeading": "Other types",
     "otherTopicsHeading": "Other topics",
     "allActivitiesHeading": "All activities",

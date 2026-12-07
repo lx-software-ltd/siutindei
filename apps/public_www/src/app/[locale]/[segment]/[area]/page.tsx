@@ -27,7 +27,7 @@ import {
   listingsForKindPage,
 } from '@/lib/activities/catalogue-snapshot';
 import { KIND_PAGES } from '@/lib/activities/kind-pages';
-import { lowerCategory } from '@/lib/activities/landing-page-data';
+import { lowerCategory, organiserBrowseGroups } from '@/lib/activities/landing-page-data';
 import { listingOrgName } from '@/lib/activities/listing-utils';
 import { isOpenNeighbourhood } from '@/lib/activities/open-areas';
 import {
@@ -114,17 +114,15 @@ export async function generateMetadata({ params }: SegmentAreaRouteProps): Promi
       (activityId) => activityPathFor(activityId)?.pathname ?? `/${segment}/${area}`,
     );
     const values = {
-      category: orgName,
-      categoryLower: lowerCategory(locale, orgName),
+      organiser: orgName,
       place: areaLabel,
-      placeFull: areaLabel,
       count: organiserArea.listings.length,
     };
     return buildLocalizedMetadata({
       locale,
       path: canonical,
-      title: formatContentTemplate(content.seo.activityCategory.titleTemplate, values),
-      description: formatContentTemplate(content.seo.activityCategory.descriptionTemplate, values),
+      title: formatContentTemplate(content.seo.organiserArea.titleTemplate, values),
+      description: formatContentTemplate(content.seo.organiserArea.descriptionTemplate, values),
       siteName: getSiteConfig().siteName,
       socialImage: {
         url: content.seo.defaultSocialImage,
@@ -193,8 +191,8 @@ export default async function SegmentAreaPage({ params }: SegmentAreaRouteProps)
       <DirectoryLanding
         locale={locale}
         content={content}
-        heading={formatContentTemplate(content.seo.activityCategory.titleTemplate, {
-          category: orgName,
+        heading={formatContentTemplate(content.seo.organiserArea.titleTemplate, {
+          organiser: orgName,
           place: areaLabel,
         })}
         intro={formatContentTemplate(content.directory.collectionIntroTemplate, {
@@ -208,8 +206,16 @@ export default async function SegmentAreaPage({ params }: SegmentAreaRouteProps)
         ]}
         current={{ label: areaLabel, href: path }}
         listings={[...organiserArea.listings]}
+        categoryGroups={organiserBrowseGroups(
+          locale,
+          content.activitiesPage,
+          organiser.listings,
+          organiser.orgId,
+          segment,
+        )}
         searchFilters={{
           ...DEFAULT_SEARCH_FILTERS,
+          organizationId: organiser.orgId,
           regionId: neighbourhood?.regionId ?? null,
           neighbourhoodId: neighbourhood?.id ?? null,
         }}

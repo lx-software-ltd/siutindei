@@ -2,7 +2,12 @@ import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
-import { areaActivitiesPath, organiserAreaPath, organiserPath } from '@/lib/activities/activity-paths';
+import {
+  areaActivitiesPath,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+  organiserPath,
+} from '@/lib/activities/activity-paths';
 import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import {
   activityPathFor,
@@ -22,6 +27,11 @@ import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 export const LLMS_TXT_ACTIVITY_LIMIT = 200;
+
+function areaLabel(areaSlug: string): string {
+  const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+  return neighbourhood ? labelForLocale(neighbourhood.labels, 'en') : areaSlug;
+}
 
 function link(siteOrigin: string, label: string, path: string, note?: string): string {
   const url = new URL(path, siteOrigin).toString();
@@ -119,7 +129,7 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
             organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
               ? [link(
                   siteOrigin,
-                  `${name} (${area.areaSlug})`,
+                  `${name} (${areaLabel(area.areaSlug)})`,
                   organiserAreaPath('en', organiser.orgSlug, area.areaSlug),
                   count(area.listings.length),
                 )]

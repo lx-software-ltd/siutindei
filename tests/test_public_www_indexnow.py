@@ -182,6 +182,42 @@ def test_moving_to_organiser_paths_sends_the_sitemap_and_the_old_urls() -> None:
     ) == {"a1": "/beach/stanley"}
 
 
+def test_a_path_move_is_sent_when_the_content_did_not_change() -> None:
+    sitemap = [
+        *indexnow.sitemap_urls(SITEMAP),
+        f"{ORIGIN}/en/other-club/",
+        f"{ORIGIN}/en/harbour-club/",
+        f"{ORIGIN}/en/harbour-club/stanley/",
+    ]
+    previous = {
+        "orgs": ["harbour-club", "other-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0], "a2": [1, 0, "painting"]},
+    }
+    current = {
+        "orgs": ["harbour-club", "other-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"], "a2": [1, 0, "painting"]},
+    }
+
+    urls = indexnow.urls_to_submit(
+        ORIGIN,
+        sitemap,
+        {"a1": "same", "a2": "same"},
+        {"a1": "same", "a2": "same"},
+        indexnow.activity_paths(current),
+        None,
+        previous,
+        current,
+    )
+
+    assert f"{ORIGIN}/en/harbour-club/stanley/" in urls
+    assert f"{ORIGIN}/en/harbour-club/stanley/sailing/" in urls
+    assert f"{ORIGIN}/en/harbour-club/" in urls
+    assert f"{ORIGIN}/en/other-club/" not in urls
+    assert f"{ORIGIN}/en/about/" not in urls
+
+
 def test_changed_activities_send_their_pages_and_the_catalogue_pages() -> None:
     sitemap = indexnow.sitemap_urls(SITEMAP)
 

@@ -71,7 +71,7 @@ describe('organiser pages', () => {
     expect(kennedy && organiserAreaCanonicalPath(page, kennedy, () => '/activity')).toBe(
       '/harbour-club/kennedy-town',
     );
-    expect(activityIsIndexable(listings[1])).toBe(false);
+    expect(activityIsIndexable(listings[1])).toBe(true);
   });
 
   it('keeps a closed organiser noindex even with two activities', () => {

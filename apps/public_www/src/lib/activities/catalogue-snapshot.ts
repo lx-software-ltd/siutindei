@@ -7,9 +7,12 @@ import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices'
 import { getSearchConfig } from '@/lib/site-config';
 
 import {
-  activityPathsFor,
-  activityPathsFromPayload,
   organiserSlugsFromPayload,
+  stickyActivityPaths,
+} from './activity-path-table';
+import {
+  activityPathsFor,
+  retainedActivityPathnames,
   type ActivityPath,
 } from './activity-paths';
 import { organiserPages, type OrganiserPage } from './organiser-pages';
@@ -22,15 +25,7 @@ import { mapActivityListing, type ActivityWireListing } from './map-listing';
 import { compareByNextSession, hongKongToday } from './schedule-dates';
 import type { ActivityListing, ListingKind } from './types';
 
-/**
- * Build-time catalogue for the pre-rendered activity and landing pages.
- *
- * Production reads the snapshot that `CatalogueSnapshotFunction` writes
- * (`PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH`). Staging with the fixture on
- * takes a capped sample of the fixture, so its deploy stays short (#828).
- * Without either the catalogue is empty and only placeholder pages are
- * exported, which the build then deletes.
- */
+/** Build-time catalogue. Production reads the snapshot. Staging uses a capped fixture. */
 
 export const CATALOGUE_SNAPSHOT_PATH_ENV = 'PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH';
 export const CATALOGUE_SNAPSHOT_REQUIRED_ENV = 'PUBLIC_WWW_CATALOGUE_SNAPSHOT_REQUIRED';
@@ -219,7 +214,7 @@ function readPreviousActivityPaths(): {
   try {
     const payload = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
     return {
-      paths: activityPathsFromPayload(payload),
+      paths: stickyActivityPaths(payload),
       orgSlugs: organiserSlugsFromPayload(payload),
     };
   } catch {
@@ -249,6 +244,8 @@ export function activityPagesPayload(): {
   readonly areas: readonly string[];
   readonly orgIds: Readonly<Record<string, number>>;
   readonly paths: Readonly<Record<string, readonly [number, number, string?]>>;
+  readonly retained: Readonly<Record<string, string>>;
+  readonly retainedOrgIds: Readonly<Record<string, string>>;
 } {
   const orgs: string[] = [];
   const areas: string[] = [];
@@ -276,7 +273,17 @@ export function activityPagesPayload(): {
     }
     paths[id] = path.activitySlug ? [orgAt, areaAt, path.activitySlug] : [orgAt, areaAt];
   }
-  return { orgs, areas, orgIds, paths };
+  const previous = readPreviousActivityPaths();
+  const retained = retainedActivityPathnames(previous?.paths, new Set(Object.keys(paths)));
+  const retainedOrgIds: Record<string, string> = {};
+  if (previous) {
+    for (const [orgId, slug] of previous.orgSlugs) {
+      if (orgIds[orgId] === undefined) {
+        retainedOrgIds[orgId] = slug;
+      }
+    }
+  }
+  return { orgs, areas, orgIds, paths, retained, retainedOrgIds };
 }
 
 export function catalogueListingByPath(
@@ -398,12 +405,7 @@ export function offeredPilotKindIds(): readonly string[] {
     .map((kind) => kind.id);
 }
 
-/**
- * Wizard topics with at least one class or camp in scope, in wizard order.
- * Counts every published listing, not only the pre-rendered sample, so a
- * topic search can find stays offered. With no catalogue to count (local
- * dev, a build without a snapshot) every topic is offered.
- */
+/** Topics with a class or camp in scope. With no catalogue, every topic is offered. */
 export function offeredTopicIds(): readonly string[] {
   const topicIds = homeWizardChoices.activityTypes.map((type) => type.id);
   const found = new Set(

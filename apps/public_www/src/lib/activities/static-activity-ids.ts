@@ -4,7 +4,7 @@
  * `?id=` link, which works for every activity.
  */
 
-import { activityPathsFromPayload } from './activity-paths';
+import { activityPathsFromPayload } from './activity-path-table';
 
 export const STATIC_ACTIVITY_IDS_PATH = '/activity-pages.json';
 

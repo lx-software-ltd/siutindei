@@ -157,6 +157,14 @@
       "titleTemplate": "{place}兒童{category}",
       "descriptionTemplate": "小天地 Siu Tin Dei 收錄{placeFull} {count} 個兒童{categoryLower}項目，比較適合對象、時間及收費，並直接聯絡主辦機構。"
     },
+    "organiser": {
+      "titleTemplate": "{organiser}的兒童活動",
+      "descriptionTemplate": "{organiser}有 {count} 項兒童活動。每頁列出適合年齡、時間、收費及聯絡方法。"
+    },
+    "organiserArea": {
+      "titleTemplate": "{organiser}在{place}的兒童活動",
+      "descriptionTemplate": "{organiser}在{place}有 {count} 項兒童活動。"
+    },
     "activityDetail": {
       "title": "活動詳情",
       "description": "查看時間表、收費及透過 Siu Tin Dei 聯絡機構。"
@@ -472,6 +480,7 @@
     "browseByKindHeading": "按類型瀏覽",
     "browseByTopicHeading": "按主題瀏覽",
     "browseByAreaHeading": "已開放的地區",
+    "organiserAreasHeading": "活動地區",
     "otherKindsHeading": "其他類型",
     "otherTopicsHeading": "其他主題",
     "allActivitiesHeading": "所有活動",

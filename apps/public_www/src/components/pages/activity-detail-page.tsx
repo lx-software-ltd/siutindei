@@ -50,6 +50,7 @@ import {
 import {
   activityBreadcrumbItems,
   activityStructuredData,
+  type ActivityBreadcrumbItem,
 } from '@/lib/activities/activity-page-data';
 import { dynamicActivityHref } from '@/lib/activities/activity-href';
 import { listingVenues } from '@/lib/activities/group-listings';
@@ -99,6 +100,8 @@ interface ActivityDetailPageProps {
   readonly landingTypeIds?: readonly string[];
   /** Locale path of the pre-rendered page, when this render is that page. */
   readonly pagePath?: string | null;
+  /** Crumbs for a pre-rendered page. The `?id=` page builds its own. */
+  readonly breadcrumbItems?: readonly ActivityBreadcrumbItem[] | null;
 }
 
 type Copy = SiteContent['activityDetail'];
@@ -120,6 +123,7 @@ export function ActivityDetailPage({
   initialListing = null,
   landingTypeIds = [],
   pagePath = null,
+  breadcrumbItems = null,
 }: ActivityDetailPageProps) {
   const prerendered = initialListing?.activity.id === activityId ? initialListing : null;
   const [listing, setListing] = useState<ActivityListing | null>(prerendered);
@@ -320,7 +324,7 @@ export function ActivityDetailPage({
     >
       <ActivityBreadcrumb
         backHref={backHref}
-        items={activityBreadcrumbItems(
+        items={breadcrumbItems ?? activityBreadcrumbItems(
           locale,
           listing,
           copy,

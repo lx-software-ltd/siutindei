@@ -8,6 +8,7 @@ import {
   catalogueListings,
   clearCatalogueCacheForTests,
 } from '@/lib/activities/catalogue-snapshot';
+import { activityIsIndexable } from '@/lib/activities/organiser-pages';
 import { SNAPSHOT_FIXTURE } from '../helpers/catalogue-fixture';
 
 function urls(): string[] {
@@ -65,14 +66,16 @@ describe('sitemap', () => {
     expect(urls()).toContain(
       `https://example.com${categoryLandingPath('en', category.typeId)}`,
     );
-    const areaPages = areaPagesFrom(catalogueListings()).reduce(
+    const listings = catalogueListings();
+    const areaPages = areaPagesFrom(listings).reduce(
       (sum, area) => sum + 1 + area.categories.length,
       0,
     );
+    const activities = listings.filter(activityIsIndexable).length;
     expect(entries).toHaveLength(
-      2 * (7 + catalogueCategories().length + areaPages) + 2 + 1,
+      2 * (7 + catalogueCategories().length + areaPages + activities) + 2 + 1,
     );
-    expect(urls().some((url) => url.includes('/kennedy-town/'))).toBe(false);
+    expect(urls().some((url) => url.includes('/kennedy-town/'))).toBe(true);
     expect(urls().some((url) => url.includes('/search'))).toBe(false);
   });
 

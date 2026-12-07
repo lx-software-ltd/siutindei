@@ -89,12 +89,6 @@ def table_shape(table: dict | None) -> str:
     return "path"
 
 
-def organiser_slugs(table: dict | None) -> set[str]:
-    if not isinstance(table, dict) or not isinstance(table.get("orgs"), list):
-        return set()
-    return {slug for slug in table["orgs"] if isinstance(slug, str)}
-
-
 def _indexed(items: object, index: object) -> str | None:
     if (
         isinstance(items, list)
@@ -145,8 +139,8 @@ def activity_paths(payload: object) -> dict[str, str]:
     return paths
 
 
-def is_catalogue_path(path: str, org_slugs: set[str]) -> bool:
-    """Home, activities, a kind directory, or an organiser directory."""
+def is_catalogue_path(path: str) -> bool:
+    """Home, the activities hub, or a kind directory. Organiser pages are separate."""
     parts = [part for part in path.split("/") if part]
     if not parts or parts[0] not in LOCALES:
         return False
@@ -155,9 +149,71 @@ def is_catalogue_path(path: str, org_slugs: set[str]) -> bool:
         return True
     if rest[0] == "activities" and len(rest) <= 3:
         return True
-    if rest[0] in KIND_SLUGS and len(rest) <= 2:
-        return True
-    return rest[0] in org_slugs and len(rest) <= 2
+    return rest[0] in KIND_SLUGS and len(rest) <= 2
+
+
+def moved_pathnames(
+    previous_pages: dict | None, current_pages: dict | None
+) -> list[str]:
+    """Old and new paths when an activity moved without a content change."""
+    if table_shape(previous_pages) != "org" or table_shape(current_pages) != "org":
+        return []
+    previous = activity_paths(previous_pages)
+    current = activity_paths(current_pages)
+    names: list[str] = []
+    for activity_id in set(previous) & set(current):
+        old = previous[activity_id]
+        new = current[activity_id]
+        if old != new:
+            names.extend((old, new))
+    return names
+
+
+def _by_organiser(paths: dict[str, str]) -> dict[str, set[str]]:
+    grouped: dict[str, set[str]] = {}
+    for pathname in paths.values():
+        parts = [part for part in pathname.split("/") if part]
+        if not parts:
+            continue
+        grouped.setdefault(parts[0], set()).add(pathname)
+    return grouped
+
+
+def changed_organiser_directories(
+    previous_pages: dict | None, current_pages: dict | None
+) -> list[str]:
+    """Organiser and area-list URLs whose activities changed. A collapsed venue is an activity."""
+    if table_shape(current_pages) != "org":
+        return []
+    previous = (
+        activity_paths(previous_pages) if table_shape(previous_pages) == "org" else {}
+    )
+    current = activity_paths(current_pages)
+    before = _by_organiser(previous)
+    after = _by_organiser(current)
+    directories: list[str] = []
+    for org in sorted(set(before) | set(after)):
+        if before.get(org, set()) == after.get(org, set()):
+            continue
+        directories.append(f"/{org}")
+        areas: dict[str, set[str]] = {}
+        previous_areas: dict[str, set[str]] = {}
+        for pathname in after.get(org, set()):
+            parts = [part for part in pathname.split("/") if part]
+            if len(parts) >= 2:
+                areas.setdefault(parts[1], set()).add(pathname)
+        for pathname in before.get(org, set()):
+            parts = [part for part in pathname.split("/") if part]
+            if len(parts) >= 2:
+                previous_areas.setdefault(parts[1], set()).add(pathname)
+        for area, paths in sorted(areas.items()):
+            if paths == previous_areas.get(area, set()):
+                continue
+            # The bare area path is an activity when one listing owns it.
+            if any(pathname.strip("/").count("/") == 1 for pathname in paths):
+                continue
+            directories.append(f"/{org}/{area}")
+    return directories
 
 
 def legacy_activity_ids(payload: object) -> list[str] | None:
@@ -221,7 +277,8 @@ def urls_to_submit(
     if previous is None or current is None:
         return sitemap
     changed = changed_activity_ids(previous, current)
-    if not changed:
+    moved = moved_pathnames(previous_pages, current_pages)
+    if not changed and not moved:
         return []
     known = paths or activity_paths(current_pages)
     previous_known = (
@@ -230,20 +287,28 @@ def urls_to_submit(
     activity_urls = _localized(
         origin,
         [
-            pathname
-            for activity_id in changed
-            for pathname in (known.get(activity_id), previous_known.get(activity_id))
-            if pathname
+            *[
+                pathname
+                for activity_id in changed
+                for pathname in (
+                    known.get(activity_id),
+                    previous_known.get(activity_id),
+                )
+                if pathname
+            ],
+            *moved,
         ],
     )
     activity_set = set(activity_urls)
-    org_slugs = organiser_slugs(current_pages)
+    directories = _localized(
+        origin, changed_organiser_directories(previous_pages, current_pages)
+    )
     catalogue_urls = [
         url
         for url in sitemap
-        if url not in activity_set and is_catalogue_path(urlsplit(url).path, org_slugs)
+        if url not in activity_set and is_catalogue_path(urlsplit(url).path)
     ]
-    return sorted(set(activity_urls) | set(catalogue_urls))
+    return sorted(set(activity_urls) | set(catalogue_urls) | set(directories))
 
 
 def submit(

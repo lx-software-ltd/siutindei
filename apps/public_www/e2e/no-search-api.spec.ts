@@ -37,6 +37,12 @@ test('home links into the catalogue and activity pages render without the search
   await expect(page.locator('article h1')).toHaveText(name);
   await expect(page.getByText(en.activityDetail.notFoundLabel)).toHaveCount(0);
   await expect(page.getByText(en.activityDetail.errorLabel)).toHaveCount(0);
+
+  const organiser = page.locator('nav[aria-label="Breadcrumb"] a').nth(1);
+  await organiser.click();
+  await expect(page.locator('h1')).toBeVisible();
+  expect(page.url()).not.toContain('/activity/');
+  await expect(page.locator(ACTIVITY_LINK).first()).toBeVisible();
 });
 
 test('activities hub lists types and activities without the search API', async ({

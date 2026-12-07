@@ -292,23 +292,30 @@ Source: [`apps/public_www`](../../apps/public_www).
   `/<locale>/<organiser>/<area>/<name>/` (for example
   `/en/harbour-club/stanley/saturday-sailing/`) with its own title, description,
   share image, and listing + `BreadcrumbList` JSON-LD in the HTML. The
-  breadcrumb follows that URL: Home, the organiser, the area, then the
-  activity. The organiser slug is its English name, cut on a word
-  boundary around 40 characters, and it is the same in every area. A name
-  with no Latin letters, or a clash with another organiser or a site page
-  (`classes`, `about`, `areas`, and the other pages under the locale),
-  adds eight characters of the id. The activity slug is unique for that
-  organiser in that area. A name that starts with the organiser drops
-  those words. A class and a camp that still share a name add the kind
-  (`sailing-camp`) before a short id. When the organiser has one activity
-  in the area and the activity name starts with the organiser, the page
-  is `/<locale>/<organiser>/<area>/` (for example
-  `/en/stanley-main-beach/stanley/`).
+  breadcrumb follows that URL, and each crumb links to the canonical page
+  for that step. A crumb that would point at the current page, or repeat
+  its title, is left off, and the area crumb is left off when the
+  organiser is only in that area. The organiser slug is its English name,
+  cut on a word boundary around 40 characters, and it is the same in every
+  area. A name with no Latin letters, or a clash with another organiser or
+  a site page (`classes`, `about`, `areas`, `404`, and the other pages
+  under the locale), adds eight characters of the id. The activity slug is
+  unique for that organiser in that area. A name that starts with the
+  organiser drops those words. A class and a camp that still share a name
+  add the kind (`sailing-camp`) before a short id. When the organiser has
+  one activity in the area and the activity name starts with the
+  organiser, the page is `/<locale>/<organiser>/<area>/` (for example
+  `/en/stanley-main-beach/stanley/`). That activity keeps the URL if a
+  second activity is added later. An activity that already has its own
+  slug does not later collapse onto the area.
   `/<locale>/<organiser>/` lists everything that organiser runs. It is
-  indexed when that is two or more activities and one is in an open area;
-  otherwise its canonical points at its one activity. The area page under
+  indexed when that is two or more activities and one is in an open area.
+  One activity points its canonical at that activity. Two or more
+  activities that are all outside the open areas keep this page as the
+  canonical and stay out of the index. The area page under
   the organiser is indexed when the organiser is in two or more areas and
-  this area is open. An activity page is indexed in an open area.
+  this area is open. An activity page is indexed for every known
+  neighbourhood, including areas that do not have a directory yet.
   `/<locale>/activities/` is the hub. `/<locale>/classes/` (and `camps`,
   `places`, `nurseries`, `eat`) lists that kind. `/<locale>/classes/stanley/`
   lists that kind in the area, and `/<locale>/activities/stanley/` lists
@@ -318,7 +325,8 @@ Source: [`apps/public_www`](../../apps/public_www).
   and its kind and topic pages exist from one listing, so shortening an
   activity URL still lands on a page, and they are indexed from two. A slug
   kept from the previous build stays put when another activity is added
-  or removed. That path table is stored inside
+  or removed, including one that leaves the catalogue and comes back.
+  That path table is stored inside
   `releases/production-catalogue-digests.json`, which the promote
   workflow already uploads. Paths from the previous three-part shape
   (`/classes/stanley/...`) are not redirected. The first promote in this
@@ -330,6 +338,8 @@ Source: [`apps/public_www`](../../apps/public_www).
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).
+  An organiser page limits those links, and its search link, to that
+  organiser.
   The home page also links twelve activities.
 - **Offered topics:** the wizard and the search panel offer only topics
   with at least one class or camp in the catalogue (`offeredTopicIds()`,

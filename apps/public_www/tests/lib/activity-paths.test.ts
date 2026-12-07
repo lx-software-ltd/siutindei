@@ -3,14 +3,18 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  activityPathsFor,
   activityPathsFromPayload,
+  organiserSlugsFromPayload,
+  stickyActivityPaths,
+} from '@/lib/activities/activity-path-table';
+import {
+  activityPathsFor,
   activityShortId,
   areaSlugForAreaId,
   clipOrgSlug,
   clipSlug,
   englishSlug,
-  organiserSlugsFromPayload,
+  retainedActivityPathnames,
   RESERVED_ORG_SLUGS,
 } from '@/lib/activities/activity-paths';
 import { homeWizardChoices } from '@/lib/home-wizard/choices';
@@ -134,6 +138,36 @@ describe('activity paths', () => {
       '/stanley-main-beach/stanley/stanley-main-beach',
     );
     expect(opened.get('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.activitySlug).toBe('cafe');
+
+    const kept = activityPathsFor(
+      [
+        listing('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Stanley Main Beach', 'Stanley Main Beach', {
+          orgId: 'org-beach',
+          kind: 'place',
+        }),
+        listing('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Stanley Main Beach Cafe', 'Stanley Main Beach', {
+          orgId: 'org-beach',
+          kind: 'eat',
+        }),
+      ],
+      beach,
+    );
+    expect(kept.get('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.pathname).toBe(
+      '/stanley-main-beach/stanley',
+    );
+    expect(kept.get('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.activitySlug).toBe('cafe');
+
+    const withSibling = activityPathsFor([
+      listing('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Harbour Club Swimming', 'Harbour Club', { orgId: 'org-harbour' }),
+      listing('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Kayak', 'Harbour Club', { orgId: 'org-harbour' }),
+    ]);
+    const stayed = activityPathsFor(
+      [listing('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Harbour Club Swimming', 'Harbour Club', { orgId: 'org-harbour' })],
+      withSibling,
+    );
+    expect(stayed.get('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.pathname).toBe(
+      '/harbour-club/stanley/swimming',
+    );
   });
 
   it('keeps a slug from the previous build and suffixes a new organiser with the same name', () => {
@@ -228,6 +262,8 @@ describe('activity paths', () => {
       expect(RESERVED_ORG_SLUGS.has(slug)).toBe(true);
     }
     expect(RESERVED_ORG_SLUGS.has('areas')).toBe(true);
+    expect(RESERVED_ORG_SLUGS.has('404')).toBe(true);
+    expect(RESERVED_ORG_SLUGS.has('index')).toBe(true);
   });
 
   it('reads the organiser table and the previous kind table', () => {
@@ -250,8 +286,29 @@ describe('activity paths', () => {
       '/harbour-club/stanley',
     );
     expect(organiserSlugsFromPayload({
-      activityPages: { orgs: ['harbour-club'], orgIds: { 'org-harbour': 0 } },
+      activityPages: {
+        orgs: ['harbour-club'],
+        orgIds: { 'org-harbour': 0 },
+        retainedOrgIds: { 'org-gone': 'gone-club' },
+      },
     }).get('org-harbour')).toBe('harbour-club');
+    expect(organiserSlugsFromPayload({
+      activityPages: { retainedOrgIds: { 'org-gone': 'gone-club' } },
+    }).get('org-gone')).toBe('gone-club');
+    expect(stickyActivityPaths({
+      orgs: ['harbour-club'],
+      areas: ['stanley'],
+      paths: {},
+      retained: { 'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee': '/harbour-club/stanley/kayak' },
+    }).get('cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee')?.pathname).toBe('/harbour-club/stanley/kayak');
+    const previousPaths = activityPathsFor([
+      listing('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Saturday sailing', 'Harbour Club', { orgId: 'org-harbour' }),
+      listing('bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'Kayak', 'Harbour Club', { orgId: 'org-harbour' }),
+    ]);
+    expect(retainedActivityPathnames(
+      previousPaths,
+      new Set(['aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee']),
+    )['bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee']).toBe('/harbour-club/stanley/kayak');
 
     const previous = activityPathsFromPayload({
       kinds: ['classes'],

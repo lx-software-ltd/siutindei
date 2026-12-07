@@ -21,7 +21,7 @@ import {
   type CatalogueCategory,
 } from '@/lib/activities/catalogue-snapshot';
 import { KIND_PAGES } from '@/lib/activities/kind-pages';
-import { catalogueScopePlace, lowerCategory } from '@/lib/activities/landing-page-data';
+import { catalogueScopePlace, lowerCategory, organiserBrowseGroups } from '@/lib/activities/landing-page-data';
 import { listingOrgName } from '@/lib/activities/listing-utils';
 import {
   organiserCanonicalPath,
@@ -92,10 +92,10 @@ export async function generateMetadata({ params }: SegmentRouteProps): Promise<M
     return buildLocalizedMetadata({
       locale,
       path: canonical,
-      title: formatContentTemplate(content.seo.collection.titleTemplate, { collection: orgName }),
-      description: formatContentTemplate(content.seo.collection.descriptionTemplate, {
+      title: formatContentTemplate(content.seo.organiser.titleTemplate, { organiser: orgName }),
+      description: formatContentTemplate(content.seo.organiser.descriptionTemplate, {
         count: organiser.listings.length,
-        collectionLower: lowerCategory(locale, orgName),
+        organiser: orgName,
       }),
       siteName: getSiteConfig().siteName,
       socialImage: {
@@ -141,8 +141,16 @@ export default async function SegmentPage({ params }: SegmentRouteProps) {
         ]}
         current={{ label: orgName, href: path }}
         listings={[...organiser.listings]}
+        categoryGroups={organiserBrowseGroups(
+          locale,
+          content.activitiesPage,
+          organiser.listings,
+          organiser.orgId,
+          segment,
+        )}
         searchFilters={{
           ...DEFAULT_SEARCH_FILTERS,
+          organizationId: organiser.orgId,
           regionId: neighbourhood?.regionId ?? null,
           neighbourhoodId: neighbourhood?.id ?? null,
         }}

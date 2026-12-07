@@ -20,10 +20,18 @@ export interface OrganiserPage {
   readonly areas: readonly OrganiserAreaPage[];
 }
 
-/** An activity page is indexed only in an open area. */
+function neighbourhoodOf(listing: ActivityListing) {
+  const slug = areaSlugForAreaId(listing.location.areaId);
+  return slug ? neighbourhoodForAreaSlug(slug) : null;
+}
+
+/** An activity page is indexed in every known neighbourhood, not only the open ones. */
 export function activityIsIndexable(listing: ActivityListing): boolean {
-  const slug = areaSlugForAreaId(listing.location.areaId) ?? 'other';
-  const neighbourhood = neighbourhoodForAreaSlug(slug);
+  return neighbourhoodOf(listing) !== null;
+}
+
+function listingInOpenArea(listing: ActivityListing): boolean {
+  const neighbourhood = neighbourhoodOf(listing);
   return neighbourhood !== null && isOpenNeighbourhood(neighbourhood.id);
 }
 
@@ -33,14 +41,14 @@ export function activityIsIndexable(listing: ActivityListing): boolean {
  * that activity. Closed areas stay noindex.
  */
 export function organiserIsIndexable(page: OrganiserPage): boolean {
-  return page.listings.length >= 2 && page.listings.some(activityIsIndexable);
+  return page.listings.length >= 2 && page.listings.some(listingInOpenArea);
 }
 
 export function organiserCanonicalPath(
   page: OrganiserPage,
   pathnameOf: (activityId: string) => string,
 ): string {
-  if (page.listings.length === 1 && !organiserIsIndexable(page)) {
+  if (page.listings.length === 1) {
     return pathnameOf(page.listings[0].activity.id);
   }
   return `/${page.orgSlug}`;
@@ -113,10 +121,9 @@ export function organiserPages(
         .map(([areaSlug, areaListings]) => ({
           areaSlug,
           listings: areaListings,
-          collapsedActivityId: areaListings.length === 1
-            && paths.get(areaListings[0].activity.id)?.activitySlug === ''
-            ? areaListings[0].activity.id
-            : null,
+          collapsedActivityId: areaListings.find(
+            (listing) => paths.get(listing.activity.id)?.activitySlug === '',
+          )?.activity.id ?? null,
         })),
     }));
 }
