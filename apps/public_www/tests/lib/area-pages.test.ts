@@ -14,16 +14,12 @@ function stanleyClass(id: string, pricing = buildPricing()) {
 }
 
 describe('area pages', () => {
-  it('publishes Stanley once three listings are in that area', () => {
-    const pages = areaPagesFrom([
-      stanleyClass('a'),
-      stanleyClass('b'),
-      buildListing({ activity: { id: 'elsewhere' } }),
-    ]);
-    expect(pages).toEqual([]);
+  it('publishes an open area from a single listing', () => {
+    const closed = areaPagesFrom([buildListing({ activity: { id: 'elsewhere' } })]);
+    expect(closed).toEqual([]);
 
-    const open = areaPagesFrom([stanleyClass('a'), stanleyClass('b'), stanleyClass('c')]);
-    expect(open.map((page) => page.neighbourhoodId)).toEqual(['southern-stanley']);
+    const open = areaPagesFrom([stanleyClass('a')]);
+    expect(open.map((page) => page.slug)).toEqual(['stanley']);
     expect(open[0]?.categories.map((category) => category.slug)).toContain('classes');
   });
 

@@ -6,6 +6,7 @@ import { stagingScopeAreaIds } from '@/lib/home-wizard/area-scope';
 import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices';
 import { getSearchConfig } from '@/lib/site-config';
 
+import { activityPathsFor, activityPathsFromPayload, type ActivityPath } from './activity-paths';
 import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
 import { KIND_PAGES, kindPageForKind } from './kind-pages';
@@ -70,6 +71,10 @@ interface Catalogue {
   readonly all: readonly ActivityListing[];
   /** The listings the build pre-renders. */
   readonly pages: readonly ActivityListing[];
+  /** Pre-rendered id to its kind / area / name path. */
+  readonly paths: ReadonlyMap<string, ActivityPath>;
+  /** Pathname to id, so a page can find its listing without scanning. */
+  readonly idByPath: ReadonlyMap<string, string>;
 }
 
 let cachedCatalogue: Catalogue | null = null;
@@ -187,8 +192,25 @@ function loadCatalogue(): Catalogue {
         `Set ${CATALOGUE_SNAPSHOT_PATH_ENV} to the downloaded snapshot.`,
     );
   }
-  cachedCatalogue = { all: listings, pages: capped };
+  const paths = activityPathsFor(capped, readPreviousActivityPaths());
+  const idByPath = new Map<string, string>();
+  for (const [id, path] of paths) {
+    idByPath.set(path.pathname, id);
+  }
+  cachedCatalogue = { all: listings, pages: capped, paths, idByPath };
   return cachedCatalogue;
+}
+
+function readPreviousActivityPaths(): ReadonlyMap<string, ActivityPath> | undefined {
+  const filePath = process.env.PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS?.trim();
+  if (!filePath || !existsSync(filePath)) {
+    return undefined;
+  }
+  try {
+    return activityPathsFromPayload(JSON.parse(readFileSync(filePath, 'utf8')));
+  } catch {
+    return undefined;
+  }
 }
 
 /** Every activity of the catalogue in the public area scope, grouped. */
@@ -204,14 +226,85 @@ export function catalogueActivityIds(): readonly string[] {
   return catalogueListings().map((listing) => listing.activity.id);
 }
 
-export function catalogueActivityParams(): Array<{ locale: Locale; id: string }> {
-  const ids = catalogueActivityIds();
-  const exported = ids.length > 0 ? ids : [EXPORT_PLACEHOLDER_ID];
-  return SUPPORTED_LOCALES.flatMap((locale) => exported.map((id) => ({ locale, id })));
+export function activityPathFor(activityId: string): ActivityPath | null {
+  return loadCatalogue().paths.get(activityId) ?? null;
+}
+
+/** Compact path table: kinds and areas are stored once, then each id points at them. */
+export function activityPagesPayload(): {
+  readonly kinds: readonly string[];
+  readonly areas: readonly string[];
+  readonly paths: Readonly<Record<string, readonly [number, number, string]>>;
+} {
+  const kinds: string[] = [];
+  const areas: string[] = [];
+  const kindIndex = new Map<string, number>();
+  const areaIndex = new Map<string, number>();
+  const paths: Record<string, [number, number, string]> = {};
+  for (const [id, path] of loadCatalogue().paths) {
+    let kindAt = kindIndex.get(path.kindSlug);
+    if (kindAt === undefined) {
+      kindAt = kinds.length;
+      kinds.push(path.kindSlug);
+      kindIndex.set(path.kindSlug, kindAt);
+    }
+    let areaAt = areaIndex.get(path.areaSlug);
+    if (areaAt === undefined) {
+      areaAt = areas.length;
+      areas.push(path.areaSlug);
+      areaIndex.set(path.areaSlug, areaAt);
+    }
+    paths[id] = [kindAt, areaAt, path.activitySlug];
+  }
+  return { kinds, areas, paths };
+}
+
+export function catalogueListingByPath(
+  kind: string,
+  area: string,
+  activity: string,
+): ActivityListing | null {
+  const id = loadCatalogue().idByPath.get(`/${kind}/${area}/${activity}`);
+  return id ? catalogueListing(id) : null;
+}
+
+export function catalogueActivityParams(): Array<{
+  locale: Locale;
+  kind: string;
+  area: string;
+  activity: string;
+}> {
+  const paths = [...loadCatalogue().paths.values()];
+  const exported =
+    paths.length > 0
+      ? paths
+      : [
+          {
+            kindSlug: EXPORT_PLACEHOLDER_ID,
+            areaSlug: EXPORT_PLACEHOLDER_ID,
+            activitySlug: EXPORT_PLACEHOLDER_ID,
+          },
+        ];
+  return SUPPORTED_LOCALES.flatMap((locale) =>
+    exported.map((path) => ({
+      locale,
+      kind: path.kindSlug,
+      area: path.areaSlug,
+      activity: path.activitySlug,
+    })),
+  );
 }
 
 function hasEnoughListings(category: CatalogueCategory): boolean {
   return category.listings.length >= LANDING_PAGE_MIN_ACTIVITIES;
+}
+
+/** Listings for a kind page. Camps are ordered by the next session. */
+export function listingsForKindPage(
+  listings: readonly ActivityListing[],
+  kind: ListingKind,
+): readonly ActivityListing[] {
+  return kindPageListings(listings, kind);
 }
 
 function kindPageListings(
@@ -292,11 +385,33 @@ export function catalogueCategory(typeId: string): CatalogueCategory | null {
   return catalogueCategories().find((category) => category.typeId === typeId) ?? null;
 }
 
-export function catalogueCategoryParams(): Array<{ locale: Locale; category: string }> {
-  const typeIds = catalogueCategories().map((category) => category.typeId);
+/** Kind slugs that have a pre-rendered activity, in hub order. */
+export function catalogueExportedKindSlugs(): readonly string[] {
+  const present = new Set([...loadCatalogue().paths.values()].map((path) => path.kindSlug));
+  return KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
+}
+
+/** Every kind and area pair that has a pre-rendered activity. */
+export function catalogueKindAreaParams(): Array<{ kind: string; area: string }> {
+  const seen = new Set<string>();
+  const pairs: Array<{ kind: string; area: string }> = [];
+  for (const path of loadCatalogue().paths.values()) {
+    const key = `${path.kindSlug}/${path.areaSlug}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    pairs.push({ kind: path.kindSlug, area: path.areaSlug });
+  }
+  return pairs;
+}
+
+/** Topic pages that stay under `/activities/{topic}`. Kind pages have their own route. */
+export function catalogueTopicParams(): Array<{ locale: Locale; segment: string }> {
+  const typeIds = catalogueTopicPages().map((category) => category.typeId);
   const exported = typeIds.length > 0 ? typeIds : [EXPORT_PLACEHOLDER_ID];
   return SUPPORTED_LOCALES.flatMap((locale) =>
-    exported.map((category) => ({ locale, category })),
+    exported.map((segment) => ({ locale, segment })),
   );
 }
 

@@ -13,9 +13,10 @@ import {
   serializeJsonLd,
 } from '@/lib/activities/activity-page-data';
 import {
+  activityPathFor,
   catalogueActivityParams,
   catalogueCategories,
-  catalogueListing,
+  catalogueListingByPath,
 } from '@/lib/activities/catalogue-snapshot';
 import { listingImageUrls, listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
 import { resolveLocalePageContext } from '@/lib/locale-page';
@@ -32,8 +33,8 @@ function generatedOgCard(id: string): string | null {
   return existsSync(file) ? `/images/og/listings/${id}.png` : null;
 }
 
-interface ActivityIdRouteProps {
-  params: Promise<{ locale: string; id: string }>;
+interface ActivityRouteProps {
+  params: Promise<{ locale: string; kind: string; area: string; activity: string }>;
 }
 
 export const dynamicParams = false;
@@ -42,14 +43,18 @@ export function generateStaticParams() {
   return catalogueActivityParams();
 }
 
-export async function generateMetadata({ params }: ActivityIdRouteProps): Promise<Metadata> {
-  const { locale: localeParam, id } = await params;
-  const { locale, content } = await resolveLocalePageContext(
-    Promise.resolve({ locale: localeParam }),
-  );
+async function resolve(params: ActivityRouteProps['params']) {
+  const { locale: localeParam, kind, area, activity } = await params;
+  const context = await resolveLocalePageContext(Promise.resolve({ locale: localeParam }));
+  const listing = catalogueListingByPath(kind, area, activity);
+  const pathname = listing ? activityPathFor(listing.activity.id)?.pathname ?? null : null;
+  return { ...context, kind, area, activity, listing, pathname };
+}
+
+export async function generateMetadata({ params }: ActivityRouteProps): Promise<Metadata> {
+  const { locale, content, listing, pathname } = await resolve(params);
   const { siteName } = getSiteConfig();
-  const listing = catalogueListing(id);
-  if (!listing) {
+  if (!listing || !pathname) {
     return buildLocalizedMetadata({
       locale,
       path: ROUTES.activity,
@@ -61,10 +66,10 @@ export async function generateMetadata({ params }: ActivityIdRouteProps): Promis
   }
   const image = listingImageUrls(listing)[0];
   const title = `${listingTitle(locale, listing)} · ${listingOrgName(locale, listing)}`;
-  const generatedCard = generatedOgCard(id);
+  const generatedCard = generatedOgCard(listing.activity.id);
   return buildLocalizedMetadata({
     locale,
-    path: `${ROUTES.activity}/${id}`,
+    path: pathname,
     title,
     description: activityMetaDescription(locale, listing),
     siteName,
@@ -76,18 +81,14 @@ export async function generateMetadata({ params }: ActivityIdRouteProps): Promis
   });
 }
 
-export default async function StaticActivityPage({ params }: ActivityIdRouteProps) {
-  const { locale: localeParam, id } = await params;
-  const { locale, content } = await resolveLocalePageContext(
-    Promise.resolve({ locale: localeParam }),
-  );
-  const listing = catalogueListing(id);
+export default async function StaticActivityPage({ params }: ActivityRouteProps) {
+  const { locale, content, listing, pathname } = await resolve(params);
   const landingTypeIds = catalogueCategories().map((category) => category.typeId);
-  if (!listing) {
+  if (!listing || !pathname) {
     return (
       <ActivityDetailPage
         locale={locale}
-        activityId={id}
+        activityId=""
         copy={content.activityDetail}
         landingTypeIds={landingTypeIds}
       />
@@ -95,7 +96,7 @@ export default async function StaticActivityPage({ params }: ActivityIdRouteProp
   }
 
   const siteOrigin = getSiteOrigin();
-  const pagePath = staticActivityPath(locale, id);
+  const pagePath = staticActivityPath(locale, pathname);
   const pageUrl = new URL(pagePath, siteOrigin).toString();
   const title = listingTitle(locale, listing);
   const course = activityStructuredData(locale, listing, listingImageUrls(listing), pageUrl);
@@ -111,10 +112,11 @@ export default async function StaticActivityPage({ params }: ActivityIdRouteProp
       <script type="application/ld+json">{serializeJsonLd(breadcrumbs)}</script>
       <ActivityDetailPage
         locale={locale}
-        activityId={id}
+        activityId={listing.activity.id}
         copy={content.activityDetail}
         initialListing={listing}
         landingTypeIds={landingTypeIds}
+        pagePath={pagePath}
       />
     </>
   );

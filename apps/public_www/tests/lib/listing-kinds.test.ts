@@ -248,6 +248,6 @@ describe('activity page data by kind', () => {
       ['places'],
     );
 
-    expect(items[2]).toEqual({ label: pageCopy.kindPages.places, href: '/en/activities/places/' });
+    expect(items[2]).toEqual({ label: pageCopy.kindPages.places, href: '/en/places/' });
   });
 });

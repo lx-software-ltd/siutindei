@@ -51,7 +51,7 @@ import {
   activityBreadcrumbItems,
   activityStructuredData,
 } from '@/lib/activities/activity-page-data';
-import { staticActivityPath } from '@/lib/activities/activity-href';
+import { dynamicActivityHref } from '@/lib/activities/activity-href';
 import { listingVenues } from '@/lib/activities/group-listings';
 import {
   categoryLabelForListing,
@@ -97,6 +97,8 @@ interface ActivityDetailPageProps {
   readonly initialListing?: ActivityListing | null;
   /** Activity types with a landing page, for the breadcrumb. */
   readonly landingTypeIds?: readonly string[];
+  /** Locale path of the pre-rendered page, when this render is that page. */
+  readonly pagePath?: string | null;
 }
 
 type Copy = SiteContent['activityDetail'];
@@ -117,6 +119,7 @@ export function ActivityDetailPage({
   copy,
   initialListing = null,
   landingTypeIds = [],
+  pagePath = null,
 }: ActivityDetailPageProps) {
   const prerendered = initialListing?.activity.id === activityId ? initialListing : null;
   const [listing, setListing] = useState<ActivityListing | null>(prerendered);
@@ -229,7 +232,10 @@ export function ActivityDetailPage({
   const variants = venueVariants(listing, venueId);
   const atVenue = listingAtVenue(listing, venueId);
   const title = listingTitle(locale, listing);
-  const pageUrl = new URL(staticActivityPath(locale, listing.activity.id), getSiteOrigin()).toString();
+  const pageUrl = new URL(
+    pagePath ?? dynamicActivityHref(locale, listing.activity.id),
+    getSiteOrigin(),
+  ).toString();
   const orgName = listingOrgName(locale, listing);
   const isTemplate = isTemplateDescription(listing);
   const description = isTemplate

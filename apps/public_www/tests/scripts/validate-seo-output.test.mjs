@@ -52,20 +52,21 @@ describe('pageProblems', () => {
   });
 
   it('needs listing JSON-LD on activity pages and catalogue links on home pages', () => {
-    expect(pageProblems('/en/activity/a1/', page({ path: '/en/activity/a1/' }), options)).toEqual([
+    const activityPath = '/en/classes/stanley/a1/';
+    expect(pageProblems(activityPath, page({ path: activityPath }), options)).toEqual([
       'is an activity page without listing JSON-LD',
     ]);
     expect(
       pageProblems(
-        '/en/activity/a1/',
-        page({ path: '/en/activity/a1/', jsonLd: [{ '@type': 'TouristAttraction' }] }),
+        activityPath,
+        page({ path: activityPath, jsonLd: [{ '@type': 'TouristAttraction' }] }),
         options,
       ),
     ).toEqual([]);
     expect(
       pageProblems(
-        '/en/activity/a1/',
-        page({ path: '/en/activity/a1/', jsonLd: [{ '@type': 'Course' }] }),
+        activityPath,
+        page({ path: activityPath, jsonLd: [{ '@type': 'Course' }] }),
         options,
       ),
     ).toEqual([]);
@@ -73,7 +74,11 @@ describe('pageProblems', () => {
       'is a home page with no links to activity pages',
     ]);
     expect(
-      pageProblems('/en/', page({ path: '/en/', body: '<a href="/en/activity/a1/">A</a>' }), options),
+      pageProblems(
+        '/en/',
+        page({ path: '/en/', body: '<a href="/en/classes/stanley/a1/">A</a>' }),
+        options,
+      ),
     ).toEqual([]);
     expect(pageProblems('/en/', page({ path: '/en/' }), { ...options, hasCatalogue: false })).toEqual([]);
   });

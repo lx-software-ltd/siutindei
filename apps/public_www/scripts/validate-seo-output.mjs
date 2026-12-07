@@ -9,7 +9,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ACTIVITY_PAGE = /^\/(en|zh-HK)\/activity\/[^/]+\/$/;
+const ACTIVITY_PAGE = /^\/(en|zh-HK)\/(classes|camps|places|nurseries|eat)\/[^/]+\/[^/]+\/$/;
 const HOME_PAGE = /^\/(en|zh-HK)\/$/;
 const LISTING_JSON_LD_TYPES = ['Course', 'TouristAttraction', 'Restaurant', 'Preschool'];
 
@@ -99,7 +99,7 @@ export function pageProblems(urlPath, html, { siteOrigin, hasCatalogue }) {
   }
   if (hasCatalogue && HOME_PAGE.test(urlPath)) {
     const locale = HOME_PAGE.exec(urlPath)[1];
-    if (!new RegExp(`href="/${locale}/activity/[^"?]+/?"`).test(html)) {
+    if (!new RegExp(`href="/${locale}/(classes|camps|places|nurseries|eat)/`).test(html)) {
       problems.push('is a home page with no links to activity pages');
     }
   }
@@ -115,7 +115,8 @@ export async function validateSeoOutput(outDir, siteOrigin) {
   let hasCatalogue = false;
   try {
     const pages = JSON.parse(await fs.readFile(path.join(outDir, 'activity-pages.json'), 'utf8'));
-    hasCatalogue = (pages.ids ?? []).length > 0;
+    const pathCount = pages.paths && typeof pages.paths === 'object' ? Object.keys(pages.paths).length : 0;
+    hasCatalogue = pathCount > 0 || (pages.ids ?? []).length > 0;
   } catch {
     hasCatalogue = false;
   }

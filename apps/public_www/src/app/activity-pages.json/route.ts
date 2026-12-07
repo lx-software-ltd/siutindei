@@ -1,8 +1,8 @@
-import { catalogueActivityIds } from '@/lib/activities/catalogue-snapshot';
+import { activityPagesPayload } from '@/lib/activities/catalogue-snapshot';
 
 export const dynamic = 'force-static';
 
-/** Ids with a pre-rendered page, so client-rendered cards can link to it. */
+/** Compact id-to-path table, so cards can link to a pre-rendered activity. */
 export function GET() {
-  return Response.json({ ids: catalogueActivityIds() });
+  return Response.json(activityPagesPayload());
 }

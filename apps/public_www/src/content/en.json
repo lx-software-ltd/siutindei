@@ -63,7 +63,7 @@
           { "label": "All activities", "href": "/activities" },
           { "label": "Search activities", "href": "/search" },
           { "label": "About", "href": "/about" },
-          { "label": "Areas", "href": "/areas" },
+          { "label": "Areas", "href": "/activities#areas" },
           { "label": "Guides", "href": "/guides" },
           { "label": "Organisers", "href": "/organisers" }
         ]
@@ -471,6 +471,7 @@
     "coverageUnverifiedTemplate": "{count} listings. Last updated {date}.",
     "browseByKindHeading": "Browse by type",
     "browseByTopicHeading": "Browse by topic",
+    "browseByAreaHeading": "Where we are open",
     "otherKindsHeading": "Other types",
     "otherTopicsHeading": "Other topics",
     "allActivitiesHeading": "All activities",
