@@ -5,7 +5,7 @@ import { DirectoryLanding } from '@/components/pages/directory-landing';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath } from '@/lib/activities/activity-href';
 import { areaActivitiesPath, neighbourhoodForAreaSlug } from '@/lib/activities/activity-paths';
-import { areaPageBySlug } from '@/lib/activities/area-pages';
+import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPageBySlug } from '@/lib/activities/area-pages';
 import { catalogueCategory, catalogueListings } from '@/lib/activities/catalogue-snapshot';
 import { activitySegmentStaticParams } from '@/lib/activities/directory-params';
 import { catalogueScopePlace, lowerCategory } from '@/lib/activities/landing-page-data';
@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: SegmentRouteProps): Promise<M
       description: formatContentTemplate(content.seo.activities.descriptionTemplate, placeValues),
       siteName,
       socialImage,
-      robots: { index: true, follow: true },
+      robots: { index: area.listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS, follow: true },
     });
   }
   return buildLocalizedMetadata({

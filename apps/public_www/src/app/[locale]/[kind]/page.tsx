@@ -7,6 +7,7 @@ import { kindLandingPath } from '@/lib/activities/activity-paths';
 import {
   catalogueExportedKindSlugs,
   catalogueKindPages,
+  listingsForKindPage,
   catalogueListings,
   EXPORT_PLACEHOLDER_ID,
   LANDING_PAGE_MIN_ACTIVITIES,
@@ -43,7 +44,7 @@ function kindCategory(kind: string): CatalogueCategory | null {
     listingKind: page.kind,
     categoryId: null,
     labels: page.labels,
-    listings: catalogueListings().filter((listing) => listing.activity.kind === page.kind),
+    listings: listingsForKindPage(catalogueListings(), page.kind),
   };
 }
 

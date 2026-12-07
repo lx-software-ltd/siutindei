@@ -5,15 +5,16 @@ import { ROUTES } from '@/lib/routes';
 
 import { categoryLandingPath } from './activity-href';
 import { areaSlugForAreaId, kindAreaPath } from './activity-paths';
-import { isOpenNeighbourhood } from './open-areas';
 import { listingVenues } from './group-listings';
 import { kindPageForKind } from './kind-pages';
 import {
   categoryLabelForListing,
+  categoryTypeIdForListing,
   isCatchAllAgeRange,
   listingAgeLabel,
   placeLabelForLocation,
   shortPlaceLabel,
+  TOPIC_KINDS,
 } from './listing-facts';
 import {
   isTemplateDescription,
@@ -36,8 +37,9 @@ interface BreadcrumbCopy {
 }
 
 /**
- * Home, the activities hub, the kind (its page when one is indexed, else
- * a search), then the open area under that kind.
+ * Home, the activities hub, the kind, the topic for a class or camp, then
+ * the area page under that kind. The area page exists for every area, and
+ * a closed one is noindex but still linked.
  */
 export function activityBreadcrumbItems(
   locale: Locale,
@@ -59,12 +61,26 @@ export function activityBreadcrumbItems(
         : buildSearchPageHref(locale, { ...DEFAULT_SEARCH_FILTERS, kind }, { view: 'list' }),
     });
   }
+  const typeId = TOPIC_KINDS.has(kind) ? categoryTypeIdForListing(listing) : null;
+  const categoryLabel = categoryLabelForListing(locale, listing);
+  if (typeId && categoryLabel) {
+    items.push({
+      label: categoryLabel,
+      href: landingTypeIds.includes(typeId)
+        ? categoryLandingPath(locale, typeId)
+        : buildSearchPageHref(
+            locale,
+            { ...DEFAULT_SEARCH_FILTERS, activityTypeIds: [typeId] },
+            { view: 'list' },
+          ),
+    });
+  }
   const neighbourhood = homeWizardChoices.neighbourhoods.find(
     (entry) => entry.areaId === listing.location.areaId,
   );
   const place = shortPlaceLabel(locale, listing.location);
-  const areaSlug = areaSlugForAreaId(listing.location.areaId);
-  if (neighbourhood && place && kindPage && areaSlug && isOpenNeighbourhood(neighbourhood.id)) {
+  const areaSlug = areaSlugForAreaId(listing.location.areaId) ?? 'other';
+  if (place && kindPage) {
     items.push({
       label: place,
       href: kindAreaPath(locale, kindPage.slug, areaSlug),

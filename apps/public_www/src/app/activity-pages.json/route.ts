@@ -1,8 +1,8 @@
-import { activityPathnames } from '@/lib/activities/catalogue-snapshot';
+import { activityPagesPayload } from '@/lib/activities/catalogue-snapshot';
 
 export const dynamic = 'force-static';
 
-/** Id to pathname for each pre-rendered activity, so cards can link to it. */
+/** Compact id-to-path table, so cards can link to a pre-rendered activity. */
 export function GET() {
-  return Response.json({ paths: activityPathnames() });
+  return Response.json(activityPagesPayload());
 }

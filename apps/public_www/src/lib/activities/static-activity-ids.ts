@@ -4,6 +4,8 @@
  * `?id=` link, which works for every activity.
  */
 
+import { activityPathsFromPayload } from './activity-paths';
+
 export const STATIC_ACTIVITY_IDS_PATH = '/activity-pages.json';
 
 const EMPTY: ReadonlyMap<string, string> = new Map();
@@ -13,13 +15,11 @@ let request: Promise<ReadonlyMap<string, string>> | null = null;
 const listeners = new Set<() => void>();
 
 function asPathRecord(value: unknown): ReadonlyMap<string, string> {
-  if (!value || typeof value !== 'object') {
+  const paths = activityPathsFromPayload(value);
+  if (paths.size === 0) {
     return EMPTY;
   }
-  const entries = Object.entries(value).filter(
-    (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].startsWith('/'),
-  );
-  return entries.length > 0 ? new Map(entries) : EMPTY;
+  return new Map([...paths].map(([id, path]) => [id, path.pathname]));
 }
 
 function load(): Promise<ReadonlyMap<string, string>> {
@@ -31,8 +31,7 @@ function load(): Promise<ReadonlyMap<string, string>> {
       if (!response.ok) {
         return EMPTY;
       }
-      const payload = (await response.json()) as { paths?: unknown };
-      return asPathRecord(payload.paths);
+      return asPathRecord(await response.json());
     })
     .catch(() => EMPTY)
     .then((loaded) => {

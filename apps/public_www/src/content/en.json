@@ -63,7 +63,7 @@
           { "label": "All activities", "href": "/activities" },
           { "label": "Search activities", "href": "/search" },
           { "label": "About", "href": "/about" },
-          { "label": "Areas", "href": "/activities" },
+          { "label": "Areas", "href": "/activities#areas" },
           { "label": "Guides", "href": "/guides" },
           { "label": "Organisers", "href": "/organisers" }
         ]

@@ -303,8 +303,11 @@ Source: [`apps/public_www`](../../apps/public_www).
   topic in an area at `/<locale>/activities/stanley/art/`. Kind and topic
   pages across every area still need at least three listings. An open area
   and its kind and topic pages exist from one listing, so shortening an
-  activity URL still lands on a page. The old `/areas/` index is gone; the
-  hub links the open areas under "Where we are open".
+  activity URL still lands on a page, and they are indexed from two. A slug
+  kept from the previous build (`PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS`) stays
+  put when another activity is added or removed. The old `/areas/` index and
+  `/activities/classes/` redirect to the new paths. The hub links the open
+  areas under "Where we are open".
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).

@@ -3,12 +3,13 @@ import type { Metadata } from 'next';
 import { DirectoryLanding } from '@/components/pages/directory-landing';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { SUPPORTED_LOCALES } from '@/content/locales';
-import { isKindPageSlug, kindAreaPath, neighbourhoodForAreaSlug } from '@/lib/activities/activity-paths';
-import { areaPageBySlug } from '@/lib/activities/area-pages';
+import { areaSlugForAreaId, isKindPageSlug, kindAreaPath, neighbourhoodForAreaSlug } from '@/lib/activities/activity-paths';
+import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPageBySlug } from '@/lib/activities/area-pages';
 import {
   catalogueKindAreaParams,
   catalogueListings,
   EXPORT_PLACEHOLDER_ID,
+  listingsForKindPage,
 } from '@/lib/activities/catalogue-snapshot';
 import { KIND_PAGES } from '@/lib/activities/kind-pages';
 import { DEFAULT_SEARCH_FILTERS } from '@/lib/activities/search-params';
@@ -42,10 +43,8 @@ async function resolve(params: KindAreaRouteProps['params']) {
   const category = areaPage?.categories.find((item) => item.slug === kind) ?? null;
   const open = neighbourhood !== null && isOpenNeighbourhood(neighbourhood.id) && category !== null;
   const listings = kindPage
-    ? catalogueListings().filter(
-        (listing) =>
-          listing.activity.kind === kindPage.kind &&
-          (neighbourhood ? listing.location.areaId === neighbourhood.areaId : false),
+    ? listingsForKindPage(catalogueListings(), kindPage.kind).filter(
+        (listing) => (areaSlugForAreaId(listing.location.areaId) ?? 'other') === area,
       )
     : [];
   const kindLabel = kindPage ? labelForLocale(kindPage.labels, context.locale) : kind;
@@ -72,7 +71,10 @@ export async function generateMetadata({ params }: KindAreaRouteProps): Promise<
       url: content.seo.defaultSocialImage,
       alt: content.seo.defaultSocialImageAlt,
     },
-    robots: { index: open && isKindPageSlug(kind), follow: listings.length > 0 },
+    robots: {
+      index: open && isKindPageSlug(kind) && listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS,
+      follow: true,
+    },
   });
 }
 

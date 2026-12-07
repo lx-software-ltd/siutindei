@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 import legalContent from '@/content/legal/en.json';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/content/locales';
 import { isKindPageSlug } from '@/lib/activities/activity-paths';
-import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
+import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import {
   activityPathFor,
   catalogueCategories,
@@ -80,19 +80,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     };
   });
   const areaPages = areaPagesFrom(listings).flatMap((area) => [
-    ...entriesFor(
-      siteOrigin,
-      `${ROUTES.activities}/${area.slug}`,
-      latestUpdate(area.listings),
-    ),
+    ...(area.listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS
+      ? entriesFor(
+          siteOrigin,
+          `${ROUTES.activities}/${area.slug}`,
+          latestUpdate(area.listings),
+        )
+      : []),
     ...area.categories.flatMap((category) =>
-      entriesFor(
-        siteOrigin,
-        isKindPageSlug(category.slug)
-          ? `/${category.slug}/${area.slug}`
-          : `${ROUTES.activities}/${area.slug}/${category.slug}`,
-        latestUpdate(category.listings),
-      ),
+      category.listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS
+        ? entriesFor(
+            siteOrigin,
+            isKindPageSlug(category.slug)
+              ? `/${category.slug}/${area.slug}`
+              : `${ROUTES.activities}/${area.slug}/${category.slug}`,
+            latestUpdate(category.listings),
+          )
+        : [],
     ),
   ]);
   const collectionPages = collectionPagesFrom(listings).flatMap((page) =>

@@ -12,6 +12,9 @@ import type { ActivityListing } from './types';
  */
 export const AREA_PAGE_MIN_LISTINGS = 1;
 
+/** A directory page is created from one listing and indexed from two. */
+export const AREA_PAGE_INDEX_MIN_LISTINGS = 2;
+
 /** Free and age collections stay off the site until they have a real list. */
 export const COLLECTION_PAGE_MIN_LISTINGS = 3;
 
@@ -57,8 +60,14 @@ function areaSlugFor(areaId: string, neighbourhoodId: string): string {
   return areaSlugForAreaId(areaId) ?? neighbourhoodId;
 }
 
+let cachedListings: readonly ActivityListing[] | null = null;
+let cachedPages: readonly AreaPageModel[] | null = null;
+
 /** Open neighbourhoods with enough listings for their own page. */
 export function areaPagesFrom(listings: readonly ActivityListing[]): readonly AreaPageModel[] {
+  if (listings === cachedListings && cachedPages) {
+    return cachedPages;
+  }
   const pages: AreaPageModel[] = [];
   for (const neighbourhood of homeWizardChoices.neighbourhoods) {
     if (!isOpenNeighbourhood(neighbourhood.id)) {
@@ -78,6 +87,8 @@ export function areaPagesFrom(listings: readonly ActivityListing[]): readonly Ar
       categories: categoriesFor(inArea),
     });
   }
+  cachedListings = listings;
+  cachedPages = pages;
   return pages;
 }
 

@@ -6,7 +6,7 @@ import { stagingScopeAreaIds } from '@/lib/home-wizard/area-scope';
 import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices';
 import { getSearchConfig } from '@/lib/site-config';
 
-import { activityPathsFor, type ActivityPath } from './activity-paths';
+import { activityPathsFor, activityPathsFromPayload, type ActivityPath } from './activity-paths';
 import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
 import { KIND_PAGES, kindPageForKind } from './kind-pages';
@@ -73,6 +73,8 @@ interface Catalogue {
   readonly pages: readonly ActivityListing[];
   /** Pre-rendered id to its kind / area / name path. */
   readonly paths: ReadonlyMap<string, ActivityPath>;
+  /** Pathname to id, so a page can find its listing without scanning. */
+  readonly idByPath: ReadonlyMap<string, string>;
 }
 
 let cachedCatalogue: Catalogue | null = null;
@@ -190,8 +192,25 @@ function loadCatalogue(): Catalogue {
         `Set ${CATALOGUE_SNAPSHOT_PATH_ENV} to the downloaded snapshot.`,
     );
   }
-  cachedCatalogue = { all: listings, pages: capped, paths: activityPathsFor(capped) };
+  const paths = activityPathsFor(capped, readPreviousActivityPaths());
+  const idByPath = new Map<string, string>();
+  for (const [id, path] of paths) {
+    idByPath.set(path.pathname, id);
+  }
+  cachedCatalogue = { all: listings, pages: capped, paths, idByPath };
   return cachedCatalogue;
+}
+
+function readPreviousActivityPaths(): ReadonlyMap<string, ActivityPath> | undefined {
+  const filePath = process.env.PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS?.trim();
+  if (!filePath || !existsSync(filePath)) {
+    return undefined;
+  }
+  try {
+    return activityPathsFromPayload(JSON.parse(readFileSync(filePath, 'utf8')));
+  } catch {
+    return undefined;
+  }
 }
 
 /** Every activity of the catalogue in the public area scope, grouped. */
@@ -211,10 +230,33 @@ export function activityPathFor(activityId: string): ActivityPath | null {
   return loadCatalogue().paths.get(activityId) ?? null;
 }
 
-export function activityPathnames(): Readonly<Record<string, string>> {
-  return Object.fromEntries(
-    [...loadCatalogue().paths.entries()].map(([id, path]) => [id, path.pathname]),
-  );
+/** Compact path table: kinds and areas are stored once, then each id points at them. */
+export function activityPagesPayload(): {
+  readonly kinds: readonly string[];
+  readonly areas: readonly string[];
+  readonly paths: Readonly<Record<string, readonly [number, number, string]>>;
+} {
+  const kinds: string[] = [];
+  const areas: string[] = [];
+  const kindIndex = new Map<string, number>();
+  const areaIndex = new Map<string, number>();
+  const paths: Record<string, [number, number, string]> = {};
+  for (const [id, path] of loadCatalogue().paths) {
+    let kindAt = kindIndex.get(path.kindSlug);
+    if (kindAt === undefined) {
+      kindAt = kinds.length;
+      kinds.push(path.kindSlug);
+      kindIndex.set(path.kindSlug, kindAt);
+    }
+    let areaAt = areaIndex.get(path.areaSlug);
+    if (areaAt === undefined) {
+      areaAt = areas.length;
+      areas.push(path.areaSlug);
+      areaIndex.set(path.areaSlug, areaAt);
+    }
+    paths[id] = [kindAt, areaAt, path.activitySlug];
+  }
+  return { kinds, areas, paths };
 }
 
 export function catalogueListingByPath(
@@ -222,13 +264,8 @@ export function catalogueListingByPath(
   area: string,
   activity: string,
 ): ActivityListing | null {
-  const pathname = `/${kind}/${area}/${activity}`;
-  for (const [id, path] of loadCatalogue().paths) {
-    if (path.pathname === pathname) {
-      return catalogueListing(id);
-    }
-  }
-  return null;
+  const id = loadCatalogue().idByPath.get(`/${kind}/${area}/${activity}`);
+  return id ? catalogueListing(id) : null;
 }
 
 export function catalogueActivityParams(): Array<{
@@ -260,6 +297,14 @@ export function catalogueActivityParams(): Array<{
 
 function hasEnoughListings(category: CatalogueCategory): boolean {
   return category.listings.length >= LANDING_PAGE_MIN_ACTIVITIES;
+}
+
+/** Listings for a kind page. Camps are ordered by the next session. */
+export function listingsForKindPage(
+  listings: readonly ActivityListing[],
+  kind: ListingKind,
+): readonly ActivityListing[] {
+  return kindPageListings(listings, kind);
 }
 
 function kindPageListings(

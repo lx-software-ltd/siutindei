@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { ActivitiesLandingPage } from '@/components/pages/activities-landing-page';
 import { AreaWaitlist } from '@/components/sections/area-waitlist';
+import { areaPagesFrom } from '@/lib/activities/area-pages';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath } from '@/lib/activities/activity-href';
 import { breadcrumbStructuredData, serializeJsonLd } from '@/lib/activities/activity-page-data';
@@ -110,7 +111,11 @@ export default async function ActivitiesHubPage({ params }: LocaleRouteProps) {
         sections={sections}
         searchHref={buildSearchPageHref(locale, DEFAULT_SEARCH_FILTERS, { view: 'list' })}
       />
-      <AreaWaitlist locale={locale} content={content} />
+      <AreaWaitlist
+        locale={locale}
+        content={content}
+        anchor={areaPagesFrom(catalogueListings()).length === 0}
+      />
     </>
   );
 }

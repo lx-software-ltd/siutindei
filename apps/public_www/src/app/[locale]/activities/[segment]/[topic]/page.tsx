@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { DirectoryLanding } from '@/components/pages/directory-landing';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { areaTopicPath, neighbourhoodForAreaSlug } from '@/lib/activities/activity-paths';
-import { areaPageBySlug } from '@/lib/activities/area-pages';
+import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPageBySlug } from '@/lib/activities/area-pages';
 import { catalogueListings } from '@/lib/activities/catalogue-snapshot';
 import { activityTopicStaticParams } from '@/lib/activities/directory-params';
 import { DEFAULT_SEARCH_FILTERS } from '@/lib/activities/search-params';
@@ -53,7 +53,10 @@ export async function generateMetadata({ params }: AreaTopicRouteProps): Promise
       url: content.seo.defaultSocialImage,
       alt: content.seo.defaultSocialImageAlt,
     },
-    robots: { index: category !== null, follow: category !== null },
+    robots: {
+      index: (category?.listings.length ?? 0) >= AREA_PAGE_INDEX_MIN_LISTINGS,
+      follow: true,
+    },
   });
 }
 
