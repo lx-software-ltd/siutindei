@@ -72,6 +72,26 @@ def test_digest_file_is_byte_stable(tmp_path: Path) -> None:
     assert first.read_bytes() == second.read_bytes()
 
 
+def test_legacy_pages_announce_the_sitemap_and_the_old_urls() -> None:
+    sitemap = indexnow.sitemap_urls(SITEMAP)
+
+    urls = indexnow.urls_to_submit(
+        ORIGIN, sitemap, {"a1": "same"}, {"a1": "same"}, None, ["a1"]
+    )
+
+    assert f"{ORIGIN}/en/" in urls
+    assert f"{ORIGIN}/en/activity/a1/" in urls
+    assert f"{ORIGIN}/zh-HK/activity/a1/" in urls
+    assert indexnow.legacy_activity_ids({"ids": ["a1"]}) == ["a1"]
+    assert (
+        indexnow.legacy_activity_ids({"paths": {"a1": "/classes/stanley/sailing"}})
+        is None
+    )
+    assert indexnow.activity_paths(
+        {"kinds": ["classes"], "areas": ["stanley"], "paths": {"a1": [0, 0, "sailing"]}}
+    ) == {"a1": "/classes/stanley/sailing"}
+
+
 def test_without_previous_digests_every_sitemap_url_is_sent() -> None:
     sitemap = indexnow.sitemap_urls(SITEMAP)
 

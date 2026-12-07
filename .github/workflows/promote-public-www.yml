@@ -134,8 +134,13 @@ jobs:
           if ! aws s3 cp --only-show-errors "s3://$STAGING_BUCKET/releases/production-catalogue-digests.json" "$PREVIOUS"; then
             rm -f "$PREVIOUS"
           fi
+          PREVIOUS_PAGES="$RUNNER_TEMP/previous-activity-pages.json"
+          if ! aws s3 cp --only-show-errors "s3://$STAGING_BUCKET/releases/production-activity-pages.json" "$PREVIOUS_PAGES"; then
+            rm -f "$PREVIOUS_PAGES"
+          fi
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
           echo "previous=$PREVIOUS" >> "$GITHUB_OUTPUT"
+          echo "previous_pages=$PREVIOUS_PAGES" >> "$GITHUB_OUTPUT"
           if [ "$PROMOTION_MODE" = "refresh_production" ] && [ -f "$PREVIOUS" ] && cmp -s "$CURRENT" "$PREVIOUS"; then
             echo '::notice::No activity changed since the live build. Skipping the refresh.'
             echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -149,12 +154,16 @@ jobs:
           SNAPSHOT_PATH: ${{ steps.catalogue_snapshot.outputs.path }}
           CURRENT_DIGESTS: ${{ steps.catalogue_changes.outputs.current }}
           PREVIOUS_DIGESTS: ${{ steps.catalogue_changes.outputs.previous }}
+          PREVIOUS_PAGES: ${{ steps.catalogue_changes.outputs.previous_pages }}
         run: |
           mkdir -p "$RUNNER_TEMP/promote-inputs"
           cp "$SNAPSHOT_PATH" "$RUNNER_TEMP/promote-inputs/catalogue-snapshot.json"
           cp "$CURRENT_DIGESTS" "$RUNNER_TEMP/promote-inputs/catalogue-digests.json"
           if [ -f "$PREVIOUS_DIGESTS" ]; then
             cp "$PREVIOUS_DIGESTS" "$RUNNER_TEMP/promote-inputs/previous-catalogue-digests.json"
+          fi
+          if [ -f "$PREVIOUS_PAGES" ]; then
+            cp "$PREVIOUS_PAGES" "$RUNNER_TEMP/promote-inputs/previous-activity-pages.json"
           fi
 
       - name: Upload promotion inputs
@@ -247,6 +256,7 @@ jobs:
           NEXT_PUBLIC_SEARCH_AREA_SCOPE: ${{ vars.SEARCH_AREA_SCOPE }}
           PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH: ${{ runner.temp }}/promote-inputs/catalogue-snapshot.json
           PUBLIC_WWW_CATALOGUE_SNAPSHOT_REQUIRED: "true"
+          PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS: ${{ runner.temp }}/promote-inputs/previous-activity-pages.json
         # template:end
 
       - name: Run post-build checks
@@ -316,6 +326,7 @@ jobs:
           printf '%s\n' "$RELEASE_ID" | aws s3 cp --only-show-errors - "s3://$STAGING_BUCKET/releases/production-release-id.txt"
           git rev-parse HEAD | aws s3 cp --only-show-errors - "s3://$STAGING_BUCKET/releases/production-build-sha.txt"
           aws s3 cp --only-show-errors "$CURRENT_DIGESTS" "s3://$STAGING_BUCKET/releases/production-catalogue-digests.json"
+          aws s3 cp --only-show-errors apps/public_www/out/activity-pages.json "s3://$STAGING_BUCKET/releases/production-activity-pages.json"
 
       # template:end
 
@@ -329,11 +340,16 @@ jobs:
           PROMOTION_MODE: ${{ needs.prepare.outputs.promotion_mode }}
           PREVIOUS_DIGESTS: ${{ runner.temp }}/promote-inputs/previous-catalogue-digests.json
           CURRENT_DIGESTS: ${{ runner.temp }}/promote-inputs/catalogue-digests.json
+          PREVIOUS_PAGES: ${{ runner.temp }}/promote-inputs/previous-activity-pages.json
         run: |
+          PAGES_ARG=()
+          if [ -f "$PREVIOUS_PAGES" ]; then
+            PAGES_ARG=(--previous-pages "$PREVIOUS_PAGES")
+          fi
           if [ "$PROMOTION_MODE" = "refresh_production" ]; then
-            python3 scripts/deploy/indexnow.py ping apps/public_www/out --previous "$PREVIOUS_DIGESTS" --current "$CURRENT_DIGESTS"
+            python3 scripts/deploy/indexnow.py ping apps/public_www/out --previous "$PREVIOUS_DIGESTS" --current "$CURRENT_DIGESTS" "${PAGES_ARG[@]}"
           else
-            python3 scripts/deploy/indexnow.py ping apps/public_www/out
+            python3 scripts/deploy/indexnow.py ping apps/public_www/out "${PAGES_ARG[@]}"
           fi
 
       # template:end
