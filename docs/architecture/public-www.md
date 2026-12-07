@@ -364,7 +364,10 @@ Source: [`apps/public_www`](../../apps/public_www).
 - **Crawlers:** `robots.ts` admits AI search and user-action fetchers
   (`AI_SEARCH_USER_AGENTS`) and disallows training crawlers
   (`AI_TRAINING_USER_AGENTS`). The Cloudflare policy enforces the same
-  split (`ai_search` / `ai_user` disabled, `ai_training: block`).
+  split (`ai_search` / `ai_user` disabled, `ai_training: disallow` with
+  Bot Preference Sync). `ai_training: block` is not used: Cloudflare
+  applies it to Googlebot, Bingbot, and Applebot too, which stops
+  indexing.
   Optional GTM / Meta Pixel via `NEXT_PUBLIC_GTM_ID` /
   `NEXT_PUBLIC_META_PIXEL_ID` and host allow-lists. Tags are emitted only
   when the build host is a production host on that list: staging (badge
@@ -711,9 +714,10 @@ Rules of the design:
   `fetch()` is an HTML page the site cannot parse.
 - No rule targets verified bots or HTML navigations, so indexing is
   unaffected. `robots.txt` disallows `/v1/` and `/cdn-cgi/` because they are
-  not pages; AI training crawlers are blocked by Cloudflare's
-  `ai_bots_protection` and `ai_training`, and AI search crawlers are let
-  through.
+  not pages; training-only crawlers are refused by Cloudflare's
+  `ai_training: disallow` with Bot Preference Sync, and search engines
+  and AI search crawlers are let through. Cloudflare prepends its
+  managed groups to the built `robots.txt`.
 - Cloudflare does not cache HTML or the search API. CloudFront stays the
   single cache, so deploy invalidations keep their meaning and the
   five-minute search cache is not doubled.
