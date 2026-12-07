@@ -67,6 +67,52 @@ function querySuffix(request) {
   return '?' + raw;
 }
 
+var KIND_SLUGS = {
+  classes: true,
+  camps: true,
+  places: true,
+  nurseries: true,
+  eat: true,
+};
+
+var OPEN_AREA_SLUGS = {
+  'southern-stanley': 'stanley',
+};
+
+function pathBits(uri) {
+  var bare = barePath(uri);
+  var bits = bare.split('/');
+  var parts = [];
+  var index;
+  for (index = 0; index < bits.length; index += 1) {
+    if (bits[index]) {
+      parts.push(bits[index]);
+    }
+  }
+  return parts;
+}
+
+function legacyRedirect(uri) {
+  var parts = pathBits(uri);
+  if (parts.length === 3 && (parts[0] === 'en' || parts[0] === 'zh-HK') && parts[1] === 'activities' && KIND_SLUGS[parts[2]]) {
+    return '/' + parts[0] + '/' + parts[2] + '/';
+  }
+  if (parts.length >= 2 && (parts[0] === 'en' || parts[0] === 'zh-HK') && parts[1] === 'areas') {
+    if (parts.length === 2) {
+      return '/' + parts[0] + '/activities/';
+    }
+    var area = OPEN_AREA_SLUGS[parts[2]] || '';
+    if (!area) {
+      return '/' + parts[0] + '/activities/';
+    }
+    if (parts.length === 4 && KIND_SLUGS[parts[3]]) {
+      return '/' + parts[0] + '/' + parts[3] + '/' + area + '/';
+    }
+    return '/' + parts[0] + '/activities/' + area + '/';
+  }
+  return '';
+}
+
 function redirectResponse(location) {
   return {
     statusCode: 302,
@@ -89,6 +135,11 @@ function handler(event) {
 
   if (uri.indexOf('/_next/') === 0) {
     return request;
+  }
+
+  var legacy = legacyRedirect(uri);
+  if (legacy) {
+    return redirectResponse(legacy + querySuffix(request));
   }
 
   var bare = barePath(uri);

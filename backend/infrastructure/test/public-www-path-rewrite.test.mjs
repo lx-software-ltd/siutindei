@@ -119,6 +119,19 @@ test('redirects an unprefixed kind page to a locale', () => {
   assert.equal(response.headers.location.value, '/zh-HK/classes/');
 });
 
+test('redirects the old kind and area urls', () => {
+  assert.equal(run('/en/activities/classes/').headers.location.value, '/en/classes/');
+  assert.equal(run('/zh-HK/areas/').headers.location.value, '/zh-HK/activities/');
+  assert.equal(
+    run('/en/areas/southern-stanley/classes/').headers.location.value,
+    '/en/classes/stanley/',
+  );
+  assert.equal(
+    run('/en/areas/somewhere-else/').headers.location.value,
+    '/en/activities/',
+  );
+});
+
 test('redirects the unprefixed activities hub to a locale', () => {
   const response = run('/activities/', {
     headers: { 'accept-language': { value: 'zh-HK,zh;q=0.9' } },
