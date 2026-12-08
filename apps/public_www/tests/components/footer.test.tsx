@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Footer } from '@/components/sections/footer';
 import { getContent } from '@/content';
-import { LX_SOFTWARE_URL } from '@/lib/site-config';
+import { LX_SOFTWARE_URL, WHATSAPP_CHANNEL_URL } from '@/lib/site-config';
 
 const INSTAGRAM_URL = 'https://www.instagram.com/studio_example';
 const FACEBOOK_URL = 'https://www.facebook.com/studio_example';
@@ -102,7 +102,7 @@ describe('Footer', () => {
     renderFooter();
 
     const email = screen.getByRole('link', { name: 'Email hello@example.com' });
-    const whatsapp = screen.getByRole('link', { name: /WhatsApp/ });
+    const whatsapp = screen.getByRole('link', { name: /^WhatsApp/ });
     const instagram = screen.getByRole('link', { name: 'Instagram' });
     const facebook = screen.getByRole('link', { name: 'Facebook' });
 
@@ -200,7 +200,7 @@ describe('Footer', () => {
 
     const iconLinks = [
       screen.getByRole('link', { name: 'Email hello@example.com' }),
-      screen.getByRole('link', { name: /WhatsApp/ }),
+      screen.getByRole('link', { name: /^WhatsApp/ }),
       screen.getByRole('link', { name: 'Instagram' }),
       screen.getByRole('link', { name: 'Facebook' }),
     ];
@@ -214,6 +214,49 @@ describe('Footer', () => {
     for (const link of textLinks) {
       expect(link).toHaveClass('inline-block', 'py-1.5', 'md:py-0');
     }
+  });
+
+  it('links the Thursday List to the WhatsApp channel and keeps the chat', () => {
+    const content = renderFooter();
+
+    const channel = screen.getByRole('link', {
+      name: content.whatsappChannel.accessibleName,
+    });
+    expect(channel).toHaveAttribute('href', WHATSAPP_CHANNEL_URL);
+    expect(channel).toHaveAttribute(
+      'href',
+      'https://whatsapp.com/channel/0029Vb9SOZPI1rcqDrHawb0k?utm_source=website&utm_medium=footer&utm_campaign=channel',
+    );
+    expect(channel).toHaveAttribute('target', '_blank');
+    expect(channel).toHaveAttribute('rel', 'noreferrer noopener');
+    expect(channel).toHaveTextContent('Thursday List');
+    expect(channel).toHaveClass('inline-block', 'py-1.5', 'md:py-0', 'hover:underline');
+
+    const support = screen.getByText(content.columns[1].title, { selector: 'p' }).parentElement;
+    expect(support).toContainElement(channel);
+
+    const chat = screen.getByRole('link', { name: /^WhatsApp/ });
+    expect(chat).toHaveAttribute('href', 'https://wa.me/85200000000');
+    expect(chat).not.toBe(channel);
+  });
+
+  it('uses the Chinese label on the WhatsApp channel', () => {
+    const content = renderFooter('zh-HK');
+
+    const channel = screen.getByRole('link', {
+      name: 'Siu Tin Dei 小天地 on WhatsApp',
+    });
+    expect(channel).toHaveTextContent('星期四清單');
+    expect(channel).toHaveAttribute('href', WHATSAPP_CHANNEL_URL);
+    expect(channel).toHaveAttribute('target', '_blank');
+    expect(channel).toHaveAttribute('rel', 'noreferrer noopener');
+
+    const support = screen.getByText(content.columns[1].title, { selector: 'p' }).parentElement;
+    expect(support).toContainElement(channel);
+    expect(screen.getByRole('link', { name: /^WhatsApp/ })).toHaveAttribute(
+      'href',
+      'https://wa.me/85200000000',
+    );
   });
 
   it('uses compact vertical padding on phones', () => {

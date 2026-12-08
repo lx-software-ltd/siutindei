@@ -11,6 +11,7 @@ import {
   getSiteConfig,
   LX_SOFTWARE_NAME,
   LX_SOFTWARE_URL,
+  WHATSAPP_CHANNEL_URL,
 } from '@/lib/site-config';
 
 interface FooterProps {
@@ -168,6 +169,20 @@ export function Footer({ locale, content, newsletter }: FooterProps) {
                       </Link>
                     </li>
                   ))}
+                  {/* Same column as Contact. The chat icon above is a separate link. */}
+                  {column.links.some((link) => link.href === '#contact') ? (
+                    <li>
+                      <a
+                        href={WHATSAPP_CHANNEL_URL}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        aria-label={content.whatsappChannel.accessibleName}
+                        className={`${FOOTER_LINK_CLASS} hover:text-brand-600 hover:underline`}
+                      >
+                        {content.whatsappChannel.label}
+                      </a>
+                    </li>
+                  ) : null}
                 </ul>
               </div>
             ))}

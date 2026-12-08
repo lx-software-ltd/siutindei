@@ -55,6 +55,10 @@
       "instagram": "Instagram",
       "facebook": "Facebook"
     },
+    "whatsappChannel": {
+      "label": "星期四清單",
+      "accessibleName": "Siu Tin Dei 小天地 on WhatsApp"
+    },
     "columns": [
       {
         "title": "探索",
