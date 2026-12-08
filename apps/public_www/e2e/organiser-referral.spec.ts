@@ -142,7 +142,7 @@ test('organiser channels carry a referral and the site channels do not', async (
 
   await expect(organiser.locator('a', { hasText: 'studio-wechat' })).toHaveCount(0);
 
-  const footerWhatsapp = page.locator('footer').getByRole('link', { name: /WhatsApp/ });
+  const footerWhatsapp = page.locator('footer').getByRole('link', { name: /^WhatsApp/ });
   const footerHref = await footerWhatsapp.getAttribute('href');
   const footerUrl = new URL(footerHref ?? '');
   expect(footerUrl.searchParams.has('text')).toBe(false);
