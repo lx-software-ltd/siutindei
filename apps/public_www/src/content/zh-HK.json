@@ -63,7 +63,7 @@
           { "label": "所有活動", "href": "/activities" },
           { "label": "搜尋活動", "href": "/search" },
           { "label": "關於我們", "href": "/about" },
-          { "label": "地區", "href": "/areas" },
+          { "label": "地區", "href": "/activities#areas" },
           { "label": "指南", "href": "/guides" },
           { "label": "主辦機構", "href": "/organisers" }
         ]
@@ -100,6 +100,7 @@
     "guidesHeading": "指南",
     "guidesIntro": "每篇指南都根據網站上的刊登資料寫成。",
     "collectionIntroTemplate": "{count} 個刊登。年齡、時間及收費以主辦機構公布的為準。",
+    "collectionIntroSingleTemplate": "1 個刊登。年齡、時間及收費以主辦機構公布的為準。",
     "emptyGuideLabel": "這篇指南不在網站上。",
     "organiserParagraphs": [
       "刊登是免費的，並且一直免費。小天地是一位赤柱家長做的目錄，讓家庭找課程、營會和遊樂地方時，不用等到在校門口才聽到。",
@@ -156,6 +157,16 @@
     "activityCategory": {
       "titleTemplate": "{place}兒童{category}",
       "descriptionTemplate": "小天地 Siu Tin Dei 收錄{placeFull} {count} 個兒童{categoryLower}項目，比較適合對象、時間及收費，並直接聯絡主辦機構。"
+    },
+    "organiser": {
+      "titleTemplate": "{organiser}的兒童活動",
+      "descriptionTemplate": "{organiser}有 {count} 項兒童活動。每頁列出適合年齡、時間、收費及聯絡方法。",
+      "descriptionSingleTemplate": "{organiser}有 1 項兒童活動。每頁列出適合年齡、時間、收費及聯絡方法。"
+    },
+    "organiserArea": {
+      "titleTemplate": "{organiser}在{place}的兒童活動",
+      "descriptionTemplate": "{organiser}在{place}有 {count} 項兒童活動。",
+      "descriptionSingleTemplate": "{organiser}在{place}有 1 項兒童活動。"
     },
     "activityDetail": {
       "title": "活動詳情",
@@ -317,6 +328,7 @@
     "parentVerifiedLabel": "家長認證",
     "resultCountLabel": "{count} 個活動",
     "resultCountSingleLabel": "1 個活動",
+    "organiserFilterLabel": "這間機構",
     "activeFiltersLabel": "已選篩選",
     "removeFilterLabel": "移除篩選：{label}",
     "clearFiltersLabel": "全部清除",
@@ -471,6 +483,8 @@
     "coverageUnverifiedTemplate": "共 {count} 個項目。最後更新：{date}。",
     "browseByKindHeading": "按類型瀏覽",
     "browseByTopicHeading": "按主題瀏覽",
+    "browseByAreaHeading": "已開放的地區",
+    "organiserAreasHeading": "活動地區",
     "otherKindsHeading": "其他類型",
     "otherTopicsHeading": "其他主題",
     "allActivitiesHeading": "所有活動",

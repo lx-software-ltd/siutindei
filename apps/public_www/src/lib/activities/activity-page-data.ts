@@ -1,19 +1,21 @@
 import type { Locale } from '@/content/locales';
-import { homeWizardChoices, kindOption, labelForLocale } from '@/lib/home-wizard/choices';
+import { labelForLocale } from '@/lib/home-wizard/choices';
 import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
-import { categoryLandingPath } from './activity-href';
+import {
+  isKindPageSlug,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+  organiserPath,
+} from './activity-paths';
 import { listingVenues } from './group-listings';
-import { kindPageForKind } from './kind-pages';
 import {
   categoryLabelForListing,
-  categoryTypeIdForListing,
   isCatchAllAgeRange,
   listingAgeLabel,
   placeLabelForLocation,
   shortPlaceLabel,
-  TOPIC_KINDS,
 } from './listing-facts';
 import {
   isTemplateDescription,
@@ -22,6 +24,11 @@ import {
   pickTranslation,
 } from './listing-utils';
 import { buildSearchPageHref } from './map-search-url';
+import {
+  organiserAreaCanonicalPath,
+  organiserCanonicalPath,
+  type OrganiserPage,
+} from './organiser-pages';
 import { DEFAULT_SEARCH_FILTERS } from './search-params';
 import type { ActivityListing, SearchPricing } from './types';
 
@@ -36,60 +43,86 @@ interface BreadcrumbCopy {
 }
 
 /**
- * Home, the activities hub, the topic for a class or camp or else the
- * kind (its landing page when there is one, else a search), then the
- * neighbourhood search.
+ * Home, then the organiser. A pre-rendered path adds the area when this
+ * activity has its own slug. The `?id=` page uses the same organiser trail
+ * and links the organiser to a search of their activities.
  */
 export function activityBreadcrumbItems(
   locale: Locale,
   listing: ActivityListing,
   copy: BreadcrumbCopy,
-  landingTypeIds: readonly string[],
+  _landingTypeIds: readonly string[],
+  pathname?: string | null,
 ): readonly ActivityBreadcrumbItem[] {
+  const bits = (pathname ?? '').split('/').filter(Boolean);
+  const onOrganiserPath = bits.length >= 2 && !isKindPageSlug(bits[0]);
+  const orgSlug = onOrganiserPath ? bits[0] : '';
+  const areaSlug = onOrganiserPath ? bits[1] : '';
+  const activitySlug = onOrganiserPath ? (bits[2] ?? '') : '';
+  const orgName = listingOrgName(locale, listing);
+  const title = listingTitle(locale, listing);
   const items: ActivityBreadcrumbItem[] = [
     { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
-    { label: copy.searchLabel, href: localizePath(ROUTES.activities, locale) },
   ];
-  const kind = listing.activity.kind;
-  const typeId = TOPIC_KINDS.has(kind) ? categoryTypeIdForListing(listing) : null;
-  const categoryLabel = categoryLabelForListing(locale, listing);
-  const kindPage = kindPageForKind(kind);
-  if (typeId && categoryLabel) {
+  const collapsed = onOrganiserPath && activitySlug === '';
+  if (!(collapsed && orgName === title)) {
     items.push({
-      label: categoryLabel,
-      href: landingTypeIds.includes(typeId)
-        ? categoryLandingPath(locale, typeId)
+      label: orgName,
+      href: orgSlug
+        ? organiserPath(locale, orgSlug)
         : buildSearchPageHref(
             locale,
-            { ...DEFAULT_SEARCH_FILTERS, activityTypeIds: [typeId] },
+            { ...DEFAULT_SEARCH_FILTERS, organizationId: listing.organization.id },
             { view: 'list' },
           ),
     });
-  } else if (kindPage && (landingTypeIds.includes(kindPage.slug) || kindOption(kind))) {
+  }
+  if (activitySlug && orgSlug) {
+    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
     items.push({
-      label: labelForLocale(kindPage.labels, locale),
-      href: landingTypeIds.includes(kindPage.slug)
-        ? categoryLandingPath(locale, kindPage.slug)
-        : buildSearchPageHref(locale, { ...DEFAULT_SEARCH_FILTERS, kind }, { view: 'list' }),
+      label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+      href: organiserAreaPath(locale, orgSlug, areaSlug),
     });
   }
-  const neighbourhood = homeWizardChoices.neighbourhoods.find(
-    (entry) => entry.areaId === listing.location.areaId,
-  );
-  const place = shortPlaceLabel(locale, listing.location);
-  if (neighbourhood && place) {
-    items.push({
-      label: place,
-      href: buildSearchPageHref(
-        locale,
-        {
-          ...DEFAULT_SEARCH_FILTERS,
-          regionId: neighbourhood.regionId,
-          neighbourhoodId: neighbourhood.id,
-        },
-        { view: 'list' },
-      ),
-    });
+  return items;
+}
+
+/**
+ * Crumbs for a pre-rendered activity. Each link goes to that page's
+ * canonical URL. A crumb that would point at this page, or repeat its
+ * title, is left off. The area crumb is only there when the organiser
+ * has another area and this URL is not the activity itself.
+ */
+export function organiserActivityBreadcrumbs(
+  locale: Locale,
+  listing: ActivityListing,
+  copy: BreadcrumbCopy,
+  pathname: string,
+  organiser: OrganiserPage,
+  pathnameOf: (activityId: string) => string,
+): readonly ActivityBreadcrumbItem[] {
+  const bits = pathname.split('/').filter(Boolean);
+  const areaSlug = bits[1] ?? '';
+  const activitySlug = bits[2] ?? '';
+  const title = listingTitle(locale, listing);
+  const orgName = listingOrgName(locale, listing);
+  const items: ActivityBreadcrumbItem[] = [
+    { label: copy.homeLabel, href: localizePath(ROUTES.home, locale) },
+  ];
+  const orgCanonical = organiserCanonicalPath(organiser, pathnameOf);
+  if (orgCanonical !== pathname && orgName !== title) {
+    items.push({ label: orgName, href: localizePath(orgCanonical, locale) });
+  }
+  const area = organiser.areas.find((item) => item.areaSlug === areaSlug);
+  if (area && !area.collapsedActivityId && organiser.areas.length > 1 && activitySlug) {
+    const areaCanonical = organiserAreaCanonicalPath(organiser, area, pathnameOf);
+    const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+    if (areaCanonical !== pathname) {
+      items.push({
+        label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+        href: localizePath(areaCanonical, locale),
+      });
+    }
   }
   return items;
 }

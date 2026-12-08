@@ -12,10 +12,11 @@ import {
   catalogueActivityIds,
   catalogueActivityParams,
   catalogueCategories,
-  catalogueCategoryParams,
+  catalogueTopicParams,
   catalogueListing,
   catalogueKindPages,
   catalogueListings,
+  listingsForKindPage,
   catalogueTopicPages,
   clearCatalogueCacheForTests,
   landingTypeIdForListing,
@@ -24,7 +25,7 @@ import {
   offeredTopicIds,
 } from '@/lib/activities/catalogue-snapshot';
 import { homeWizardChoices, topicsToShow } from '@/lib/home-wizard/choices';
-import { buildListing } from '../helpers/listing-fixture';
+import { buildListing, buildSchedule } from '../helpers/listing-fixture';
 
 interface FixtureRow {
   activity: { id: string; category_id: string; category_root_id?: string; kind?: string };
@@ -84,6 +85,22 @@ describe('catalogue snapshot', () => {
     clearCatalogueCacheForTests();
   });
 
+  it('orders a camps page by the next session', () => {
+    const later = buildListing({
+      activity: { id: 'later', kind: 'camp', name: 'Later camp' },
+      schedule: buildSchedule({ scheduleType: 'dated', startsOn: '2026-12-20', endsOn: '2026-12-22' }),
+    });
+    const sooner = buildListing({
+      activity: { id: 'sooner', kind: 'camp', name: 'Sooner camp' },
+      schedule: buildSchedule({ scheduleType: 'dated', startsOn: '2026-12-10', endsOn: '2026-12-12' }),
+    });
+
+    expect(listingsForKindPage([later, sooner], 'camp').map((listing) => listing.activity.id)).toEqual([
+      'sooner',
+      'later',
+    ]);
+  });
+
   it('reads activities from the snapshot file and exports one page per locale', () => {
     const rows = [
       ...categoryRows(firstCategory, LANDING_PAGE_MIN_ACTIVITIES),
@@ -112,11 +129,9 @@ describe('catalogue snapshot', () => {
       'classes',
       topics[0].typeId,
     ]);
-    expect(catalogueCategoryParams()).toEqual([
-      { locale: 'en', category: 'classes' },
-      { locale: 'en', category: topics[0].typeId },
-      { locale: 'zh-HK', category: 'classes' },
-      { locale: 'zh-HK', category: topics[0].typeId },
+    expect(catalogueTopicParams()).toEqual([
+      { locale: 'en', segment: topics[0].typeId },
+      { locale: 'zh-HK', segment: topics[0].typeId },
     ]);
   });
 
@@ -237,10 +252,20 @@ describe('catalogue snapshot', () => {
 
     expect(catalogueListings()).toEqual([]);
     expect(catalogueActivityParams()).toEqual([
-      { locale: 'en', id: EXPORT_PLACEHOLDER_ID },
-      { locale: 'zh-HK', id: EXPORT_PLACEHOLDER_ID },
+      {
+        locale: 'en',
+        segment: EXPORT_PLACEHOLDER_ID,
+        area: EXPORT_PLACEHOLDER_ID,
+        activity: EXPORT_PLACEHOLDER_ID,
+      },
+      {
+        locale: 'zh-HK',
+        segment: EXPORT_PLACEHOLDER_ID,
+        area: EXPORT_PLACEHOLDER_ID,
+        activity: EXPORT_PLACEHOLDER_ID,
+      },
     ]);
-    expect(catalogueCategoryParams().map((param) => param.category)).toEqual([
+    expect(catalogueTopicParams().map((param) => param.segment)).toEqual([
       EXPORT_PLACEHOLDER_ID,
       EXPORT_PLACEHOLDER_ID,
     ]);

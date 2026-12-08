@@ -9,8 +9,20 @@ import { WhatsAppShareLink } from '@/components/shared/ui/whatsapp-share-link';
 import { StaticActivityPages } from '@/components/shared/static-activity-pages';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import type { ActivityBreadcrumbItem } from '@/lib/activities/activity-page-data';
+import { activityPathFor } from '@/lib/activities/catalogue-snapshot';
 import type { CategoryLinkGroup, LandingFacts } from '@/lib/activities/landing-page-data';
 import type { ActivityListing } from '@/lib/activities/types';
+
+function renderedPaths(listings: readonly ActivityListing[]): Record<string, string> {
+  const paths: Record<string, string> = {};
+  for (const listing of listings) {
+    const path = activityPathFor(listing.activity.id);
+    if (path) {
+      paths[listing.activity.id] = path.pathname;
+    }
+  }
+  return paths;
+}
 
 /** A group of cards: one per kind on the hub, a single one on a landing page. */
 export interface LandingSection {
@@ -147,7 +159,7 @@ export function ActivitiesLandingPage({
               </Link>
             ) : null}
           </div>
-          <StaticActivityPages ids={section.listings.map((listing) => listing.activity.id)}>
+          <StaticActivityPages paths={renderedPaths(section.listings)}>
             <ListingGrid
               locale={locale}
               listings={section.listings}

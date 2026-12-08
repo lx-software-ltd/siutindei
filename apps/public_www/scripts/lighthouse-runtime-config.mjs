@@ -12,7 +12,7 @@
  * heading paints in about 1.4s under the same 4x CPU and Slow 4G settings.
  *
  * The workflow builds from the committed catalogue fixture, so the activities
- * hub, a type page, and an activity page are default targets too.
+ * hub, the classes page, and one activity page are default targets too.
  *
  * Search is not a default target. The Lighthouse build has no search API, so
  * the only large text on `/en/search/` is the client-rendered error, and that
@@ -30,8 +30,8 @@ export const DEFAULT_PAGE_PATHS = [
   '/en/',
   '/zh-HK/',
   '/en/activities/',
-  '/en/activities/classes/',
-  `/en/activity/${FIXTURE_ACTIVITY_ID}/`,
+  '/en/classes/',
+  '/en/early-years-and-schools-studio-central/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/',
 ];
 export const STATIC_COLLECT_ORIGIN = 'http://localhost:9000';
 

@@ -247,6 +247,7 @@ jobs:
           NEXT_PUBLIC_SEARCH_AREA_SCOPE: ${{ vars.SEARCH_AREA_SCOPE }}
           PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH: ${{ runner.temp }}/promote-inputs/catalogue-snapshot.json
           PUBLIC_WWW_CATALOGUE_SNAPSHOT_REQUIRED: "true"
+          PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS: ${{ runner.temp }}/promote-inputs/previous-catalogue-digests.json
         # template:end
 
       - name: Run post-build checks

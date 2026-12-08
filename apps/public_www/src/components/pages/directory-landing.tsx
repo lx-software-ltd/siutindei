@@ -12,6 +12,7 @@ import {
   itemListStructuredData,
   landingCoverage,
   landingFacts,
+  type CategoryLinkGroup,
 } from '@/lib/activities/landing-page-data';
 import { buildSearchPageHref } from '@/lib/activities/map-search-url';
 import { DEFAULT_SEARCH_FILTERS, type SearchFiltersState } from '@/lib/activities/search-params';
@@ -28,6 +29,8 @@ interface DirectoryLandingProps {
   readonly current: ActivityBreadcrumbItem;
   readonly listings: readonly ActivityListing[];
   readonly searchFilters?: SearchFiltersState;
+  /** Set on an organiser page so the topic links stay inside that organiser. */
+  readonly categoryGroups?: readonly CategoryLinkGroup[];
 }
 
 /** A listing grid page for an area, a category inside an area, or a collection. */
@@ -41,6 +44,7 @@ export function DirectoryLanding({
   current,
   listings,
   searchFilters = DEFAULT_SEARCH_FILTERS,
+  categoryGroups,
 }: DirectoryLandingProps) {
   const copy = content.activitiesPage;
   const siteOrigin = getSiteOrigin();
@@ -62,7 +66,7 @@ export function DirectoryLanding({
         breadcrumbs={[...breadcrumbs, current]}
         facts={landingFacts(locale, listings, copy)}
         coverage={landingCoverage(locale, listings, copy)}
-        categoryGroups={categoryLinkGroups(locale, copy, null)}
+        categoryGroups={categoryGroups ?? categoryLinkGroups(locale, copy, null)}
         sections={[{ id: 'all', heading: copy.allActivitiesHeading, listings: cards }]}
         searchHref={buildSearchPageHref(locale, searchFilters, { view: 'list' })}
         shareUrl={pageUrl}

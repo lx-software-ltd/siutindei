@@ -197,9 +197,9 @@ Source: [`apps/public_www`](../../apps/public_www).
   detail page requests `sort=time`. The related-activities carousel omits
   `sort` and follows the mixed default. List view keeps activities that
   arrived together in one venue card, and adds a later page as new cards
-  at the end. In-app links open
-  `/[locale]/activity/?id=<uuid>`, the only activity detail page in both
-  staging and production; the export has no per-activity pages. Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
+  at the end. In-app links open the pre-rendered activity page when the
+  build exported one, and `/[locale]/activity/?id=<uuid>` otherwise.
+  Optional `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` enables
   the activity-detail static map, map markers on the search map view, and CSP
   entries for
   `maps.googleapis.com` / `maps.gstatic.com`. The search bar **area** label links
@@ -283,22 +283,79 @@ Source: [`apps/public_www`](../../apps/public_www).
   `Restaurant`, or `Preschool` for those kinds), when a home page has no activity links
   although the build has a catalogue, or when `sitemap.xml` lists a page
   that is missing or `noindex`. Redirect stubs and `noindex` pages are
-  skipped.
+  skipped. Activity pages are the paths in `activity-pages.json`.
 - **Catalogue pages:** `src/lib/activities/catalogue-snapshot.ts` reads the
   build-time catalogue: the snapshot `CatalogueSnapshotFunction` writes
   (`PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH`, downloaded by
   `scripts/deploy/fetch-public-www-catalogue-snapshot.sh`), or on staging
   with the fixture on, the first 60 fixture activities. Each activity gets
-  `/<locale>/activity/<id>/` with its own title, description, share image,
-  and listing + `BreadcrumbList` JSON-LD in the HTML.
-  `/<locale>/activities/` (hub) groups listings by kind (classes, camps,
-  places). `/<locale>/activities/<slug>/` is either a kind page
-  (`classes`, `camps`, `places`, `nurseries`; `src/lib/activities/kind-pages.ts`)
-  or a wizard topic page, which lists only classes and camps whose category
-  or root category is that topic. Either needs at least three listings.
+  `/<locale>/<organiser>/<area>/<name>/` (for example
+  `/en/harbour-club/stanley/saturday-sailing/`) with its own title, description,
+  share image, and listing + `BreadcrumbList` JSON-LD in the HTML. The
+  breadcrumb follows that URL, and each crumb links to the canonical page
+  for that step. A crumb that would point at the current page, or repeat
+  its title, is left off, and the area crumb is left off when the
+  organiser is only in that area. The organiser slug is its English name,
+  cut on a word boundary around 40 characters, and it is the same in every
+  area. A name with no Latin letters, or a clash with another organiser or
+  a site page (`classes`, `about`, `areas`, `404`, and the other pages
+  under the locale), adds eight characters of the id. The activity slug is
+  unique for that organiser in that area. A name that starts with the
+  organiser drops those words. A class and a camp that still share a name
+  add the kind (`sailing-camp`) before a short id. When the organiser has
+  one activity in the area and the activity name starts with the
+  organiser, the page is `/<locale>/<organiser>/<area>/` (for example
+  `/en/stanley-main-beach/stanley/`). That activity keeps the URL if a
+  second activity is added later. An activity that already has its own
+  slug does not later collapse onto the area.
+  `/<locale>/<organiser>/` lists everything that organiser runs. It is
+  indexed when that is two or more activities and one is in an open area.
+  One activity points its canonical at that activity. Two or more
+  activities that are all outside the open areas keep this page as the
+  canonical and stay out of the index. The area page under
+  the organiser is indexed when the organiser is in two or more areas and
+  this area is open. An activity page is indexed for every known
+  neighbourhood, including areas that do not have a directory yet.
+  `/<locale>/activities/` is the hub. `/<locale>/classes/` (and `camps`,
+  `places`, `nurseries`, `eat`) lists that kind. `/<locale>/classes/stanley/`
+  lists that kind in the area, and `/<locale>/activities/stanley/` lists
+  every kind there. A topic stays at `/<locale>/activities/art/`, and a
+  topic in an area at `/<locale>/activities/stanley/art/`. Kind and topic
+  pages across every area still need at least three listings. An open area
+  and its kind and topic pages exist from one listing, so shortening an
+  activity URL still lands on a page, and they are indexed from two. A slug
+  kept from the previous build stays put when another activity is added
+  or removed, including one that leaves the catalogue and comes back.
+  A slug or venue URL that still belongs to an activity which has left
+  is not given to a different activity, and a new organiser does not take
+  the slug of an organiser that has left. The public
+  `/activity-pages.json` lists only the pages this build exports.
+  Departed ids stay in the digest, not in that file. On staging, an
+  organiser page counts every listing that organiser has in the fixture.
+  The build still pre-renders sixty activity pages. A snapshot build
+  reads `<snapshot>.activity-pages.json` beside the snapshot, and a
+  fixture build reads `fixtures/previous-activity-pages.json`, so those
+  URLs stay put when a name changes. The digest script retries its
+  download of the live path table three times, waiting up to 180 seconds
+  each time, and also reads a digest already present under `RUNNER_TEMP`.
+  That path table is stored inside
+  `releases/production-catalogue-digests.json`, which the promote
+  workflow already uploads. Paths from the previous three-part shape
+  (`/classes/stanley/...`) are not redirected. The first promote in this
+  shape asks IndexNow to recrawl the sitemap and those old URLs. The old
+  `/areas/` pages and `/activities/classes/` permanently redirect to the
+  kind and area paths. A topic keeps its place:
+  `/areas/southern-stanley/art/` goes to `/activities/stanley/art/`. The
+  hub links the open areas under "Where we are open".
   The hub, each landing page, and the home page list the kind pages
   under "Browse by type" and the topic pages under "Browse by topic"
   (`categoryLinkGroups` in `src/lib/activities/landing-page-data.ts`).
+  An organiser page limits those links, and its search link, to that
+  organiser. The search shows that organiser as a filter that can be
+  removed. An area link that would open one collapsed activity while
+  counting several listings goes to that search instead. A one-activity
+  organiser says "1 activity", and the `?id=` page uses the organiser
+  trail.
   The home page also links twelve activities.
 - **Offered topics:** the wizard and the search panel offer only topics
   with at least one class or camp in the catalogue (`offeredTopicIds()`,
@@ -319,7 +376,7 @@ Source: [`apps/public_www`](../../apps/public_www).
   `eat` listing unless a parent verified its organiser. The build
   offers `eat` in the wizard and the results page (`OfferedKinds` in
   the locale layout, from `offeredPilotKindIds()`) only once three
-  such listings give it the `/activities/eat/` page. In map view a
+  such listings give it the `/eat/` page. In map view a
   "Family-friendly food" toggle adds eat pins for the same area beside
   the results. Eat cards list the facts a parent checked, the missing
   ones included ("No high chairs").
@@ -334,9 +391,10 @@ Source: [`apps/public_www`](../../apps/public_www).
   badge. Topic icons and labels resolve through `categoryRootId`, so a
   leaf category files under its root topic; other kinds use their own
   category name and the kind icon. `/activity-pages.json`
-  lists the pre-rendered ids; cards link to the static page when the id is
-  listed and to `/<locale>/activity/?id=` otherwise, and that page
-  forwards to the static page when one exists. `/activity/` and `/search/`
+  lists each pre-rendered id with its pathname; cards link to the static
+  page when the id is listed and to `/<locale>/activity/?id=` otherwise,
+  and that page forwards to the static page when one exists. Old
+  `/<locale>/activity/<id>/` addresses are not kept. `/activity/` and `/search/`
   are `noindex, follow`. With no catalogue the build exports placeholder
   pages, which `scripts/prune-export-placeholders.mjs` deletes.
 - **Organiser referrals:** a link to an organiser's own channel tells that
@@ -455,7 +513,7 @@ workflow_dispatch (Promote Public Website Release)
 | [`deploy-public-www-staging.yml`](../../.github/workflows/deploy-public-www-staging.yml) | `push: staging`, `workflow_dispatch`, `repository_dispatch: deploy-public-www-staging` | Build + sync to staging bucket, write release marker, then run the staging smoke checks against the deployed site. |
 | [`promote-public-www.yml`](../../.github/workflows/promote-public-www.yml) | `workflow_dispatch`, `repository_dispatch`, `schedule` (daily 04:00 HKT) | Promote a staging release to production, flip production into maintenance mode, or, on the schedule, refresh the live release with the latest catalogue snapshot. |
 | [`smoke-public-www-staging.yml`](../../.github/workflows/smoke-public-www-staging.yml) | `workflow_dispatch` | Crawl staging sitemap and assert every page responds 2xx/3xx. |
-| [`lighthouse-public-www.yml`](../../.github/workflows/lighthouse-public-www.yml) | `workflow_dispatch` | Run Lighthouse CI on a local build from the committed catalogue fixture (`apps/public_www/tests/fixtures/catalogue-snapshot.json`). Default pages are `/en/`, `/zh-HK/`, `/en/activities/`, `/en/activities/classes/`, and one fixture activity page. A bare `/` is rewritten to `/en/` because `/` is a locale redirect. `/en/search/` is not a default: this build has no search API, so that page's only large text is the client-rendered error. |
+| [`lighthouse-public-www.yml`](../../.github/workflows/lighthouse-public-www.yml) | `workflow_dispatch` | Run Lighthouse CI on a local build from the committed catalogue fixture (`apps/public_www/tests/fixtures/catalogue-snapshot.json`). Default pages are `/en/`, `/zh-HK/`, `/en/activities/`, `/en/classes/`, and one fixture activity page. A bare `/` is rewritten to `/en/` because `/` is a locale redirect. `/en/search/` is not a default: this build has no search API, so that page's only large text is the client-rendered error. |
 
 ### Daily catalogue refresh
 

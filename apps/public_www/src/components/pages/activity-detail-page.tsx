@@ -50,8 +50,9 @@ import {
 import {
   activityBreadcrumbItems,
   activityStructuredData,
+  type ActivityBreadcrumbItem,
 } from '@/lib/activities/activity-page-data';
-import { staticActivityPath } from '@/lib/activities/activity-href';
+import { dynamicActivityHref } from '@/lib/activities/activity-href';
 import { listingVenues } from '@/lib/activities/group-listings';
 import {
   categoryLabelForListing,
@@ -97,6 +98,10 @@ interface ActivityDetailPageProps {
   readonly initialListing?: ActivityListing | null;
   /** Activity types with a landing page, for the breadcrumb. */
   readonly landingTypeIds?: readonly string[];
+  /** Locale path of the pre-rendered page, when this render is that page. */
+  readonly pagePath?: string | null;
+  /** Crumbs for a pre-rendered page. The `?id=` page builds its own. */
+  readonly breadcrumbItems?: readonly ActivityBreadcrumbItem[] | null;
 }
 
 type Copy = SiteContent['activityDetail'];
@@ -117,6 +122,8 @@ export function ActivityDetailPage({
   copy,
   initialListing = null,
   landingTypeIds = [],
+  pagePath = null,
+  breadcrumbItems = null,
 }: ActivityDetailPageProps) {
   const prerendered = initialListing?.activity.id === activityId ? initialListing : null;
   const [listing, setListing] = useState<ActivityListing | null>(prerendered);
@@ -229,7 +236,10 @@ export function ActivityDetailPage({
   const variants = venueVariants(listing, venueId);
   const atVenue = listingAtVenue(listing, venueId);
   const title = listingTitle(locale, listing);
-  const pageUrl = new URL(staticActivityPath(locale, listing.activity.id), getSiteOrigin()).toString();
+  const pageUrl = new URL(
+    pagePath ?? dynamicActivityHref(locale, listing.activity.id),
+    getSiteOrigin(),
+  ).toString();
   const orgName = listingOrgName(locale, listing);
   const isTemplate = isTemplateDescription(listing);
   const description = isTemplate
@@ -314,7 +324,13 @@ export function ActivityDetailPage({
     >
       <ActivityBreadcrumb
         backHref={backHref}
-        items={activityBreadcrumbItems(locale, listing, copy, landingTypeIds)}
+        items={breadcrumbItems ?? activityBreadcrumbItems(
+          locale,
+          listing,
+          copy,
+          landingTypeIds,
+          pagePath?.replace(/^\/(?:en|zh-HK)(?=\/)/, '').replace(/\/$/, '') ?? null,
+        )}
         copy={copy}
       />
       <div className="mt-2 grid gap-x-8 gap-y-6 short:grid-cols-2 short:items-start short:gap-x-6 lg:grid-cols-[minmax(0,1fr)_360px]">

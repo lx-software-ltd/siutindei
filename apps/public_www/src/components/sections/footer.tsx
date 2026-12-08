@@ -159,7 +159,7 @@ export function Footer({ locale, content, newsletter }: FooterProps) {
                 </p>
                 <ul className="mt-1 text-sm md:mt-3 md:space-y-2">
                   {column.links.map((link) => (
-                    <li key={link.href}>
+                    <li key={`${link.label}:${link.href}`}>
                       <Link
                         href={localizeHref(link.href, locale)}
                         className={`${FOOTER_LINK_CLASS} hover:text-brand-600 hover:underline`}

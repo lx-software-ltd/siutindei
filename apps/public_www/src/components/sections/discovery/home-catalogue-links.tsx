@@ -6,7 +6,7 @@ import type { Locale } from '@/content/locales';
 import type { SiteContent } from '@/content/types';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { staticActivityPath } from '@/lib/activities/activity-href';
-import { catalogueListings } from '@/lib/activities/catalogue-snapshot';
+import { activityPathFor, catalogueListings } from '@/lib/activities/catalogue-snapshot';
 import { catalogueScopePlace, categoryLinkGroups } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle, sortListingsForDiscovery } from '@/lib/activities/listing-utils';
 import { localizePath } from '@/lib/locale-routing';
@@ -51,7 +51,14 @@ export function HomeCatalogueLinks({ locale, content }: HomeCatalogueLinksProps)
         <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((listing) => (
             <li key={listing.activity.id}>
-              <Link href={staticActivityPath(locale, listing.activity.id)} className="font-semibold">
+              <Link
+                data-activity-link
+                href={staticActivityPath(
+                  locale,
+                  activityPathFor(listing.activity.id)?.pathname ?? `/activity/${listing.activity.id}`,
+                )}
+                className="font-semibold"
+              >
                 {listingTitle(locale, listing)}
               </Link>
               <span className="text-ink-700"> · {listingOrgName(locale, listing)}</span>

@@ -21,7 +21,11 @@ export function CategoryLinkNav({
   }
   const headingId = `category-links-${group.id}`;
   return (
-    <nav aria-labelledby={headingId} className={className}>
+    <nav
+      id={group.id === 'areas' ? 'areas' : undefined}
+      aria-labelledby={headingId}
+      className={className}
+    >
       <Heading id={headingId} className="text-lg font-semibold text-ink-900">
         {group.heading}
       </Heading>

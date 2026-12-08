@@ -28,6 +28,7 @@ import { sanitizeSearchFilters } from '@/lib/home-wizard/area-scope';
 import { listingsWithCoordinates } from '@/lib/google-maps/coordinates';
 import { isGoogleMapsEnabled } from '@/lib/google-maps/config';
 import { trackSearch } from '@/lib/analytics/data-layer';
+import { listingOrgName } from '@/lib/activities/listing-utils';
 
 interface SearchResultsPageProps {
   readonly locale: Locale;
@@ -114,6 +115,10 @@ export function SearchResultsPage({ locale, copy, newsletter }: SearchResultsPag
       ]
     : search.items;
   const listings = search.items;
+  const namedOrganiser = urlFilters.organizationId
+    ? listings.find((listing) => listing.organization.id === urlFilters.organizationId)
+    : undefined;
+  const organizationLabel = namedOrganiser ? listingOrgName(locale, namedOrganiser) : null;
   const isLoading = search.isLoading;
   const categoryMatch = search.categoryMatch;
   const errorMessage = search.errorMessage ? copy.errorLabel : null;
@@ -178,6 +183,7 @@ export function SearchResultsPage({ locale, copy, newsletter }: SearchResultsPag
         filters={urlFilters}
         total={search.total}
         isLoading={isLoading}
+        organizationLabel={organizationLabel}
         onApply={applyFilters}
         viewToggle={viewToggle}
       />

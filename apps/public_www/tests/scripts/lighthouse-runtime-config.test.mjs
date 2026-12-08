@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { activityPathFor, clearCatalogueCacheForTests } from '@/lib/activities/catalogue-snapshot';
+import { SNAPSHOT_FIXTURE } from '../helpers/catalogue-fixture';
 import {
   DEFAULT_PAGE_PATHS,
   FIXTURE_ACTIVITY_ID,
@@ -21,11 +23,23 @@ describe('parsePagePaths', () => {
       '/en/',
       '/zh-HK/',
       '/en/activities/',
-      '/en/activities/classes/',
-      `/en/activity/${FIXTURE_ACTIVITY_ID}/`,
+      '/en/classes/',
+      '/en/early-years-and-schools-studio-central/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/',
     ]);
     expect(parsePagePaths('')).toEqual(DEFAULT_PAGE_PATHS);
     expect(parsePagePaths('  \n  ')).toEqual(DEFAULT_PAGE_PATHS);
+  });
+
+  it('audits an activity path the fixture actually exports', () => {
+    vi.stubEnv('PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH', SNAPSHOT_FIXTURE);
+    clearCatalogueCacheForTests();
+    try {
+      const pathname = activityPathFor(FIXTURE_ACTIVITY_ID)?.pathname ?? '';
+      expect(DEFAULT_PAGE_PATHS).toContain(`/en${pathname}/`);
+    } finally {
+      vi.unstubAllEnvs();
+      clearCatalogueCacheForTests();
+    }
   });
 
   it('splits comma and newline lists', () => {

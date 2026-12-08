@@ -2,12 +2,20 @@ import type { MetadataRoute } from 'next';
 
 import legalContent from '@/content/legal/en.json';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/content/locales';
-import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
+import { isKindPageSlug } from '@/lib/activities/activity-paths';
+import { AREA_PAGE_INDEX_MIN_LISTINGS, areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import {
+  activityPathFor,
   catalogueCategories,
   catalogueListings,
+  catalogueOrganiserPages,
   latestUpdate,
 } from '@/lib/activities/catalogue-snapshot';
+import {
+  activityIsIndexable,
+  organiserAreaIsIndexable,
+  organiserIsIndexable,
+} from '@/lib/activities/organiser-pages';
 import { guideLanguagePaths, guideParams, guidePath } from '@/lib/guides';
 import { localizePath } from '@/lib/locale-routing';
 import { INDEXED_ROUTE_PATHS, ROUTES } from '@/lib/routes';
@@ -54,11 +62,35 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return entriesFor(siteOrigin, path, lastModified);
   });
   const landingPages = catalogueCategories().flatMap((category) =>
-    entriesFor(siteOrigin, `${ROUTES.activities}/${category.typeId}`, latestUpdate(category.listings)),
+    entriesFor(
+      siteOrigin,
+      isKindPageSlug(category.typeId)
+        ? `/${category.typeId}`
+        : `${ROUTES.activities}/${category.typeId}`,
+      latestUpdate(category.listings),
+    ),
   );
-  const activityPages = listings.flatMap((listing) =>
-    entriesFor(siteOrigin, `${ROUTES.activity}/${listing.activity.id}`, latestUpdate([listing])),
-  );
+  const activityPages = listings.flatMap((listing) => {
+    if (!activityIsIndexable(listing)) {
+      return [];
+    }
+    const pathname = activityPathFor(listing.activity.id)?.pathname;
+    return pathname ? entriesFor(siteOrigin, pathname, latestUpdate([listing])) : [];
+  });
+  const organiserDirectoryPages = catalogueOrganiserPages().flatMap((organiser) => [
+    ...(organiserIsIndexable(organiser)
+      ? entriesFor(siteOrigin, `/${organiser.orgSlug}`, latestUpdate(organiser.listings))
+      : []),
+    ...organiser.areas.flatMap((area) =>
+      organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
+        ? entriesFor(
+            siteOrigin,
+            `/${organiser.orgSlug}/${area.areaSlug}`,
+            latestUpdate(area.listings),
+          )
+        : [],
+    ),
+  ]);
   const guidePages = guideParams().map((guide) => {
     const relative = guideLanguagePaths(guide.slug) ?? {};
     return {
@@ -71,18 +103,37 @@ export default function sitemap(): MetadataRoute.Sitemap {
     };
   });
   const areaPages = areaPagesFrom(listings).flatMap((area) => [
-    ...entriesFor(siteOrigin, `${ROUTES.areas}/${area.neighbourhoodId}`, latestUpdate(area.listings)),
+    ...(area.listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS
+      ? entriesFor(
+          siteOrigin,
+          `${ROUTES.activities}/${area.slug}`,
+          latestUpdate(area.listings),
+        )
+      : []),
     ...area.categories.flatMap((category) =>
-      entriesFor(
-        siteOrigin,
-        `${ROUTES.areas}/${area.neighbourhoodId}/${category.slug}`,
-        latestUpdate(category.listings),
-      ),
+      category.listings.length >= AREA_PAGE_INDEX_MIN_LISTINGS
+        ? entriesFor(
+            siteOrigin,
+            isKindPageSlug(category.slug)
+              ? `/${category.slug}/${area.slug}`
+              : `${ROUTES.activities}/${area.slug}/${category.slug}`,
+            latestUpdate(category.listings),
+          )
+        : [],
     ),
   ]);
   const collectionPages = collectionPagesFrom(listings).flatMap((page) =>
     entriesFor(siteOrigin, `${ROUTES.collections}/${page.slug}`, latestUpdate(page.listings)),
   );
   const botPage = [{ url: `${siteOrigin}${ROUTES.bot}/` }];
-  return [...brandPages, ...guidePages, ...landingPages, ...areaPages, ...collectionPages, ...activityPages, ...botPage];
+  return [
+    ...brandPages,
+    ...guidePages,
+    ...landingPages,
+    ...areaPages,
+    ...collectionPages,
+    ...organiserDirectoryPages,
+    ...activityPages,
+    ...botPage,
+  ];
 }

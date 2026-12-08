@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
 import {
+  activityPathFor,
   catalogueCategories,
   catalogueListings,
   clearCatalogueCacheForTests,
@@ -37,10 +39,13 @@ describe('llms.txt', () => {
 
     expect(text).toContain(`](https://example.com/en/activities/): ${catalogueListings().length} listings`);
     for (const category of catalogueCategories()) {
-      expect(text).toContain(`](https://example.com/en/activities/${category.typeId}/)`);
+      expect(text).toContain(
+        `](https://example.com${categoryLandingPath('en', category.typeId)})`,
+      );
     }
     for (const listing of catalogueListings()) {
-      expect(text).toContain(`](https://example.com/en/activity/${listing.activity.id}/)`);
+      const pathname = activityPathFor(listing.activity.id)?.pathname ?? '';
+      expect(text).toContain(`](https://example.com${staticActivityPath('en', pathname)})`);
     }
   });
 });

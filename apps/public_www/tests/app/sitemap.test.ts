@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import sitemap from '@/app/sitemap';
+import { categoryLandingPath } from '@/lib/activities/activity-href';
+import { areaPagesFrom } from '@/lib/activities/area-pages';
 import {
   catalogueCategories,
   catalogueListings,
   clearCatalogueCacheForTests,
 } from '@/lib/activities/catalogue-snapshot';
+import { activityIsIndexable } from '@/lib/activities/organiser-pages';
 import { SNAPSHOT_FIXTURE } from '../helpers/catalogue-fixture';
 
 function urls(): string[] {
@@ -38,8 +41,6 @@ describe('sitemap', () => {
       'https://example.com/zh-HK/privacy/',
       'https://example.com/en/terms/',
       'https://example.com/zh-HK/terms/',
-      'https://example.com/en/areas/',
-      'https://example.com/zh-HK/areas/',
       'https://example.com/en/guides/',
       'https://example.com/zh-HK/guides/',
       'https://example.com/en/organisers/',
@@ -52,23 +53,29 @@ describe('sitemap', () => {
 
   it('adds the hub, landing, and activity pages with hreflang alternates', () => {
     vi.stubEnv('PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH', SNAPSHOT_FIXTURE);
-        const listing = catalogueListings()[0];
-    const category = catalogueCategories()[0];
+        const category = catalogueCategories()[0];
     const entries = sitemap();
+    const classes = entries.find((entry) => entry.url === 'https://example.com/en/classes/');
 
-    const activity = entries.find(
-      (entry) => entry.url === `https://example.com/en/activity/${listing.activity.id}/`,
-    );
-    expect(activity?.alternates?.languages).toEqual({
-      en: `https://example.com/en/activity/${listing.activity.id}/`,
-      'zh-HK': `https://example.com/zh-HK/activity/${listing.activity.id}/`,
-      'x-default': `https://example.com/en/activity/${listing.activity.id}/`,
+    expect(classes?.alternates?.languages).toEqual({
+      en: 'https://example.com/en/classes/',
+      'zh-HK': 'https://example.com/zh-HK/classes/',
+      'x-default': 'https://example.com/en/classes/',
     });
     expect(urls()).toContain('https://example.com/zh-HK/activities/');
-    expect(urls()).toContain(`https://example.com/en/activities/${category.typeId}/`);
-    expect(entries).toHaveLength(
-      2 * (8 + catalogueCategories().length + catalogueListings().length) + 2 + 1,
+    expect(urls()).toContain(
+      `https://example.com${categoryLandingPath('en', category.typeId)}`,
     );
+    const listings = catalogueListings();
+    const areaPages = areaPagesFrom(listings).reduce(
+      (sum, area) => sum + 1 + area.categories.length,
+      0,
+    );
+    const activities = listings.filter(activityIsIndexable).length;
+    expect(entries).toHaveLength(
+      2 * (7 + catalogueCategories().length + areaPages + activities) + 2 + 1,
+    );
+    expect(urls().some((url) => url.includes('/kennedy-town/'))).toBe(true);
     expect(urls().some((url) => url.includes('/search'))).toBe(false);
   });
 

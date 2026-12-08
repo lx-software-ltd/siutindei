@@ -59,6 +59,19 @@ describe('activeFilters', () => {
     expect(chips[1].without).toMatchObject({ kind: null, classPriceMax: 150 });
   });
 
+  it('shows the organiser filter and drops it with the other chips', () => {
+    const filters: SearchFiltersState = {
+      ...DEFAULT_SEARCH_FILTERS,
+      organizationId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      free: true,
+    };
+    const chips = activeFilters('en', filters, copy, 'Harbour Club');
+    expect(chips.map((chip) => chip.id)).toEqual(['org', 'age', 'free']);
+    expect(chips[0].label).toBe('Harbour Club');
+    expect(chips[0].without?.organizationId).toBeNull();
+    expect(clearedFilters(filters).organizationId).toBeUndefined();
+  });
+
   it('clears everything except the place and sort', () => {
     expect(
       clearedFilters({
