@@ -9,7 +9,6 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ACTIVITY_PAGE = /^\/(en|zh-HK)\/activity\/[^/]+\/$/;
 const HOME_PAGE = /^\/(en|zh-HK)\/$/;
 const LISTING_JSON_LD_TYPES = ['Course', 'TouristAttraction', 'Restaurant', 'Preschool'];
 
@@ -61,8 +60,45 @@ function jsonLdTypes(html) {
   return types;
 }
 
+/** Localised activity pathnames from `activity-pages.json`, including collapsed venues. */
+export function activityPagePaths(pages) {
+  const paths = new Set();
+  if (!pages || typeof pages !== 'object' || !pages.paths || typeof pages.paths !== 'object') {
+    return paths;
+  }
+  const orgs = Array.isArray(pages.orgs) ? pages.orgs : null;
+  const kinds = Array.isArray(pages.kinds) ? pages.kinds : null;
+  const areas = Array.isArray(pages.areas) ? pages.areas : [];
+  for (const value of Object.values(pages.paths)) {
+    let pathname = null;
+    if (typeof value === 'string' && value.startsWith('/')) {
+      pathname = value;
+    } else if (orgs && Array.isArray(value) && (value.length === 2 || value.length === 3)) {
+      const org = orgs[value[0]];
+      const area = areas[value[1]];
+      const slug = value.length === 3 ? value[2] : '';
+      if (org && area) {
+        pathname = slug ? `/${org}/${area}/${slug}` : `/${org}/${area}`;
+      }
+    } else if (kinds && Array.isArray(value) && value.length === 3) {
+      const kind = kinds[value[0]];
+      const area = areas[value[1]];
+      if (kind && area && typeof value[2] === 'string') {
+        pathname = `/${kind}/${area}/${value[2]}`;
+      }
+    }
+    if (!pathname) {
+      continue;
+    }
+    const suffix = pathname.endsWith('/') ? pathname : `${pathname}/`;
+    paths.add(`/en${suffix}`);
+    paths.add(`/zh-HK${suffix}`);
+  }
+  return paths;
+}
+
 /** Problems with one exported page; empty when it is fine or not indexable. */
-export function pageProblems(urlPath, html, { siteOrigin, hasCatalogue }) {
+export function pageProblems(urlPath, html, { siteOrigin, hasCatalogue, activityPaths }) {
   if (/http-equiv="refresh"/i.test(html)) {
     return [];
   }
@@ -92,14 +128,14 @@ export function pageProblems(urlPath, html, { siteOrigin, hasCatalogue }) {
     problems.push('has JSON-LD that does not parse');
   }
   if (
-    ACTIVITY_PAGE.test(urlPath) &&
+    activityPaths?.has(urlPath) &&
     !jsonLdTypes(html).some((type) => LISTING_JSON_LD_TYPES.includes(type))
   ) {
     problems.push('is an activity page without listing JSON-LD');
   }
   if (hasCatalogue && HOME_PAGE.test(urlPath)) {
     const locale = HOME_PAGE.exec(urlPath)[1];
-    if (!new RegExp(`href="/${locale}/activity/[^"?]+/?"`).test(html)) {
+    if (!new RegExp(`href="/${locale}/(classes|camps|places|nurseries|eat)/`).test(html)) {
       problems.push('is a home page with no links to activity pages');
     }
   }
@@ -113,9 +149,11 @@ export function sitemapUrls(xml) {
 export async function validateSeoOutput(outDir, siteOrigin) {
   const origin = new URL(siteOrigin).origin;
   let hasCatalogue = false;
+  let activityPaths = new Set();
   try {
     const pages = JSON.parse(await fs.readFile(path.join(outDir, 'activity-pages.json'), 'utf8'));
-    hasCatalogue = (pages.ids ?? []).length > 0;
+    activityPaths = activityPagePaths(pages);
+    hasCatalogue = activityPaths.size > 0 || (pages.ids ?? []).length > 0;
   } catch {
     hasCatalogue = false;
   }
@@ -128,7 +166,7 @@ export async function validateSeoOutput(outDir, siteOrigin) {
       continue;
     }
     const html = await fs.readFile(file, 'utf8');
-    for (const problem of pageProblems(urlPath, html, { siteOrigin: origin, hasCatalogue })) {
+    for (const problem of pageProblems(urlPath, html, { siteOrigin: origin, hasCatalogue, activityPaths })) {
       problems.push(`${urlPath} ${problem}`);
     }
     const robots = metaContent(html, 'robots') ?? '';

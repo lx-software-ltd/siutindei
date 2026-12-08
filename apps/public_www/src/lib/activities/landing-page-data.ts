@@ -7,13 +7,27 @@ import { labelForLocale } from '@/lib/home-wizard/choices';
 
 import { categoryLandingPath, staticActivityPath } from './activity-href';
 import {
+  areaActivitiesPath,
+  areaSlugForAreaId,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+} from './activity-paths';
+import { kindPageForKind } from './kind-pages';
+import { formatMonthYear, isCatchAllAgeRange, topicForListing } from './listing-facts';
+import { buildSearchPageHref } from './map-search-url';
+import { DEFAULT_SEARCH_FILTERS, type SearchFiltersState } from './search-params';
+import { areaPagesFrom } from './area-pages';
+import {
+  activityPathFor,
   catalogueKindPages,
+  catalogueListings,
+  cataloguePathFor,
   catalogueTopicPages,
   latestUpdate,
   type CatalogueCategory,
 } from './catalogue-snapshot';
+import type { ActivityPath } from './activity-paths';
 import { listingVariants } from './group-listings';
-import { formatMonthYear, isCatchAllAgeRange } from './listing-facts';
 import { listingTitle } from './listing-utils';
 import { classPriceEquivalent, formatDisplayedAmount, listingPrices } from './price-format';
 import { dayLabel, toHongKongSession } from './schedule-format';
@@ -26,9 +40,9 @@ export interface CategoryLink {
   readonly count: number;
 }
 
-/** A labelled group of landing-page links: the kinds, or the topics. */
+/** A labelled group of landing-page links: the kinds, the topics, or the areas. */
 export interface CategoryLinkGroup {
-  readonly id: 'kinds' | 'topics';
+  readonly id: 'kinds' | 'topics' | 'areas';
   readonly heading: string;
   readonly links: readonly CategoryLink[];
 }
@@ -51,6 +65,16 @@ export function categoryLinkGroups(
         href: categoryLandingPath(locale, page.typeId),
         count: page.listings.length,
       }));
+  const areas: CategoryLinkGroup = {
+    id: 'areas',
+    heading: copy.browseByAreaHeading,
+    links: areaPagesFrom(catalogueListings()).map((page) => ({
+      typeId: page.slug,
+      label: labelForLocale(page.labels, locale),
+      href: areaActivitiesPath(locale, page.slug),
+      count: page.listings.length,
+    })),
+  };
   return [
     {
       id: 'kinds',
@@ -62,7 +86,100 @@ export function categoryLinkGroups(
       heading: current?.pageKind === 'topic' ? copy.otherTopicsHeading : copy.browseByTopicHeading,
       links: links(catalogueTopicPages()),
     },
+    areas,
   ];
+}
+
+/** Kind, topic, and area links that stay inside one organiser. */
+export function organiserBrowseGroups(
+  locale: Locale,
+  copy: SiteContent['activitiesPage'],
+  listings: readonly ActivityListing[],
+  organizationId: string,
+  orgSlug: string,
+  pathOf: (activityId: string) => ActivityPath | null = cataloguePathFor,
+): readonly CategoryLinkGroup[] {
+  const search = (extra: Partial<SearchFiltersState>): string =>
+    buildSearchPageHref(locale, { ...DEFAULT_SEARCH_FILTERS, organizationId, ...extra }, { view: 'list' });
+  const kinds = new Map<string, { label: string; count: number; kind: string }>();
+  const topics = new Map<string, { label: string; count: number }>();
+  const areas = new Map<string, { label: string; count: number }>();
+  const collapsedAreas = new Set<string>();
+  for (const listing of listings) {
+    const kindPage = kindPageForKind(listing.activity.kind);
+    if (kindPage) {
+      const current = kinds.get(kindPage.slug) ?? {
+        label: labelForLocale(kindPage.labels, locale),
+        count: 0,
+        kind: kindPage.kind,
+      };
+      kinds.set(kindPage.slug, { ...current, count: current.count + 1 });
+    }
+    const topic = topicForListing(listing);
+    if (topic) {
+      const current = topics.get(topic.id) ?? { label: labelForLocale(topic.labels, locale), count: 0 };
+      topics.set(topic.id, { ...current, count: current.count + 1 });
+    }
+    const areaSlug = areaSlugForAreaId(listing.location.areaId);
+    if (areaSlug) {
+      const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+      const current = areas.get(areaSlug) ?? {
+        label: neighbourhood ? labelForLocale(neighbourhood.labels, locale) : areaSlug,
+        count: 0,
+      };
+      areas.set(areaSlug, { ...current, count: current.count + 1 });
+      if (pathOf(listing.activity.id)?.activitySlug === '') {
+        collapsedAreas.add(areaSlug);
+      }
+    }
+  }
+  const groups: CategoryLinkGroup[] = [];
+  if (kinds.size > 1) {
+    groups.push({
+      id: 'kinds',
+      heading: copy.browseByKindHeading,
+      links: [...kinds.entries()].map(([typeId, kind]) => ({
+        typeId,
+        label: kind.label,
+        href: search({ kind: kind.kind }),
+        count: kind.count,
+      })),
+    });
+  }
+  if (topics.size > 0) {
+    groups.push({
+      id: 'topics',
+      heading: copy.browseByTopicHeading,
+      links: [...topics.entries()].map(([typeId, topic]) => ({
+        typeId,
+        label: topic.label,
+        href: search({ activityTypeIds: [typeId] }),
+        count: topic.count,
+      })),
+    });
+  }
+  if (areas.size > 1) {
+    groups.push({
+      id: 'areas',
+      heading: copy.organiserAreasHeading,
+      links: [...areas.entries()].map(([areaSlug, area]) => {
+        const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+        const href = collapsedAreas.has(areaSlug) && area.count > 1
+          ? search({
+              regionId: neighbourhood?.regionId ?? null,
+              neighbourhoodId: neighbourhood?.id ?? null,
+            })
+          : organiserAreaPath(locale, orgSlug, areaSlug);
+        return {
+          typeId: areaSlug,
+          label: area.label,
+          href,
+          count: area.count,
+        };
+      }),
+    });
+  }
+  return groups;
 }
 
 const HONG_KONG: Readonly<Record<Locale, string>> = { en: 'Hong Kong', 'zh-HK': '香港' };
@@ -212,7 +329,13 @@ export function itemListStructuredData(
       '@type': 'ListItem',
       position: index + 1,
       name: listingTitle(locale, listing),
-      url: new URL(staticActivityPath(locale, listing.activity.id), siteOrigin).toString(),
+      url: new URL(
+        staticActivityPath(
+          locale,
+          activityPathFor(listing.activity.id)?.pathname ?? `/activity/${listing.activity.id}`,
+        ),
+        siteOrigin,
+      ).toString(),
     })),
   };
 }

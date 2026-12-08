@@ -73,10 +73,14 @@ tests and checklist steps of F.
   owner. When search fails and the page links to the static catalogue,
   the home carousels now render nothing instead of an error, so
   crawlers that skip `/v1/**` see no error state.
-- Workstream D keeps `ai_bots_protection: block` next to the new
-  `ai_training`, `ai_search`, and `ai_user` fields. Dropping it from
-  the policy file would not change the zone, because the tool only
-  writes the keys the file names.
+- Workstream D kept `ai_bots_protection: block` next to the new
+  `ai_training`, `ai_search`, and `ai_user` fields, and set
+  `ai_training: block`. On 7 Dec 2026 the policy file changed to
+  `ai_bots_protection: disabled`, `ai_training: disallow`, and Bot
+  Preference Sync on, because Cloudflare's `block` also refuses
+  Googlebot, Bingbot, and Applebot. Training-only crawlers stay
+  refused, so decision 3 holds. Details are in
+  `docs/plans/cloudflare-edge-protection.md`.
 - Organization `logo` is the square SVG mark, the only square logo in
   the repository. Check it in the Rich Results Test after launch and
   add a raster logo of at least 112 x 112 pixels if Google rejects it.
@@ -275,7 +279,10 @@ is missing or empty in production mode.
    fetchers, block training crawlers. Extend
    `tests/lib/cloudflare-edge-policy.test.ts`.
 3. Make sure Cloudflare's managed `robots.txt` is off, so the file the
-   build emits is the one crawlers get.
+   build emits is the one crawlers get. Superseded on 7 Dec 2026: Bot
+   Preference Sync is on and prepends Cloudflare's training groups to
+   the built file, because the edge block of training-only crawlers
+   depends on it.
 4. Mirror the decision in `robots.ts` with named groups: allow
    `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`,
    `Claude-SearchBot`, and `Claude-User`; disallow `GPTBot`,

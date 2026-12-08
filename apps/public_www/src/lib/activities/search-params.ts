@@ -30,6 +30,8 @@ export interface SearchFiltersState {
   /** Highest price of one class in HKD. */
   readonly classPriceMax?: number | null;
   readonly sort?: ActivitySearchSort;
+  /** Limit the search to one organiser. */
+  readonly organizationId?: string | null;
 }
 
 export const SEARCH_LANGUAGE_CODES = ['yue', 'en', 'zh'] as const;
@@ -209,6 +211,12 @@ function parseAgeGroupId(value: string | null): string | null {
     : null;
 }
 
+function parseOrganizationId(value: string | null): string | null {
+  return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value
+    : null;
+}
+
 function parseActivityTypeIds(value: string | null): string[] {
   if (!value) {
     return [];
@@ -219,6 +227,7 @@ function parseActivityTypeIds(value: string | null): string[] {
 
 export function activeRefinementCount(filters: SearchFiltersState): number {
   return [
+    filters.organizationId,
     filters.free,
     filters.freeTrial,
     filters.day,
@@ -258,6 +267,7 @@ export function parseSearchFiltersFromQuery(
       classFilters ? parsePriceBand(searchParams.get('price')) : null,
     ),
     ...(sort ? { sort } : {}),
+    ...withValue('organizationId', parseOrganizationId(searchParams.get('org'))),
   };
 }
 
@@ -315,6 +325,9 @@ export function buildSearchQueryString(
   if (filters.sort === 'time' || filters.sort === 'price') {
     params.set('sort', filters.sort);
   }
+  if (filters.organizationId) {
+    params.set('org', filters.organizationId);
+  }
   const view = options?.view ?? 'map';
   params.set('view', view);
   return params.toString();
@@ -355,6 +368,7 @@ export function filtersToApiParams(
   | 'languages'
   | 'classPriceMax'
   | 'sort'
+  | 'organizationIds'
 > & { readonly categoryIds: readonly string[] } {
   const textQuery = filters.textQuery.trim();
   const weekend = isWeekendPreset(filters) ? comingWeekend(today) : null;
@@ -379,5 +393,6 @@ export function filtersToApiParams(
       ? { classPriceMax: filters.classPriceMax }
       : {}),
     ...(filters.sort === 'time' || filters.sort === 'price' ? { sort: filters.sort } : {}),
+    ...(filters.organizationId ? { organizationIds: [filters.organizationId] } : {}),
   };
 }

@@ -7,7 +7,7 @@ import type { Locale } from '@/content/locales';
 import type { SiteContent } from '@/content/types';
 import { ActivityDetailEmpty } from '@/components/sections/activity-detail/activity-detail-states';
 import { staticActivityPath } from '@/lib/activities/activity-href';
-import { loadStaticActivityIds } from '@/lib/activities/static-activity-ids';
+import { loadStaticActivityPaths } from '@/lib/activities/static-activity-ids';
 import { ActivityDetailPage } from './activity-detail-page';
 
 interface ActivityDetailRouteProps {
@@ -25,9 +25,10 @@ export function ActivityDetailRoute({ locale, copy, landingTypeIds }: ActivityDe
       return undefined;
     }
     let cancelled = false;
-    void loadStaticActivityIds().then((ids) => {
-      if (!cancelled && ids.has(activityId)) {
-        window.location.replace(staticActivityPath(locale, activityId));
+    void loadStaticActivityPaths().then((paths) => {
+      const pathname = paths.get(activityId);
+      if (!cancelled && pathname) {
+        window.location.replace(staticActivityPath(locale, pathname));
       }
     });
     return () => {

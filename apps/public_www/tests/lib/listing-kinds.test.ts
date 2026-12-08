@@ -240,7 +240,7 @@ describe('activity page data by kind', () => {
     expect(data).not.toHaveProperty('hasCourseInstance');
   });
 
-  it('links a place breadcrumb to the places page', () => {
+  it('links a place breadcrumb to its organiser', () => {
     const items = activityBreadcrumbItems(
       'en',
       place,
@@ -248,6 +248,7 @@ describe('activity page data by kind', () => {
       ['places'],
     );
 
-    expect(items[2]).toEqual({ label: pageCopy.kindPages.places, href: '/en/activities/places/' });
+    expect(items.map((item) => item.label)).toEqual(['Home', place.organization.name]);
+    expect(items[1].href).toContain(`org=${place.organization.id}`);
   });
 });

@@ -221,6 +221,7 @@ export function ListingCard({
         ) : null}
         <h3 className="line-clamp-2 text-[15px] font-semibold text-ink-900">
           <Link
+            data-activity-link
             href={href}
             className="link-unadorned after:absolute after:inset-0 after:content-['']"
           >

@@ -18,6 +18,11 @@ const REDIRECT_HTML_FILES = {
   'terms/index.html': '/en/terms/',
   'activity/index.html': '/en/activity/',
   'activities/index.html': '/en/activities/',
+  'classes/index.html': '/en/classes/',
+  'camps/index.html': '/en/camps/',
+  'places/index.html': '/en/places/',
+  'nurseries/index.html': '/en/nurseries/',
+  'eat/index.html': '/en/eat/',
 };
 
 const META_REFRESH_TEMPLATE = (target) =>

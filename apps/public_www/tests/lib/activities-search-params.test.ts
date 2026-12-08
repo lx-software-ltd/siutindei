@@ -199,4 +199,15 @@ describe('search-params', () => {
     expect(daysForChoice('weekend')).toEqual([0, 6]);
     expect(daysForChoice('3')).toEqual([3]);
   });
+
+  it('keeps an organiser id on the search link', () => {
+    const organizationId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const query = buildSearchQueryString({ ...EMPTY, organizationId });
+    const parsed = parseSearchFiltersFromQuery(new URLSearchParams(query));
+
+    expect(parsed.organizationId).toBe(organizationId);
+    expect(activeRefinementCount(parsed)).toBe(1);
+    expect(filtersToApiParams(parsed).organizationIds).toEqual([organizationId]);
+    expect(parseSearchFiltersFromQuery(new URLSearchParams('org=not-an-id')).organizationId).toBeUndefined();
+  });
 });

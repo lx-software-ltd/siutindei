@@ -7,7 +7,7 @@ import type { ListingKind } from './types';
 export type KindPageSlug = keyof typeof enContent.activitiesPage.kindPages;
 
 export interface KindPage {
-  /** The `/activities/{slug}` segment. */
+  /** The `/{slug}` segment, for example `/classes`. */
   readonly slug: KindPageSlug;
   readonly kind: ListingKind;
   readonly labels: WizardLabels;

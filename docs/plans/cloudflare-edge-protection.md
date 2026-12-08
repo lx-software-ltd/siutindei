@@ -171,18 +171,36 @@ Transform rule (phase `http_request_late_transform`):
 
 Bot management:
 
-- `ai_bots_protection: block` and `ai_training: block`. Enforced
-  blocking of GPTBot, CCBot, Bytespider and the rest of Cloudflare's AI
-  training crawler list.
+- `ai_training: disallow` with `bot_preference_sync_enabled: true`.
+  Cloudflare refuses the training-only crawlers (GPTBot, ClaudeBot,
+  CCBot, Bytespider, and the rest of its list) at the edge and lets the
+  crawlers that serve both search and training (Googlebot, Bingbot,
+  Applebot) through. Do not set `ai_training` to `block` or
+  `only_on_ad_pages`: since 15 Sep 2026 Cloudflare applies those two
+  values to Googlebot, Bingbot, and Applebot as well. The zone ran with
+  `block` when the site opened to crawlers on 3 Dec 2026, and Search
+  Console reported "Blocked due to access forbidden (403)" for pages
+  and "Couldn't fetch" for the sitemap.
+- `ai_bots_protection: disabled`. This is the legacy single switch. It
+  stays off so an apply cannot bring a blanket AI block back.
 - `ai_search: disabled` and `ai_user: disabled`. AI search crawlers
   (OAI-SearchBot, Claude-SearchBot, PerplexityBot) and user-action
   fetchers (ChatGPT-User, Claude-User) may read pages so AI answers can
   cite them. Decided on 13 Nov 2026 in
   `docs/plans/public-www-seo-and-llm-search.md`; `robots.ts` names the
   same groups.
-- `is_robots_txt_managed: false` and `bot_preference_sync_enabled:
-  false`, so crawlers get the `robots.txt` the build emits and not a
-  Cloudflare-generated one.
+- Bot Preference Sync is what turns `disallow` into an edge block. With
+  it on, Cloudflare prepends its own training-crawler `Disallow` groups
+  and a `Content-signal` line to the `robots.txt` the build emits. The
+  built groups follow unchanged. Search Console may list the
+  `Content-signal` line as "Syntax not understood"; Cloudflare reports
+  no effect on crawling. The policy file no longer names
+  `is_robots_txt_managed`, the setting Bot Preference Sync replaced.
+- A request with a spoofed crawler user agent does not show what the
+  crawler gets, because Cloudflare identifies verified crawlers by
+  address. To check Googlebot, read the CloudFront access logs for
+  requests from Google's crawler addresses with the Googlebot user
+  agent: pages and `/sitemap.xml` must appear, not only `/robots.txt`.
 - `fight_mode: false` for now. Reasons: it cannot be scoped away from the
   same-origin search fetch and has no Free-plan skip, so a false positive
   turns into a broken search for that visitor; and its JavaScript

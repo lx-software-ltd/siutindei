@@ -2,8 +2,23 @@ import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
+import {
+  areaActivitiesPath,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+  organiserPath,
+} from '@/lib/activities/activity-paths';
 import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
-import { catalogueCategories, catalogueListings } from '@/lib/activities/catalogue-snapshot';
+import {
+  activityPathFor,
+  catalogueCategories,
+  catalogueListings,
+  catalogueOrganiserPages,
+} from '@/lib/activities/catalogue-snapshot';
+import {
+  organiserAreaIsIndexable,
+  organiserIsIndexable,
+} from '@/lib/activities/organiser-pages';
 import { guidePath, listGuides } from '@/lib/guides';
 import { catalogueScopePlace } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
@@ -12,6 +27,11 @@ import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 export const LLMS_TXT_ACTIVITY_LIMIT = 200;
+
+function areaLabel(areaSlug: string): string {
+  const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+  return neighbourhood ? labelForLocale(neighbourhood.labels, 'en') : areaSlug;
+}
 
 function link(siteOrigin: string, label: string, path: string, note?: string): string {
   const url = new URL(path, siteOrigin).toString();
@@ -47,7 +67,6 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
     link(siteOrigin, zh.pages.about.title, localizePath(ROUTES.about, 'zh-HK'), '中文'),
     link(siteOrigin, en.seo.privacy.title, localizePath(ROUTES.privacy, 'en')),
     link(siteOrigin, en.seo.terms.title, localizePath(ROUTES.terms, 'en')),
-    link(siteOrigin, en.seo.areas.title, localizePath(ROUTES.areas, 'en')),
     link(siteOrigin, en.seo.guides.title, localizePath(ROUTES.guides, 'en')),
     link(siteOrigin, en.seo.organisers.title, localizePath(ROUTES.organisers, 'en')),
     link(siteOrigin, en.seo.bot.title, ROUTES.bot),
@@ -58,7 +77,7 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
       link(
         siteOrigin,
         area.labels.en,
-        localizePath(`${ROUTES.areas}/${area.neighbourhoodId}`, 'en'),
+        areaActivitiesPath('en', area.slug),
         count(area.listings.length),
       ),
     ),
@@ -100,6 +119,24 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
           count(category.listings.length),
         ),
       ),
+      ...catalogueOrganiserPages().flatMap((organiser) => {
+        const name = listingOrgName('en', organiser.listings[0]);
+        return [
+          ...(organiserIsIndexable(organiser)
+            ? [link(siteOrigin, name, organiserPath('en', organiser.orgSlug), count(organiser.listings.length))]
+            : []),
+          ...organiser.areas.flatMap((area) =>
+            organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
+              ? [link(
+                  siteOrigin,
+                  `${name} (${areaLabel(area.areaSlug)})`,
+                  organiserAreaPath('en', organiser.orgSlug, area.areaSlug),
+                  count(area.listings.length),
+                )]
+              : [],
+          ),
+        ];
+      }),
       '',
       '## Optional',
       '',
@@ -115,7 +152,10 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
           link(
             siteOrigin,
             listingTitle('en', listing),
-            staticActivityPath('en', listing.activity.id),
+            staticActivityPath(
+              'en',
+              activityPathFor(listing.activity.id)?.pathname ?? `/activity/${listing.activity.id}`,
+            ),
             listingOrgName('en', listing),
           ),
         ),

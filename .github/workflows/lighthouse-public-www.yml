@@ -5,7 +5,7 @@ on:
     inputs:
       page_paths:
         # template:set
-        description: "Comma/newline-separated page paths or full URLs to audit. Empty uses /en/, /zh-HK/, /en/activities/, /en/activities/classes/, and one activity page from the committed catalogue fixture. A bare / is rewritten to /en/ because / is a locale redirect. /en/search/ is omitted because this build has no search API."
+        description: "Comma/newline-separated page paths or full URLs to audit. Empty uses /en/, /zh-HK/, /en/activities/, /en/classes/, and one organiser-first activity page from the committed catalogue fixture. A bare / is rewritten to /en/ because / is a locale redirect. /en/search/ is omitted because this build has no search API."
         # template:end
         required: false
         # template:set
@@ -84,7 +84,7 @@ jobs:
           working-directory: apps/public_www
           page-paths: ${{ inputs.page_paths }}
           # template:set
-          default-paths: /en/,/zh-HK/,/en/activities/,/en/activities/classes/,/en/activity/81622378-60bf-506b-b132-9b71f0fa4913/
+          default-paths: /en/,/zh-HK/,/en/activities/,/en/classes/,/en/early-years-and-schools-studio-central/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/
           root-alias: /en/
           staging-origin: ${{ steps.resolve_public_site_config.outputs.staging_site_origin }}
           bypass-secret: ${{ secrets.STAGING_BYPASS_SECRET }}
