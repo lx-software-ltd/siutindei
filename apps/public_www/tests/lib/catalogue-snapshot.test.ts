@@ -254,13 +254,13 @@ describe('catalogue snapshot', () => {
     expect(catalogueActivityParams()).toEqual([
       {
         locale: 'en',
-        kind: EXPORT_PLACEHOLDER_ID,
+        segment: EXPORT_PLACEHOLDER_ID,
         area: EXPORT_PLACEHOLDER_ID,
         activity: EXPORT_PLACEHOLDER_ID,
       },
       {
         locale: 'zh-HK',
-        kind: EXPORT_PLACEHOLDER_ID,
+        segment: EXPORT_PLACEHOLDER_ID,
         area: EXPORT_PLACEHOLDER_ID,
         activity: EXPORT_PLACEHOLDER_ID,
       },

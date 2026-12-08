@@ -8,8 +8,14 @@ import {
   activityPathFor,
   catalogueCategories,
   catalogueListings,
+  catalogueOrganiserPages,
   latestUpdate,
 } from '@/lib/activities/catalogue-snapshot';
+import {
+  activityIsIndexable,
+  organiserAreaIsIndexable,
+  organiserIsIndexable,
+} from '@/lib/activities/organiser-pages';
 import { guideLanguagePaths, guideParams, guidePath } from '@/lib/guides';
 import { localizePath } from '@/lib/locale-routing';
 import { INDEXED_ROUTE_PATHS, ROUTES } from '@/lib/routes';
@@ -65,9 +71,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
   );
   const activityPages = listings.flatMap((listing) => {
+    if (!activityIsIndexable(listing)) {
+      return [];
+    }
     const pathname = activityPathFor(listing.activity.id)?.pathname;
     return pathname ? entriesFor(siteOrigin, pathname, latestUpdate([listing])) : [];
   });
+  const organiserDirectoryPages = catalogueOrganiserPages().flatMap((organiser) => [
+    ...(organiserIsIndexable(organiser)
+      ? entriesFor(siteOrigin, `/${organiser.orgSlug}`, latestUpdate(organiser.listings))
+      : []),
+    ...organiser.areas.flatMap((area) =>
+      organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
+        ? entriesFor(
+            siteOrigin,
+            `/${organiser.orgSlug}/${area.areaSlug}`,
+            latestUpdate(area.listings),
+          )
+        : [],
+    ),
+  ]);
   const guidePages = guideParams().map((guide) => {
     const relative = guideLanguagePaths(guide.slug) ?? {};
     return {
@@ -103,5 +126,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entriesFor(siteOrigin, `${ROUTES.collections}/${page.slug}`, latestUpdate(page.listings)),
   );
   const botPage = [{ url: `${siteOrigin}${ROUTES.bot}/` }];
-  return [...brandPages, ...guidePages, ...landingPages, ...areaPages, ...collectionPages, ...activityPages, ...botPage];
+  return [
+    ...brandPages,
+    ...guidePages,
+    ...landingPages,
+    ...areaPages,
+    ...collectionPages,
+    ...organiserDirectoryPages,
+    ...activityPages,
+    ...botPage,
+  ];
 }

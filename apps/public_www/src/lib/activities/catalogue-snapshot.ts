@@ -6,7 +6,12 @@ import { stagingScopeAreaIds } from '@/lib/home-wizard/area-scope';
 import { homeWizardChoices, type WizardLabels } from '@/lib/home-wizard/choices';
 import { getSearchConfig } from '@/lib/site-config';
 
-import { activityPathsFor, activityPathsFromPayload, type ActivityPath } from './activity-paths';
+import {
+  activityPathsFor,
+  type ActivityPath,
+} from './activity-paths';
+import { readPreviousActivityPaths } from './previous-activity-paths';
+import { organiserPages, type OrganiserPage } from './organiser-pages';
 import { hideImportTemplateCopy } from './description-boilerplate';
 import { groupListings } from './group-listings';
 import { KIND_PAGES, kindPageForKind } from './kind-pages';
@@ -16,15 +21,7 @@ import { mapActivityListing, type ActivityWireListing } from './map-listing';
 import { compareByNextSession, hongKongToday } from './schedule-dates';
 import type { ActivityListing, ListingKind } from './types';
 
-/**
- * Build-time catalogue for the pre-rendered activity and landing pages.
- *
- * Production reads the snapshot that `CatalogueSnapshotFunction` writes
- * (`PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH`). Staging with the fixture on
- * takes a capped sample of the fixture, so its deploy stays short (#828).
- * Without either the catalogue is empty and only placeholder pages are
- * exported, which the build then deletes.
- */
+/** Build-time catalogue. Production reads the snapshot. Staging uses a capped fixture. */
 
 export const CATALOGUE_SNAPSHOT_PATH_ENV = 'PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH';
 export const CATALOGUE_SNAPSHOT_REQUIRED_ENV = 'PUBLIC_WWW_CATALOGUE_SNAPSHOT_REQUIRED';
@@ -71,9 +68,12 @@ interface Catalogue {
   readonly all: readonly ActivityListing[];
   /** The listings the build pre-renders. */
   readonly pages: readonly ActivityListing[];
-  /** Pre-rendered id to its kind / area / name path. */
+  /** Every listing's path, including ones this build does not pre-render. */
   readonly paths: ReadonlyMap<string, ActivityPath>;
-  /** Pathname to id, so a page can find its listing without scanning. */
+  /** Ids that have a static activity page. */
+  readonly exportedIds: ReadonlySet<string>;
+  readonly byId: ReadonlyMap<string, ActivityListing>;
+  /** Pathname to id, for the pages this build exports. */
   readonly idByPath: ReadonlyMap<string, string>;
 }
 
@@ -192,25 +192,18 @@ function loadCatalogue(): Catalogue {
         `Set ${CATALOGUE_SNAPSHOT_PATH_ENV} to the downloaded snapshot.`,
     );
   }
-  const paths = activityPathsFor(capped, readPreviousActivityPaths());
+  const previous = readPreviousActivityPaths();
+  const paths = activityPathsFor(listings, previous?.paths, previous?.orgSlugs, previous?.retainedIds);
+  const exportedIds = new Set(capped.map((listing) => listing.activity.id));
+  const byId = new Map(listings.map((listing) => [listing.activity.id, listing]));
   const idByPath = new Map<string, string>();
-  for (const [id, path] of paths) {
-    idByPath.set(path.pathname, id);
+  for (const [id, activityPath] of paths) {
+    if (exportedIds.has(id)) {
+      idByPath.set(activityPath.pathname, id);
+    }
   }
-  cachedCatalogue = { all: listings, pages: capped, paths, idByPath };
+  cachedCatalogue = { all: listings, pages: capped, paths, exportedIds, byId, idByPath };
   return cachedCatalogue;
-}
-
-function readPreviousActivityPaths(): ReadonlyMap<string, ActivityPath> | undefined {
-  const filePath = process.env.PUBLIC_WWW_PREVIOUS_ACTIVITY_PATHS?.trim();
-  if (!filePath || !existsSync(filePath)) {
-    return undefined;
-  }
-  try {
-    return activityPathsFromPayload(JSON.parse(readFileSync(filePath, 'utf8')));
-  } catch {
-    return undefined;
-  }
 }
 
 /** Every activity of the catalogue in the public area scope, grouped. */
@@ -219,7 +212,12 @@ export function catalogueListings(): readonly ActivityListing[] {
 }
 
 export function catalogueListing(activityId: string): ActivityListing | null {
-  return catalogueListings().find((listing) => listing.activity.id === activityId) ?? null;
+  return loadCatalogue().byId.get(activityId) ?? null;
+}
+
+/** The path assigned to an activity, including one this build does not pre-render. */
+export function cataloguePathFor(activityId: string): ActivityPath | null {
+  return loadCatalogue().paths.get(activityId) ?? null;
 }
 
 export function catalogueActivityIds(): readonly string[] {
@@ -227,60 +225,44 @@ export function catalogueActivityIds(): readonly string[] {
 }
 
 export function activityPathFor(activityId: string): ActivityPath | null {
-  return loadCatalogue().paths.get(activityId) ?? null;
+  const catalogue = loadCatalogue();
+  if (!catalogue.exportedIds.has(activityId)) {
+    return null;
+  }
+  return catalogue.paths.get(activityId) ?? null;
 }
 
-/** Compact path table: kinds and areas are stored once, then each id points at them. */
-export function activityPagesPayload(): {
-  readonly kinds: readonly string[];
-  readonly areas: readonly string[];
-  readonly paths: Readonly<Record<string, readonly [number, number, string]>>;
-} {
-  const kinds: string[] = [];
-  const areas: string[] = [];
-  const kindIndex = new Map<string, number>();
-  const areaIndex = new Map<string, number>();
-  const paths: Record<string, [number, number, string]> = {};
-  for (const [id, path] of loadCatalogue().paths) {
-    let kindAt = kindIndex.get(path.kindSlug);
-    if (kindAt === undefined) {
-      kindAt = kinds.length;
-      kinds.push(path.kindSlug);
-      kindIndex.set(path.kindSlug, kindAt);
-    }
-    let areaAt = areaIndex.get(path.areaSlug);
-    if (areaAt === undefined) {
-      areaAt = areas.length;
-      areas.push(path.areaSlug);
-      areaIndex.set(path.areaSlug, areaAt);
-    }
-    paths[id] = [kindAt, areaAt, path.activitySlug];
-  }
-  return { kinds, areas, paths };
+/** The built catalogue. The public path file is assembled from this. */
+export function catalogueState(): Catalogue {
+  return loadCatalogue();
 }
 
 export function catalogueListingByPath(
-  kind: string,
+  segment: string,
   area: string,
-  activity: string,
+  activity?: string,
 ): ActivityListing | null {
-  const id = loadCatalogue().idByPath.get(`/${kind}/${area}/${activity}`);
+  const pathname = activity ? `/${segment}/${area}/${activity}` : `/${segment}/${area}`;
+  const id = loadCatalogue().idByPath.get(pathname);
   return id ? catalogueListing(id) : null;
 }
 
 export function catalogueActivityParams(): Array<{
   locale: Locale;
-  kind: string;
+  segment: string;
   area: string;
   activity: string;
 }> {
-  const paths = [...loadCatalogue().paths.values()];
+  const catalogue = loadCatalogue();
+  const paths = [...catalogue.paths.entries()]
+    .filter(([id, path]) => catalogue.exportedIds.has(id) && path.activitySlug !== '')
+    .map(([, path]) => path);
   const exported =
     paths.length > 0
       ? paths
       : [
           {
-            kindSlug: EXPORT_PLACEHOLDER_ID,
+            orgSlug: EXPORT_PLACEHOLDER_ID,
             areaSlug: EXPORT_PLACEHOLDER_ID,
             activitySlug: EXPORT_PLACEHOLDER_ID,
           },
@@ -288,11 +270,65 @@ export function catalogueActivityParams(): Array<{
   return SUPPORTED_LOCALES.flatMap((locale) =>
     exported.map((path) => ({
       locale,
-      kind: path.kindSlug,
+      segment: path.orgSlug,
       area: path.areaSlug,
       activity: path.activitySlug,
     })),
   );
+}
+
+export function catalogueSegmentSlugs(): readonly string[] {
+  const pages = catalogueOrganiserPages();
+  if (pages.length === 0 && loadCatalogue().exportedIds.size === 0) {
+    return [];
+  }
+  const present = new Set<string>();
+  const catalogue = loadCatalogue();
+  for (const id of catalogue.exportedIds) {
+    const path = catalogue.paths.get(id);
+    if (path) {
+      present.add(path.kindSlug);
+    }
+  }
+  const kinds = KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
+  return [...kinds, ...pages.map((page) => page.orgSlug)];
+}
+
+export function catalogueDirectoryParams(): Array<{ segment: string; area: string }> {
+  const seen = new Set<string>();
+  const pairs: Array<{ segment: string; area: string }> = [];
+  const add = (segment: string, area: string) => {
+    const key = `${segment}/${area}`;
+    if (!segment || seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    pairs.push({ segment, area });
+  };
+  const catalogue = loadCatalogue();
+  for (const [id, path] of catalogue.paths) {
+    if (catalogue.exportedIds.has(id)) {
+      add(path.kindSlug, path.areaSlug);
+    }
+  }
+  for (const page of catalogueOrganiserPages()) {
+    for (const area of page.areas) {
+      add(page.orgSlug, area.areaSlug);
+    }
+  }
+  return pairs;
+}
+
+export function catalogueOrganiserPages(): readonly OrganiserPage[] {
+  const catalogue = loadCatalogue();
+  const exportedOrgs = new Set<string>();
+  for (const id of catalogue.exportedIds) {
+    const slug = catalogue.paths.get(id)?.orgSlug;
+    if (slug) {
+      exportedOrgs.add(slug);
+    }
+  }
+  return organiserPages(catalogue.all, catalogue.paths).filter((page) => exportedOrgs.has(page.orgSlug));
 }
 
 function hasEnoughListings(category: CatalogueCategory): boolean {
@@ -342,12 +378,7 @@ export function offeredPilotKindIds(): readonly string[] {
     .map((kind) => kind.id);
 }
 
-/**
- * Wizard topics with at least one class or camp in scope, in wizard order.
- * Counts every published listing, not only the pre-rendered sample, so a
- * topic search can find stays offered. With no catalogue to count (local
- * dev, a build without a snapshot) every topic is offered.
- */
+/** Topics with a class or camp in scope. With no catalogue, every topic is offered. */
 export function offeredTopicIds(): readonly string[] {
   const topicIds = homeWizardChoices.activityTypes.map((type) => type.id);
   const found = new Set(
@@ -383,27 +414,6 @@ export function catalogueCategories(): readonly CatalogueCategory[] {
 
 export function catalogueCategory(typeId: string): CatalogueCategory | null {
   return catalogueCategories().find((category) => category.typeId === typeId) ?? null;
-}
-
-/** Kind slugs that have a pre-rendered activity, in hub order. */
-export function catalogueExportedKindSlugs(): readonly string[] {
-  const present = new Set([...loadCatalogue().paths.values()].map((path) => path.kindSlug));
-  return KIND_PAGES.map((page) => page.slug).filter((slug) => present.has(slug));
-}
-
-/** Every kind and area pair that has a pre-rendered activity. */
-export function catalogueKindAreaParams(): Array<{ kind: string; area: string }> {
-  const seen = new Set<string>();
-  const pairs: Array<{ kind: string; area: string }> = [];
-  for (const path of loadCatalogue().paths.values()) {
-    const key = `${path.kindSlug}/${path.areaSlug}`;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    pairs.push({ kind: path.kindSlug, area: path.areaSlug });
-  }
-  return pairs;
 }
 
 /** Topic pages that stay under `/activities/{topic}`. Kind pages have their own route. */

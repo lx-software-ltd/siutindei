@@ -4,7 +4,7 @@ import { ROUTES } from '@/lib/routes';
 
 import { isKindPageSlug } from './activity-paths';
 
-/** The pre-rendered page. `pathname` has no locale, for example `/classes/stanley/sailing`. */
+/** The pre-rendered page. `pathname` has no locale, for example `/harbour-club/stanley/sailing`. */
 export function staticActivityPath(locale: Locale, pathname: string): string {
   return localizePath(pathname, locale);
 }

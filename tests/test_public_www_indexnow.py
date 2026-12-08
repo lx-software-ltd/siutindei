@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -107,6 +108,104 @@ def _write_pages(tmp_path: Path, pages: dict) -> Path:
     return path
 
 
+def test_embed_keeps_departed_slugs_out_of_the_public_table(tmp_path: Path) -> None:
+    previous_pages = {
+        "orgs": ["harbour-club", "gone-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0, "org-gone": 1},
+        "paths": {
+            "a1": [0, 0, "sailing"],
+            "a2": [0, 0, "kayak"],
+        },
+        "retained": {"a0": "/harbour-club/stanley/old"},
+        "retainedOrgIds": {"org-older": "older-club"},
+    }
+    digest = tmp_path / "digests.json"
+    digest.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, previous_pages),
+        encoding="utf-8",
+    )
+    public = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0},
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+
+    assert (
+        catalogue_snapshot_digests.embed_activity_pages(
+            digest, _write_pages(tmp_path, public)
+        )
+        == 0
+    )
+
+    stored = json.loads(digest.read_text(encoding="utf-8"))["activityPages"]
+    assert stored["paths"] == public["paths"]
+    assert stored["retained"]["a2"] == "/harbour-club/stanley/kayak"
+    assert stored["retained"]["a0"] == "/harbour-club/stanley/old"
+    assert stored["retainedOrgIds"]["org-gone"] == "gone-club"
+    assert stored["retainedOrgIds"]["org-older"] == "older-club"
+    assert "org-1" not in stored["retainedOrgIds"]
+
+
+def test_previous_pages_come_from_the_workflow_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+    runner = tmp_path / "runner"
+    (runner / "promote-inputs").mkdir(parents=True)
+    previous = runner / "promote-inputs" / "previous-catalogue-digests.json"
+    previous.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, pages),
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("CATALOGUE_DIGEST_PREVIOUS_PATH", raising=False)
+    monkeypatch.setenv("RUNNER_TEMP", str(runner))
+    written = tmp_path / "current.json"
+
+    assert catalogue_snapshot_digests.main([str(FIXTURE), str(written)]) == 0
+
+    assert json.loads(written.read_text(encoding="utf-8"))["activityPages"] == pages
+
+
+def test_previous_download_retries_after_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = {"orgs": ["harbour-club"], "areas": ["stanley"], "paths": {"a1": [0, 0]}}
+    downloaded = tmp_path / "downloaded.json"
+    downloaded.write_text(
+        catalogue_snapshot_digests.digest_document({"a1": "hash"}, pages),
+        encoding="utf-8",
+    )
+    calls = {"count": 0}
+
+    def flaky(command, **kwargs):
+        calls["count"] += 1
+        destination = Path(command[-1])
+        if calls["count"] == 1:
+            return subprocess.CompletedProcess(command, 1, "", "slow")
+        destination.write_bytes(downloaded.read_bytes())
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.delenv("CATALOGUE_DIGEST_PREVIOUS_PATH", raising=False)
+    monkeypatch.delenv("RUNNER_TEMP", raising=False)
+    monkeypatch.setenv("STAGING_BUCKET", "example-bucket")
+    monkeypatch.setenv("CATALOGUE_DIGEST_RETRY_SECONDS", "0")
+    monkeypatch.setattr(catalogue_snapshot_digests.subprocess, "run", flaky)
+    written = tmp_path / "current.json"
+
+    assert catalogue_snapshot_digests.main([str(FIXTURE), str(written)]) == 0
+
+    assert calls["count"] == 2
+    assert json.loads(written.read_text(encoding="utf-8"))["activityPages"][
+        "paths"
+    ] == {"a1": [0, 0]}
+
+
 def test_digest_file_is_byte_stable(tmp_path: Path) -> None:
     first, second = tmp_path / "first.json", tmp_path / "second.json"
     assert catalogue_snapshot_digests.main([str(FIXTURE), str(first)]) == 0
@@ -146,6 +245,76 @@ def test_without_previous_digests_every_sitemap_url_is_sent() -> None:
 
     assert indexnow.urls_to_submit(ORIGIN, sitemap, None, {"a1": "x"}) == sitemap
     assert len(sitemap) == 10
+
+
+def test_moving_to_organiser_paths_sends_the_sitemap_and_the_old_urls() -> None:
+    sitemap = indexnow.sitemap_urls(SITEMAP)
+    previous = {
+        "kinds": ["classes"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+    current = {
+        "orgs": ["harbour-club"],
+        "areas": ["stanley"],
+        "orgIds": {"org-1": 0},
+        "paths": {"a1": [0, 0, "sailing"]},
+    }
+
+    urls = indexnow.urls_to_submit(
+        ORIGIN,
+        sitemap,
+        {"a1": "same"},
+        {"a1": "same"},
+        indexnow.activity_paths(current),
+        None,
+        previous,
+        current,
+    )
+
+    assert f"{ORIGIN}/en/about/" in urls
+    assert f"{ORIGIN}/en/classes/stanley/sailing/" in urls
+    assert f"{ORIGIN}/zh-HK/classes/stanley/sailing/" in urls
+    assert indexnow.activity_paths(current) == {"a1": "/harbour-club/stanley/sailing"}
+    assert indexnow.activity_paths(
+        {"orgs": ["beach"], "areas": ["stanley"], "paths": {"a1": [0, 0]}}
+    ) == {"a1": "/beach/stanley"}
+
+
+def test_a_path_move_is_sent_when_the_content_did_not_change() -> None:
+    sitemap = [
+        *indexnow.sitemap_urls(SITEMAP),
+        f"{ORIGIN}/en/other-club/",
+        f"{ORIGIN}/en/harbour-club/",
+        f"{ORIGIN}/en/harbour-club/stanley/",
+    ]
+    previous = {
+        "orgs": ["harbour-club", "other-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0], "a2": [1, 0, "painting"]},
+    }
+    current = {
+        "orgs": ["harbour-club", "other-club"],
+        "areas": ["stanley"],
+        "paths": {"a1": [0, 0, "sailing"], "a2": [1, 0, "painting"]},
+    }
+
+    urls = indexnow.urls_to_submit(
+        ORIGIN,
+        sitemap,
+        {"a1": "same", "a2": "same"},
+        {"a1": "same", "a2": "same"},
+        indexnow.activity_paths(current),
+        None,
+        previous,
+        current,
+    )
+
+    assert f"{ORIGIN}/en/harbour-club/stanley/" in urls
+    assert f"{ORIGIN}/en/harbour-club/stanley/sailing/" in urls
+    assert f"{ORIGIN}/en/harbour-club/" in urls
+    assert f"{ORIGIN}/en/other-club/" not in urls
+    assert f"{ORIGIN}/en/about/" not in urls
 
 
 def test_changed_activities_send_their_pages_and_the_catalogue_pages() -> None:

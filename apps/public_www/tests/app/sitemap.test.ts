@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import sitemap from '@/app/sitemap';
-import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
+import { categoryLandingPath } from '@/lib/activities/activity-href';
 import { areaPagesFrom } from '@/lib/activities/area-pages';
 import {
-  activityPathFor,
   catalogueCategories,
   catalogueListings,
   clearCatalogueCacheForTests,
 } from '@/lib/activities/catalogue-snapshot';
+import { activityIsIndexable } from '@/lib/activities/organiser-pages';
 import { SNAPSHOT_FIXTURE } from '../helpers/catalogue-fixture';
 
 function urls(): string[] {
@@ -53,30 +53,29 @@ describe('sitemap', () => {
 
   it('adds the hub, landing, and activity pages with hreflang alternates', () => {
     vi.stubEnv('PUBLIC_WWW_CATALOGUE_SNAPSHOT_PATH', SNAPSHOT_FIXTURE);
-        const listing = catalogueListings()[0];
-    const category = catalogueCategories()[0];
+        const category = catalogueCategories()[0];
     const entries = sitemap();
+    const classes = entries.find((entry) => entry.url === 'https://example.com/en/classes/');
 
-    const pathname = activityPathFor(listing.activity.id)?.pathname ?? '';
-    const activity = entries.find(
-      (entry) => entry.url === `https://example.com${staticActivityPath('en', pathname)}`,
-    );
-    expect(activity?.alternates?.languages).toEqual({
-      en: `https://example.com${staticActivityPath('en', pathname)}`,
-      'zh-HK': `https://example.com${staticActivityPath('zh-HK', pathname)}`,
-      'x-default': `https://example.com${staticActivityPath('en', pathname)}`,
+    expect(classes?.alternates?.languages).toEqual({
+      en: 'https://example.com/en/classes/',
+      'zh-HK': 'https://example.com/zh-HK/classes/',
+      'x-default': 'https://example.com/en/classes/',
     });
     expect(urls()).toContain('https://example.com/zh-HK/activities/');
     expect(urls()).toContain(
       `https://example.com${categoryLandingPath('en', category.typeId)}`,
     );
-    const areaPages = areaPagesFrom(catalogueListings()).reduce(
+    const listings = catalogueListings();
+    const areaPages = areaPagesFrom(listings).reduce(
       (sum, area) => sum + 1 + area.categories.length,
       0,
     );
+    const activities = listings.filter(activityIsIndexable).length;
     expect(entries).toHaveLength(
-      2 * (7 + catalogueCategories().length + catalogueListings().length + areaPages) + 2 + 1,
+      2 * (7 + catalogueCategories().length + areaPages + activities) + 2 + 1,
     );
+    expect(urls().some((url) => url.includes('/kennedy-town/'))).toBe(true);
     expect(urls().some((url) => url.includes('/search'))).toBe(false);
   });
 

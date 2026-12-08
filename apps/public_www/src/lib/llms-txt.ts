@@ -2,13 +2,23 @@ import enContent from '@/content/en.json';
 import zhHKContent from '@/content/zh-HK.json';
 import { formatContentTemplate } from '@/content/content-field-utils';
 import { categoryLandingPath, staticActivityPath } from '@/lib/activities/activity-href';
-import { areaActivitiesPath } from '@/lib/activities/activity-paths';
+import {
+  areaActivitiesPath,
+  neighbourhoodForAreaSlug,
+  organiserAreaPath,
+  organiserPath,
+} from '@/lib/activities/activity-paths';
 import { areaPagesFrom, collectionPagesFrom } from '@/lib/activities/area-pages';
 import {
   activityPathFor,
   catalogueCategories,
   catalogueListings,
+  catalogueOrganiserPages,
 } from '@/lib/activities/catalogue-snapshot';
+import {
+  organiserAreaIsIndexable,
+  organiserIsIndexable,
+} from '@/lib/activities/organiser-pages';
 import { guidePath, listGuides } from '@/lib/guides';
 import { catalogueScopePlace } from '@/lib/activities/landing-page-data';
 import { listingOrgName, listingTitle } from '@/lib/activities/listing-utils';
@@ -17,6 +27,11 @@ import { localizePath } from '@/lib/locale-routing';
 import { ROUTES } from '@/lib/routes';
 
 export const LLMS_TXT_ACTIVITY_LIMIT = 200;
+
+function areaLabel(areaSlug: string): string {
+  const neighbourhood = neighbourhoodForAreaSlug(areaSlug);
+  return neighbourhood ? labelForLocale(neighbourhood.labels, 'en') : areaSlug;
+}
 
 function link(siteOrigin: string, label: string, path: string, note?: string): string {
   const url = new URL(path, siteOrigin).toString();
@@ -104,6 +119,24 @@ export function buildLlmsTxt(siteOrigin: string, siteName: string): string {
           count(category.listings.length),
         ),
       ),
+      ...catalogueOrganiserPages().flatMap((organiser) => {
+        const name = listingOrgName('en', organiser.listings[0]);
+        return [
+          ...(organiserIsIndexable(organiser)
+            ? [link(siteOrigin, name, organiserPath('en', organiser.orgSlug), count(organiser.listings.length))]
+            : []),
+          ...organiser.areas.flatMap((area) =>
+            organiserAreaIsIndexable(organiser, area) && !area.collapsedActivityId
+              ? [link(
+                  siteOrigin,
+                  `${name} (${areaLabel(area.areaSlug)})`,
+                  organiserAreaPath('en', organiser.orgSlug, area.areaSlug),
+                  count(area.listings.length),
+                )]
+              : [],
+          ),
+        ];
+      }),
       '',
       '## Optional',
       '',

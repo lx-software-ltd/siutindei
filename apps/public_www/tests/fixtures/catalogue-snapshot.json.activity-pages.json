@@ -1,0 +1,172 @@
+{
+  "orgs": [
+    "early-years-and-schools-studio-central",
+    "learning-and-tutoring-studio-central-and",
+    "culture-studio-central-and-western",
+    "sports-and-movement-studio-central-and",
+    "arts-and-performance-studio-central-and",
+    "community-and-support-studio-central-and",
+    "play-and-outdoors-studio-central-and"
+  ],
+  "areas": [
+    "sheung-wan",
+    "shek-tong-tsui",
+    "mid-levels",
+    "sai-ying-pun",
+    "central",
+    "the-peak",
+    "kennedy-town",
+    "admiralty"
+  ],
+  "orgIds": {
+    "2e6c32e6-b468-56d4-9365-3b7c9e2cec20": 0,
+    "73ee0b4d-0181-5cc6-bed2-130b0e584678": 1,
+    "281a699c-0f6a-54ff-ae93-f76a95751cb4": 2,
+    "c2e31f73-b49f-58e4-83c0-ea36aaadd93f": 3,
+    "2e49bf89-b04e-574c-9ef3-241524805c09": 4,
+    "130ce609-2a31-5d2e-a876-e4f001bb9fc0": 5,
+    "5851d679-7bd0-57aa-ba1b-5c787300e357": 6
+  },
+  "paths": {
+    "001f66a3-6d7e-56bd-bc18-d332f4f5f0b6": [
+      0,
+      0,
+      "early-years-and-schools-in-central-and-western-ages-1-3-per-term"
+    ],
+    "046d2513-04c4-5420-ac4f-699ec4399d66": [
+      1,
+      1,
+      "learning-and-tutoring-in-central-and-western-ages-1-3-per-term"
+    ],
+    "047a0a99-9727-568b-b4c5-267e6916c867": [
+      0,
+      1,
+      "early-years-and-schools-in-central-and-western-ages-1-3-per-class"
+    ],
+    "14c5c15c-f3b7-561c-b5c9-3da7d0207d11": [
+      2,
+      2,
+      "culture-in-central-and-western-ages-1-3-per-class"
+    ],
+    "1699dfaa-4adb-5713-b25d-eb0c0d27c9a9": [
+      3,
+      3,
+      "sports-and-movement-in-central-and-western-ages-1-3-per-class"
+    ],
+    "2cbe818a-64a5-54f2-a6aa-9a4da87ef50a": [
+      3,
+      4,
+      "sports-and-movement-in-central-and-western-ages-1-3-per-term"
+    ],
+    "32481169-a807-5e03-b68a-94213604060c": [
+      4,
+      4,
+      "arts-and-performance-in-central-and-western-ages-1-3-per-class"
+    ],
+    "341504f0-7d47-5831-b24d-37bc38a5de3c": [
+      1,
+      5,
+      "learning-and-tutoring-in-central-and-western-ages-1-3-per-class"
+    ],
+    "3e0d7169-1ca5-5bd3-8f8d-e7013f27f22b": [
+      0,
+      3,
+      "early-years-and-schools-in-central-and-western-ages-1-3-per-term"
+    ],
+    "454382b1-2a70-5e5c-9d85-02090a9478a2": [
+      1,
+      6,
+      "learning-and-tutoring-in-central-and-western-ages-1-3-per-term"
+    ],
+    "5881c915-4e1a-5131-abae-644686332a9d": [
+      5,
+      7,
+      "community-and-support-in-central-and-western-ages-1-3-per-class"
+    ],
+    "5993528c-08e5-53cf-930f-c23a0301b7f2": [
+      1,
+      2,
+      "learning-and-tutoring-in-central-and-western-ages-1-3-per-class"
+    ],
+    "6c0dd008-32d1-59c1-aca7-766b29b7ca8b": [
+      6,
+      1,
+      "play-and-outdoors-in-central-and-western-ages-1-3-per-class"
+    ],
+    "73c863e1-c512-5c41-9cee-88d58923a858": [
+      2,
+      6,
+      "culture-in-central-and-western-ages-1-3-per-term"
+    ],
+    "7814ba48-16df-5af9-9533-9b482d9124a5": [
+      5,
+      5,
+      "community-and-support-in-central-and-western-ages-1-3-per-term"
+    ],
+    "7cdf5e74-aec3-5131-8c1e-3a599e3f9def": [
+      5,
+      4,
+      "community-and-support-in-central-and-western-ages-1-3-per-class"
+    ],
+    "81622378-60bf-506b-b132-9b71f0fa4913": [
+      0,
+      6,
+      "early-years-and-schools-in-central-and-western-ages-1-3-per-class"
+    ],
+    "a176f6c4-97ff-5af9-9fc2-cf8ccaeb5250": [
+      2,
+      1,
+      "culture-in-central-and-western-ages-1-3-per-term"
+    ],
+    "ad790834-b9c9-57c4-854a-924e55a44511": [
+      6,
+      3,
+      "play-and-outdoors-in-central-and-western-ages-1-3-per-term"
+    ],
+    "b3c0618c-8990-56b3-8809-72305e706b7f": [
+      2,
+      5,
+      "culture-in-central-and-western-ages-1-3-per-class"
+    ],
+    "bce4426c-69c2-56cc-a5ed-b517cb0dcfef": [
+      6,
+      6,
+      "play-and-outdoors-in-central-and-western-ages-1-3-per-class"
+    ],
+    "bcfacf0a-856e-5a70-91e5-e2aa433b9a7b": [
+      6,
+      0,
+      "play-and-outdoors-in-central-and-western-ages-1-3-per-term"
+    ],
+    "c0daae08-591d-5cdd-8833-ab5fb7216834": [
+      3,
+      0,
+      "sports-and-movement-in-central-and-western-ages-1-3-per-class"
+    ],
+    "c35cef8c-e738-57c6-9a61-3aab2744e499": [
+      4,
+      7,
+      "arts-and-performance-in-central-and-western-ages-1-3-per-class"
+    ],
+    "c378e6b7-e379-5743-a6a0-8ba8ce730798": [
+      4,
+      2,
+      "arts-and-performance-in-central-and-western-ages-1-3-per-term"
+    ],
+    "ccaafb06-1e8b-55ed-a5e2-c4e1e149817d": [
+      4,
+      5,
+      "arts-and-performance-in-central-and-western-ages-1-3-per-term"
+    ],
+    "f36697fa-e841-52ab-9025-dc04628f35f6": [
+      5,
+      2,
+      "community-and-support-in-central-and-western-ages-1-3-per-term"
+    ],
+    "fcc0d6e5-d2a7-5675-921e-06e8a522dbc8": [
+      3,
+      7,
+      "sports-and-movement-in-central-and-western-ages-1-3-per-term"
+    ]
+  }
+}

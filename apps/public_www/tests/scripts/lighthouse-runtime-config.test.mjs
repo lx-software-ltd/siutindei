@@ -24,7 +24,7 @@ describe('parsePagePaths', () => {
       '/zh-HK/',
       '/en/activities/',
       '/en/classes/',
-      '/en/classes/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/',
+      '/en/early-years-and-schools-studio-central/kennedy-town/early-years-and-schools-in-central-and-western-ages-1-3-per-class/',
     ]);
     expect(parsePagePaths('')).toEqual(DEFAULT_PAGE_PATHS);
     expect(parsePagePaths('  \n  ')).toEqual(DEFAULT_PAGE_PATHS);
