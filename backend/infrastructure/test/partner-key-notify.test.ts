@@ -10,10 +10,9 @@ function ensureBundleStubs(): void {
     const dir = path.join(__dirname, "..", "..", ".lambda-build", name);
     fs.mkdirSync(dir, { recursive: true });
     // An empty directory bundles to nothing, and CDK rejects that asset.
-    const keep = path.join(dir, ".keep");
-    if (!fs.existsSync(keep)) {
-      fs.writeFileSync(keep, "");
-    }
+    // Append creates the marker without checking whether it already exists.
+    const marker = fs.openSync(path.join(dir, ".keep"), "a");
+    fs.closeSync(marker);
   }
 }
 
