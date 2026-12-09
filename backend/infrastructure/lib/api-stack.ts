@@ -4,6 +4,7 @@ import * as apigateway from "aws-cdk-lib/aws-apigateway";
 import * as cognito from "aws-cdk-lib/aws-cognito";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import * as kms from "aws-cdk-lib/aws-kms";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
@@ -1572,6 +1573,20 @@ export class ApiStack extends cdk.Stack {
         ORG_REVIEW_GATE_ENABLED: orgReviewGateEnabled.valueAsString,
       },
     });
+    const partnerKeyNotifyArn = ssm.StringParameter.valueForStringParameter(
+      this,
+      "/lxsoftware/partner-key-notify-function-arn",
+    );
+    adminFunction.addEnvironment(
+      "PARTNER_KEY_NOTIFY_FUNCTION",
+      partnerKeyNotifyArn,
+    );
+    adminFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["lambda:InvokeFunction"],
+        resources: [partnerKeyNotifyArn],
+      }),
+    );
     database.grantAdminUserSecretRead(adminFunction);
     database.grantConnect(adminFunction, "siutindei_admin");
     organizationImagesBucket.grantReadWrite(adminFunction);

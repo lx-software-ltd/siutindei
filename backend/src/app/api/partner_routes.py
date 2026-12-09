@@ -24,6 +24,7 @@ from app.api.partner_category_reviews import (
     partner_get_activities,
 )
 from app.api.partner_imports import handle_partner_imports
+from app.api.partner_key_notify import report_partner_key_use
 from app.api.partner_location_fixes import (
     handle_partner_location_fix_write,
     handle_partner_location_fixes,
@@ -324,6 +325,7 @@ def handle_partner_routes(
     if partner is None:
         logger.warning("Partner route called without API-key context")
         return json_response(403, {"error": "Forbidden"}, event=event)
+    report_partner_key_use(event, partner.api_key_id, partner.scope, method)
 
     if method != "GET" and partner.scope != SCOPE_CRUD:
         logger.warning("Partner key without crud scope attempted a write")
