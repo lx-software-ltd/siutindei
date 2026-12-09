@@ -325,8 +325,18 @@ def handle_partner_routes(
     if partner is None:
         logger.warning("Partner route called without API-key context")
         return json_response(403, {"error": "Forbidden"}, event=event)
-    report_partner_key_use(event, partner.api_key_id, partner.scope, method)
+    response = _partner_response(event, method, resource, resource_id, partner)
+    report_partner_key_use(event, partner.api_key_id, response)
+    return response
 
+
+def _partner_response(
+    event: Mapping[str, Any],
+    method: str,
+    resource: str,
+    resource_id: str | None,
+    partner: PartnerContext,
+) -> dict[str, Any]:
     if method != "GET" and partner.scope != SCOPE_CRUD:
         logger.warning("Partner key without crud scope attempted a write")
         return json_response(

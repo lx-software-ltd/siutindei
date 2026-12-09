@@ -30,7 +30,7 @@ A request handled by the partner routes reports that key use to the LX Software 
 
 ## Done when
 
-`python3 -m pytest tests/test_partner_key_notify.py -q` shows an allowed report, a denied write report, and no report without a key. The admin function's role may invoke `/lxsoftware/partner-key-notify-function-arn`.
+`python3 -m pytest tests/test_partner_key_notify.py -q` shows a denied report for a 404 and a read-only write, a write report for a successful write status, and no report without a key. `npm run test:infra` in `backend/infrastructure` shows the admin function may invoke `lxsoftware-partner-key-notify` by name.
 
 ## Rollback
 
@@ -38,4 +38,4 @@ Revert the commit. This API stops reporting. The mailer stays.
 
 ## Open questions
 
-Deploy the LX Software stack first. This stack's deploy stops when that parameter does not exist yet.
+The function name is `lxsoftware-partner-key-notify` in this stack's account and region. Until that function exists, the report fails open. The report fields are `keyId`, `label`, `scopes`, `reason`, `sourceIp`, `path`, `pathClass`, `method`, `kind`, `product`, `userAgent`, and `requestId`. A revoked, expired, or CIDR denial is rejected by the authorizer before `handle_partner_routes`, so it sends no mail. That follow-up is the LX Software plan `2026-12-09-partner-key-authorizer-denials`.
