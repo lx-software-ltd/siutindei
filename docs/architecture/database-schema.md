@@ -979,7 +979,11 @@ Grants:
 - `siutindei_admin`: SELECT, INSERT, UPDATE, DELETE
 
 Audited via `api_keys_audit_trigger` (the `key_hash` field is redacted in
-admin audit-log responses).
+admin audit-log responses). A partner request reports that use to the
+shared partner-key mail after the response status is known. The mail names
+the key id, not the secret. One key sends at most one mail per kind
+(`allowed`, `write`, `denied`) in ten minutes. A key the authorizer rejects
+never reaches this report.
 
 ## Table: listing_events
 
