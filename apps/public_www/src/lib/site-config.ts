@@ -4,6 +4,13 @@ import buildDefaults from '../../build-env.defaults.json';
 export const LX_SOFTWARE_NAME = 'LX Software';
 export const LX_SOFTWARE_URL = 'https://www.lx-software.com';
 
+/**
+ * One-way WhatsApp Channel. The two-way chat stays on `contact.whatsappUrl`.
+ * The query string is the footer campaign, so both locales share this href.
+ */
+export const WHATSAPP_CHANNEL_URL =
+  'https://whatsapp.com/channel/0029Vb9SOZPI1rcqDrHawb0k?utm_source=website&utm_medium=footer&utm_campaign=channel';
+
 interface SiteContact {
   readonly email: string;
   readonly whatsappUrl: string;

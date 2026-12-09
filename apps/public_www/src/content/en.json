@@ -55,6 +55,10 @@
       "instagram": "Instagram",
       "facebook": "Facebook"
     },
+    "whatsappChannel": {
+      "label": "Thursday List",
+      "accessibleName": "Siu Tin Dei 小天地 on WhatsApp"
+    },
     "columns": [
       {
         "title": "Explore",
