@@ -7,9 +7,13 @@ import { ApiStack } from "../lib/api-stack";
 
 function ensureBundleStubs(): void {
   for (const name of ["base", "admin", "search"]) {
-    fs.mkdirSync(path.join(__dirname, "..", "..", ".lambda-build", name), {
-      recursive: true,
-    });
+    const dir = path.join(__dirname, "..", "..", ".lambda-build", name);
+    fs.mkdirSync(dir, { recursive: true });
+    // An empty directory bundles to nothing, and CDK rejects that asset.
+    const keep = path.join(dir, ".keep");
+    if (!fs.existsSync(keep)) {
+      fs.writeFileSync(keep, "");
+    }
   }
 }
 
