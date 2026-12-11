@@ -14,6 +14,7 @@ dev = [
 line-length = 88
 target-version = 'py312'
 src = ['src', 'lambda']
+extend-exclude = ['src/app/mail_kit']
 
 [tool.ruff.lint]
 select = [
@@ -44,6 +45,8 @@ max-branches = 34
 max-statements = 113
 
 [tool.ruff.lint.per-file-ignores]
+# Copied kit. Do not reformat or lint it; checksum tests pin the bytes.
+"src/app/mail_kit/*.py" = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PERF", "PLR"]
 # Email HTML and historical SQL stay on one line.
 "src/app/templates/*.py" = ["E501"]
 # Historical revisions keep Union[str, None] so the revision contract matches.
@@ -63,4 +66,4 @@ warn_return_any = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 no_implicit_optional = true
-exclude = '(db/alembic/versions/|scripts/)'
+exclude = '(db/alembic/versions/|scripts/|src/app/mail_kit/)'
