@@ -102,6 +102,7 @@ def test_request_decision_html_escapes_user_values(action: str) -> None:
     )
 
     _assert_escaped(content.body_html, content.body_text)
+    assert "Note from admin:" in content.body_text
     assert "lx-card" in content.body_html
     assert "Questions: support@example.com" in content.body_text
 

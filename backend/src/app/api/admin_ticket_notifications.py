@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 from app.db.models import Ticket
@@ -35,6 +36,12 @@ def _send_ticket_decision_email(
         return
 
     reviewed_at = ticket.reviewed_at.isoformat() if ticket.reviewed_at else "Unknown"
+    kind = getattr(ticket.ticket_type, "value", ticket.ticket_type)
+    catalogue_id = {
+        "access_request": "std.ticket.access-request.decided",
+        "organization_suggestion": "std.ticket.suggestion.decided",
+        "organization_feedback": "std.ticket.feedback.decided",
+    }.get(str(kind), "std.ticket.decision")
     try:
         message, delivery = request_decision_mail(
             ticket_id=ticket.ticket_id,
@@ -48,8 +55,13 @@ def _send_ticket_decision_email(
             ticket_type=ticket.ticket_type,
         )
         submit(message, delivery)
-    except Exception:
+    except Exception as exc:
         logger.error(
-            '{"tag": "lx_mail_failed",'
-            ' "id": "std.ticket.decision", "error": "Exception"}'
+            json.dumps(
+                {
+                    "tag": "lx_mail_failed",
+                    "id": catalogue_id,
+                    "error": type(exc).__name__,
+                }
+            )
         )

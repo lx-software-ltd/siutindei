@@ -214,6 +214,11 @@ def _send_notification_email(ticket: Ticket) -> None:
         )
         return
 
+    catalogue_id = {
+        TicketType.ACCESS_REQUEST: "std.ticket.access-request.new",
+        TicketType.ORGANIZATION_SUGGESTION: "std.ticket.suggestion.new",
+        TicketType.ORGANIZATION_FEEDBACK: "std.ticket.feedback.new",
+    }.get(ticket.ticket_type, "std.ticket.new")
     try:
         submitted_at = (
             ticket.created_at.isoformat()
@@ -259,9 +264,15 @@ def _send_notification_email(ticket: Ticket) -> None:
             )
 
         submit(message, delivery)
-    except Exception:
+    except Exception as exc:
         logger.error(
-            '{"tag": "lx_mail_failed", "id": "std.ticket.new", "error": "Exception"}'
+            json.dumps(
+                {
+                    "tag": "lx_mail_failed",
+                    "id": catalogue_id,
+                    "error": type(exc).__name__,
+                }
+            )
         )
 
 

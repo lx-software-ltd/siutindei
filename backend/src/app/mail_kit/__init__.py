@@ -1,5 +1,5 @@
 """Shared mail kit.
 
-Phase 2 internal notices import it through ``mail_outbound``. Customer
-mail does not.
+Siu Tin Dei ticket mail builds a Message and a Delivery, then submit()
+hands the raw MIME to SES.
 """

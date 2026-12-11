@@ -1,6 +1,16 @@
 """Ticket decision mail on the mail kit."""
 
+# ruff: noqa: E402
+# isort: skip_file
+
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_APP_DIR = str(Path(__file__).resolve().parents[1])
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
 
 from mail_kit.model import (
     Delivery,
@@ -8,7 +18,6 @@ from mail_kit.model import (
     Headline,
     Message,
     Paragraph,
-    Quote,
     Template,
 )
 from mail_kit.subjects import customer_subject
@@ -50,7 +59,7 @@ def request_decision_mail(
     catalogue_id, subject, headline, paragraphs = _copy(
         kind, approved, ticket, organization_name
     )
-    blocks: list[Headline | Paragraph | Facts | Quote] = [
+    blocks: list[Headline | Paragraph | Facts] = [
         Headline(headline),
         *paragraphs[:1],
         Facts(
@@ -63,7 +72,7 @@ def request_decision_mail(
         *paragraphs[1:],
     ]
     if admin_message:
-        blocks.append(Quote(admin_message))
+        blocks.append(Paragraph(f"Note from admin: {admin_message}"))
     message = Message(
         catalogue_id=catalogue_id,
         template=Template.TRANSACTIONAL,

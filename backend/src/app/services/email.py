@@ -1,17 +1,34 @@
+# ruff: noqa: E402
+# isort: skip_file
 """Hand catalogue messages to SES through the mail kit."""
 
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import replace
-from typing import Any
+from pathlib import Path
+from typing import Any, Protocol
+
+# The copied mail kit imports itself as mail_kit. Only the sender needs that
+# path. Importing the app package does not.
+_APP_DIR = str(Path(__file__).resolve().parents[1])
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
 
 from mail_kit.build import build_mail
-from mail_kit.model import Delivery, MailKitError, Message
+from mail_kit.model import Delivery, Message
 from mail_kit.send import SendResult, send
 from mail_kit.send import submit as kit_submit
 
 from app.services.aws_clients import get_ses_client
+
+
+class MailSender(Protocol):
+    """The kit calls send_email with the SES v2 raw-content shape."""
+
+    def send_email(self, **kwargs: Any) -> dict[str, Any]:
+        """Send one message."""
 
 
 class _SesRawClient:
@@ -48,7 +65,7 @@ def submit(
     message: Message,
     delivery: Delivery,
     *,
-    client: Any | None = None,
+    client: MailSender | None = None,
 ) -> SendResult:
     """Build and send. A bad message or a SES refusal is a result, never a raise.
 
@@ -60,12 +77,22 @@ def submit(
     environment = mail_environment()
     if delivery.environment != environment:
         delivery = replace(delivery, environment=environment)
-    ses = client if client is not None else _mail_ses_client()
-    staging_to = os.getenv("MAIL_STAGING_TO") or None
+    try:
+        ses: MailSender = client if client is not None else _mail_ses_client()
+    except Exception as exc:
+        return SendResult(
+            ok=False,
+            skipped="",
+            ses_message_id="",
+            catalogue_id=message.catalogue_id,
+            recipients=0,
+            error=type(exc).__name__,
+        )
     try:
         built = build_mail(message, delivery)
-    except (MailKitError, Exception):
+    except Exception:
         return kit_submit(message, delivery, client=ses, production=production)
+    staging_to = os.getenv("MAIL_STAGING_TO") or None
     return send(
         built,
         client=ses,

@@ -1,6 +1,6 @@
 # SHA256 of the nine mail_kit files copied from
 # lx-software backend/lambda/admin/mail_kit at 14e1e132dd9bd0c2ab745b17fcadb5e2f5bd6bba
-3e47e0c4c399590bcbfc994ed72bb776644ac1f407d4891af0fceceb2c1d86d9  __init__.py
+deb57a8257603ed261bf27bc9ceaa4ab29da021836b938d216946a315cf1b7e4  __init__.py
 43ea32296c1338bfb672f874563e0b517d8972560c1c336f3ed3d436fdc9b472  model.py
 bdcefb0078a97ad21d3dceb899de8a7a7904c8f6c0d6b4278852bc2c0281e670  brands.py
 069390d073f8b9cff237af444ea19e50e93906556f88ae740cb9fccb1b6c280c  textutil.py

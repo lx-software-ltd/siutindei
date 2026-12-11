@@ -1,6 +1,16 @@
 """Place suggestion notice on the mail kit."""
 
+# ruff: noqa: E402
+# isort: skip_file
+
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_APP_DIR = str(Path(__file__).resolve().parents[1])
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
 
 from mail_kit.model import (
     Delivery,

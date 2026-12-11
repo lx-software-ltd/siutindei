@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from email import message_from_bytes
 from typing import Any
 
 import pytest
@@ -208,3 +209,126 @@ def test_raw_ses_client_uses_bare_source(monkeypatch: pytest.MonkeyPatch) -> Non
     assert recorded[0]["Source"] == SENDER
     assert "<" not in recorded[0]["Source"]
     assert CUSTOMER in recorded[0]["Destinations"]
+
+
+def test_notice_raw_ses_uses_bare_source_and_the_notices_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded: list[dict[str, Any]] = []
+
+    class _V1:
+        def send_raw_email(self, **kwargs: Any) -> dict[str, str]:
+            recorded.append(kwargs)
+            return {"MessageId": "raw-notice"}
+
+    monkeypatch.setattr(email_service, "get_ses_client", lambda: _V1())
+    message, delivery = _notice()
+    result = email_service.submit(message, delivery)
+
+    assert result.ok
+    assert recorded[0]["Source"] == SENDER
+    parsed = message_from_bytes(recorded[0]["RawMessage"]["Data"])
+    assert "Siu Tin Dei Notices" in str(parsed["From"])
+    assert parsed["Reply-To"] is None
+
+
+def test_submit_does_not_raise_when_the_ses_client_cannot_be_built(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def boom() -> Any:
+        raise RuntimeError("no creds customer@example.com")
+
+    monkeypatch.setattr(email_service, "get_ses_client", boom)
+    message, delivery = _decision()
+    result = email_service.submit(message, delivery)
+
+    assert result.ok is False
+    assert result.error == "RuntimeError"
+    assert result.catalogue_id == "std.ticket.access-request.decided"
+
+
+def test_app_package_does_not_insert_mail_kit_on_the_path() -> None:
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1] / "backend" / "src" / "app" / "__init__.py"
+    ).read_text()
+    assert "sys.path" not in source
+
+
+def test_new_ticket_fallback_logs_the_catalogue_id(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    processor = root / "backend" / "lambda" / "manager_request_processor"
+    sys.path.insert(0, str(processor))
+    from handler import _send_notification_email
+
+    ticket = type(
+        "Ticket",
+        (),
+        {
+            "ticket_type": type("T", (), {"value": "access_request"})(),
+            "ticket_id": "R00001",
+            "submitter_email": "someone@example.com",
+            "organization_name": "Example Org",
+            "message": "Please add us.",
+            "created_at": None,
+        },
+    )()
+    ticket.ticket_type = __import__(
+        "app.db.models", fromlist=["TicketType"]
+    ).TicketType.ACCESS_REQUEST
+    monkeypatch.setenv("SUPPORT_EMAIL", SUPPORT)
+    monkeypatch.setenv("SES_SENDER_EMAIL", SENDER)
+
+    def explode(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("mailbox someone@example.com")
+
+    monkeypatch.setattr("handler.submit", explode)
+    _send_notification_email(ticket)
+
+    logged = capsys.readouterr().out
+    payload = json.loads(json.loads(logged)["message"])
+    assert payload["id"] == "std.ticket.access-request.new"
+    assert payload["error"] == "RuntimeError"
+    assert "someone@example.com" not in logged
+
+
+def test_decision_fallback_logs_the_catalogue_id(
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.admin_ticket_notifications import _send_ticket_decision_email
+
+    ticket = type(
+        "Ticket",
+        (),
+        {
+            "ticket_id": "R00001",
+            "submitter_email": "customer@example.com",
+            "organization_name": "Example Org",
+            "reviewed_at": None,
+            "ticket_type": __import__(
+                "app.db.models", fromlist=["TicketType"]
+            ).TicketType.ACCESS_REQUEST,
+        },
+    )()
+    monkeypatch.setenv("SES_SENDER_EMAIL", SENDER)
+    monkeypatch.setenv("SUPPORT_EMAIL", SUPPORT)
+
+    def explode(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("mailbox customer@example.com")
+
+    monkeypatch.setattr("app.api.admin_ticket_notifications.submit", explode)
+    with caplog.at_level(logging.ERROR):
+        _send_ticket_decision_email(ticket, "approve", "")
+
+    payload = json.loads(caplog.records[-1].message)
+    assert payload["id"] == "std.ticket.access-request.decided"
+    assert payload["error"] == "RuntimeError"
+    assert "customer@example.com" not in caplog.text
