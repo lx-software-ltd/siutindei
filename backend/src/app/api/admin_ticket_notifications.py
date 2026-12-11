@@ -35,6 +35,8 @@ def _send_ticket_decision_email(
         )
         return
 
+    reply_to = os.getenv("SUPPORT_EMAIL", "").strip() or None
+
     try:
         if ticket.ticket_type == TicketType.ACCESS_REQUEST:
             template_name = os.getenv("SES_TEMPLATE_REQUEST_DECISION", "")
@@ -63,6 +65,7 @@ def _send_ticket_decision_email(
                     to_addresses=[ticket.submitter_email],
                     template_name=template_name,
                     template_data=template_data,
+                    reply_to=reply_to,
                 )
             else:
                 send_email(
@@ -71,6 +74,7 @@ def _send_ticket_decision_email(
                     subject=email_content.subject,
                     body_text=email_content.body_text,
                     body_html=email_content.body_html,
+                    reply_to=reply_to,
                 )
         elif ticket.ticket_type == TicketType.ORGANIZATION_SUGGESTION:
             if action == "approve":
@@ -111,6 +115,7 @@ def _send_ticket_decision_email(
                         "status_message": status_message,
                         "admin_message": admin_notes or "",
                     },
+                    reply_to=reply_to,
                 )
             else:
                 send_email(
@@ -118,6 +123,7 @@ def _send_ticket_decision_email(
                     to_addresses=[ticket.submitter_email],
                     subject=subject,
                     body_text=body_text,
+                    reply_to=reply_to,
                 )
         else:
             if action == "approve":
@@ -153,6 +159,7 @@ def _send_ticket_decision_email(
                         "status_message": status_message,
                         "admin_message": admin_notes or "",
                     },
+                    reply_to=reply_to,
                 )
             else:
                 send_email(
@@ -160,6 +167,7 @@ def _send_ticket_decision_email(
                     to_addresses=[ticket.submitter_email],
                     subject=subject,
                     body_text=body_text,
+                    reply_to=reply_to,
                 )
 
         logger.info(

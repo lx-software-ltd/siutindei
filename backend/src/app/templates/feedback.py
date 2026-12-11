@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from app.templates.escaping import escape_html, single_line
 from app.templates.types import EmailContent
 
 NEW_FEEDBACK_SUBJECT = "[Siu Tin Dei] [{ticket_id}] New Feedback: {organization_name}"
@@ -123,8 +124,8 @@ def render_new_feedback_email(
     stars_text = str(stars) if stars is not None else "Not provided"
 
     subject = NEW_FEEDBACK_SUBJECT.format(
-        ticket_id=ticket_id,
-        organization_name=organization_name,
+        ticket_id=single_line(ticket_id),
+        organization_name=single_line(organization_name),
     )
 
     body_text = NEW_FEEDBACK_TEXT.format(
@@ -138,13 +139,13 @@ def render_new_feedback_email(
     )
 
     body_html = NEW_FEEDBACK_HTML.format(
-        ticket_id=ticket_id,
-        submitter_email=submitter_email,
-        organization_name=organization_name,
-        stars=stars_text,
-        labels=label_text,
-        description=desc,
-        submitted_at=submitted_at,
+        ticket_id=escape_html(ticket_id),
+        submitter_email=escape_html(submitter_email),
+        organization_name=escape_html(organization_name),
+        stars=escape_html(stars_text),
+        labels=escape_html(label_text),
+        description=escape_html(desc),
+        submitted_at=escape_html(submitted_at),
     )
 
     return EmailContent(
@@ -167,7 +168,7 @@ def build_new_feedback_template_data(
     return {
         "ticket_id": ticket_id,
         "submitter_email": submitter_email,
-        "organization_name": organization_name,
+        "organization_name": single_line(organization_name),
         "stars": str(stars) if stars is not None else "Not provided",
         "labels": _format_labels(labels),
         "description": description or "Not provided",

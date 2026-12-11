@@ -278,6 +278,8 @@ their primary responsibilities.
   via the admin authorizer path gate and `_is_importer` in the handler
 - Environment:
   - `SES_SENDER_EMAIL`
+  - `SUPPORT_EMAIL` (`Reply-To` on ticket decision emails; empty sends
+    without `Reply-To`)
   - `SES_TEMPLATE_REQUEST_DECISION` (optional)
   - `SES_TEMPLATE_SUGGESTION_DECISION` (optional)
   - `SES_TEMPLATE_FEEDBACK_DECISION` (optional)

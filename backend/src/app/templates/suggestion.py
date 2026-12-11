@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.templates.escaping import escape_html, single_line
 from app.templates.types import EmailContent
 
 NEW_SUGGESTION_SUBJECT = (
@@ -142,8 +143,8 @@ def render_new_suggestion_email(
     notes = additional_notes or "No additional notes"
 
     subject = NEW_SUGGESTION_SUBJECT.format(
-        ticket_id=ticket_id,
-        organization_name=organization_name,
+        ticket_id=single_line(ticket_id),
+        organization_name=single_line(organization_name),
     )
 
     body_text = NEW_SUGGESTION_TEXT.format(
@@ -158,14 +159,14 @@ def render_new_suggestion_email(
     )
 
     body_html = NEW_SUGGESTION_HTML.format(
-        ticket_id=ticket_id,
-        suggester_email=suggester_email,
-        organization_name=organization_name,
-        description=desc,
-        district=dist,
-        address=addr,
-        additional_notes=notes,
-        submitted_at=submitted_at,
+        ticket_id=escape_html(ticket_id),
+        suggester_email=escape_html(suggester_email),
+        organization_name=escape_html(organization_name),
+        description=escape_html(desc),
+        district=escape_html(dist),
+        address=escape_html(addr),
+        additional_notes=escape_html(notes),
+        submitted_at=escape_html(submitted_at),
     )
 
     return EmailContent(
@@ -189,7 +190,7 @@ def build_new_suggestion_template_data(
     return {
         "ticket_id": ticket_id,
         "suggester_email": suggester_email,
-        "organization_name": organization_name,
+        "organization_name": single_line(organization_name),
         "description": description or "Not provided",
         "district": district or "Not provided",
         "address": address or "Not provided",
