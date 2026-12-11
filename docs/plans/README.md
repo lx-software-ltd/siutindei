@@ -40,3 +40,5 @@ the plan turns out to be wrong.
 | [`mixed-activity-search-order.md`](mixed-activity-search-order.md) | Default search order is a stable mix of activity ids |
 | [`search-card-single-activity.md`](search-card-single-activity.md) | Warn when an organisation name is too long for the search card |
 | [`search-cards-by-organisation.md`](search-cards-by-organisation.md) | Search cards: one activity opens its page, map cards open upward |
+| [`2026-12-11-mail-kit-siutindei.md`](2026-12-11-mail-kit-siutindei.md) | Move Siu Tin Dei ticket mail onto the mail kit |
+| [`2026-12-11-mail-kit-siutindei-review.md`](2026-12-11-mail-kit-siutindei-review.md) | Review fixes for ticket mail on the kit |

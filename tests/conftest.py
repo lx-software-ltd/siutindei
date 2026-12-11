@@ -15,8 +15,11 @@ from uuid import uuid4
 
 import pytest
 
-# Add backend source to path for imports
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "src"))
+# Add backend source to path for imports. The copied mail kit imports itself
+# as mail_kit, so the app directory must be on the path as well.
+_BACKEND_SRC = Path(__file__).resolve().parents[1] / "backend" / "src"
+sys.path.insert(0, str(_BACKEND_SRC))
+sys.path.insert(0, str(_BACKEND_SRC / "app"))
 
 
 # --- Database Fixtures ---
