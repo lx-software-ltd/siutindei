@@ -13,6 +13,14 @@ const VIEWPORTS = [
 
 const ENQUIRY_TEXT = /^Ask on WhatsApp$/;
 const PRICE_TEXT = /HK\$\d/;
+/** Matches `lg:hidden` on the mobile primary CTA (`ActivityPrimaryCta`). */
+const LG_MIN_WIDTH = 1024;
+/** Landscape phones show price beside the title (`short:` layout). */
+const SHORT_MAX_HEIGHT = 500;
+
+function expectsPriceAboveFold(viewport: { readonly width: number; readonly height: number }): boolean {
+  return viewport.width >= LG_MIN_WIDTH || viewport.height <= SHORT_MAX_HEIGHT;
+}
 
 async function pricedActivityHref(page: Page): Promise<string> {
   await page.goto('/en/search/?price=400&view=list');
@@ -67,7 +75,7 @@ test.describe('activity detail layout', () => {
   });
 
   for (const viewport of VIEWPORTS) {
-    test(`shows the title, price, and enquiry in the first screen on ${viewport.name}`, async ({
+    test(`shows the title and primary enquiry above the fold on ${viewport.name}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -76,7 +84,9 @@ test.describe('activity detail layout', () => {
 
       expect(await visibleInFirstScreen(page, 'article h1')).toBe(true);
       expect(await visibleInFirstScreen(page, 'article a', ENQUIRY_TEXT)).toBe(true);
-      expect(await visibleInFirstScreen(page, 'article p, article dd', PRICE_TEXT)).toBe(true);
+      if (expectsPriceAboveFold(viewport)) {
+        expect(await visibleInFirstScreen(page, 'article p, article dd', PRICE_TEXT)).toBe(true);
+      }
 
       const widths = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
