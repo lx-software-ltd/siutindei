@@ -25,15 +25,10 @@ from sqlalchemy.orm import Session
 from app.db.engine import get_engine
 from app.db.models import Ticket, TicketType
 from app.db.repositories import FeedbackLabelRepository, TicketRepository
-from app.services.email import send_email, send_templated_email
-from app.templates import (
-    build_new_feedback_template_data,
-    build_new_request_template_data,
-    build_new_suggestion_template_data,
-    render_new_feedback_email,
-    render_new_request_email,
-    render_new_suggestion_email,
-)
+from app.services.email import submit
+from app.templates.access_request import new_access_request_mail
+from app.templates.feedback import new_feedback_mail
+from app.templates.suggestion import new_suggestion_mail
 from app.utils.logging import configure_logging, get_logger
 
 # Configure logging
@@ -227,24 +222,17 @@ def _send_notification_email(ticket: Ticket) -> None:
         )
 
         if ticket.ticket_type == TicketType.ACCESS_REQUEST:
-            template_name = os.getenv("SES_TEMPLATE_NEW_ACCESS_REQUEST", "")
-            template_data = build_new_request_template_data(
+            message, delivery = new_access_request_mail(
                 ticket_id=ticket.ticket_id,
                 requester_email=ticket.submitter_email,
                 organization_name=ticket.organization_name,
                 request_message=ticket.message,
                 submitted_at=submitted_at,
-            )
-            email_content = render_new_request_email(
-                ticket_id=ticket.ticket_id,
-                requester_email=ticket.submitter_email,
-                organization_name=ticket.organization_name,
-                request_message=ticket.message,
-                submitted_at=submitted_at,
+                from_address=sender_email,
+                to_address=support_email,
             )
         elif ticket.ticket_type == TicketType.ORGANIZATION_SUGGESTION:
-            template_name = os.getenv("SES_TEMPLATE_NEW_SUGGESTION", "")
-            template_data = build_new_suggestion_template_data(
+            message, delivery = new_suggestion_mail(
                 ticket_id=ticket.ticket_id,
                 suggester_email=ticket.submitter_email,
                 organization_name=ticket.organization_name,
@@ -253,21 +241,12 @@ def _send_notification_email(ticket: Ticket) -> None:
                 address=ticket.suggested_address,
                 additional_notes=ticket.message,
                 submitted_at=submitted_at,
-            )
-            email_content = render_new_suggestion_email(
-                ticket_id=ticket.ticket_id,
-                suggester_email=ticket.submitter_email,
-                organization_name=ticket.organization_name,
-                description=ticket.description,
-                district=ticket.suggested_district,
-                address=ticket.suggested_address,
-                additional_notes=ticket.message,
-                submitted_at=submitted_at,
+                from_address=sender_email,
+                to_address=support_email,
             )
         else:
             label_names = _resolve_feedback_labels(ticket.feedback_label_ids or [])
-            template_name = os.getenv("SES_TEMPLATE_NEW_FEEDBACK", "")
-            template_data = build_new_feedback_template_data(
+            message, delivery = new_feedback_mail(
                 ticket_id=ticket.ticket_id,
                 submitter_email=ticket.submitter_email,
                 organization_name=ticket.organization_name,
@@ -275,37 +254,15 @@ def _send_notification_email(ticket: Ticket) -> None:
                 labels=label_names,
                 description=ticket.feedback_text,
                 submitted_at=submitted_at,
-            )
-            email_content = render_new_feedback_email(
-                ticket_id=ticket.ticket_id,
-                submitter_email=ticket.submitter_email,
-                organization_name=ticket.organization_name,
-                stars=ticket.feedback_stars,
-                labels=label_names,
-                description=ticket.feedback_text,
-                submitted_at=submitted_at,
+                from_address=sender_email,
+                to_address=support_email,
             )
 
-        if template_name:
-            send_templated_email(
-                source=sender_email,
-                to_addresses=[support_email],
-                template_name=template_name,
-                template_data=template_data,
-            )
-        else:
-            send_email(
-                source=sender_email,
-                to_addresses=[support_email],
-                subject=email_content.subject,
-                body_text=email_content.body_text,
-                body_html=email_content.body_html,
-            )
-        logger.info(f"Notification email sent for {ticket.ticket_id}")
-
-    except Exception as e:
-        # Log but don't re-raise - DB write succeeded, email is secondary
-        logger.error(f"Failed to send notification email for {ticket.ticket_id}: {e}")
+        submit(message, delivery)
+    except Exception:
+        logger.error(
+            '{"tag": "lx_mail_failed", "id": "std.ticket.new", "error": "Exception"}'
+        )
 
 
 def _resolve_feedback_labels(label_ids: list[Any]) -> list[str]:

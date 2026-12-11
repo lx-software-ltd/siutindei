@@ -278,11 +278,8 @@ their primary responsibilities.
   via the admin authorizer path gate and `_is_importer` in the handler
 - Environment:
   - `SES_SENDER_EMAIL`
-  - `SUPPORT_EMAIL` (`Reply-To` on ticket decision emails; empty sends
-    without `Reply-To`)
-  - `SES_TEMPLATE_REQUEST_DECISION` (optional)
-  - `SES_TEMPLATE_SUGGESTION_DECISION` (optional)
-  - `SES_TEMPLATE_FEEDBACK_DECISION` (optional)
+  - `SUPPORT_EMAIL` (`Reply-To` and Questions mailbox on ticket
+    decision emails; empty skips the send)
   - `FEEDBACK_STARS_PER_APPROVAL`
   - `NOMINATIM_USER_AGENT`
   - `NOMINATIM_REFERER`
@@ -475,9 +472,6 @@ their primary responsibilities.
   - `DATABASE_SECRET_ARN`, `DATABASE_NAME`, `DATABASE_USERNAME`,
     `DATABASE_PROXY_ENDPOINT`, `DATABASE_IAM_AUTH`
   - `SES_SENDER_EMAIL`, `SUPPORT_EMAIL`
-  - `SES_TEMPLATE_NEW_ACCESS_REQUEST` (optional)
-  - `SES_TEMPLATE_NEW_SUGGESTION` (optional)
-  - `SES_TEMPLATE_NEW_FEEDBACK` (optional)
 
 ### AWS / HTTP proxy
 - Function: AwsApiProxyFunction

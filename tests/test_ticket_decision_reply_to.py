@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from email import message_from_bytes, policy
 from typing import Any
 
 import pytest
@@ -13,11 +14,6 @@ from app.services import email as email_service
 SUPPORT = "support@example.com"
 SENDER = "no-reply@example.com"
 CUSTOMER = "customer@example.com"
-TEMPLATE_ENVS = (
-    "SES_TEMPLATE_REQUEST_DECISION",
-    "SES_TEMPLATE_SUGGESTION_DECISION",
-    "SES_TEMPLATE_FEEDBACK_DECISION",
-)
 TICKET_TYPES = [
     TicketType.ACCESS_REQUEST,
     TicketType.ORGANIZATION_SUGGESTION,
@@ -36,29 +32,33 @@ def _ticket(ticket_type: TicketType) -> Ticket:
     )
 
 
+class _FakeSes:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    def send_email(self, **kwargs: Any) -> dict[str, str]:
+        self.calls.append(kwargs)
+        return {"MessageId": "ses-test-1"}
+
+
 @pytest.fixture
-def sent(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
-    calls: list[tuple[str, dict[str, Any]]] = []
-    monkeypatch.setattr(
-        admin_ticket_notifications,
-        "send_email",
-        lambda **kwargs: calls.append(("send_email", kwargs)),
-    )
-    monkeypatch.setattr(
-        admin_ticket_notifications,
-        "send_templated_email",
-        lambda **kwargs: calls.append(("send_templated_email", kwargs)),
-    )
+def fake_ses(monkeypatch: pytest.MonkeyPatch) -> _FakeSes:
+    client = _FakeSes()
+    monkeypatch.setattr(email_service, "_mail_ses_client", lambda: client)
     monkeypatch.setenv("SES_SENDER_EMAIL", SENDER)
-    for name in TEMPLATE_ENVS:
-        monkeypatch.delenv(name, raising=False)
-    return calls
+    monkeypatch.delenv("MAIL_ENVIRONMENT", raising=False)
+    monkeypatch.delenv("MAIL_STAGING_TO", raising=False)
+    return client
+
+
+def _mime(call: dict[str, Any]) -> Any:
+    return message_from_bytes(call["Content"]["Raw"]["Data"], policy=policy.default)
 
 
 @pytest.mark.parametrize("ticket_type", TICKET_TYPES)
 @pytest.mark.parametrize("action", ["approve", "reject"])
 def test_decision_email_sets_reply_to_when_support_configured(
-    sent: list[tuple[str, dict[str, Any]]],
+    fake_ses: _FakeSes,
     monkeypatch: pytest.MonkeyPatch,
     ticket_type: TicketType,
     action: str,
@@ -69,18 +69,25 @@ def test_decision_email_sets_reply_to_when_support_configured(
         _ticket(ticket_type), action, "Thanks"
     )
 
-    assert len(sent) == 1
-    name, kwargs = sent[0]
-    assert name == "send_email"
-    assert kwargs["reply_to"] == SUPPORT
-    assert kwargs["source"] == SENDER
-    assert kwargs["to_addresses"] == [CUSTOMER]
+    assert len(fake_ses.calls) == 1
+    call = fake_ses.calls[0]
+    assert call["FromEmailAddress"] == SENDER
+    assert call["Destination"]["ToAddresses"] == [CUSTOMER]
+    assert call["ReplyToAddresses"] == [SUPPORT]
+    mime = _mime(call)
+    assert mime["Reply-To"] == SUPPORT
+    assert "Siu Tin Dei" in mime["From"]
+    assert SENDER in mime["From"]
+    assert (
+        "Questions: support@example.com"
+        in mime.get_body(preferencelist=("plain",)).get_content()
+    )
 
 
 @pytest.mark.parametrize("ticket_type", TICKET_TYPES)
 @pytest.mark.parametrize("support", [None, "", "   "])
-def test_decision_email_omits_reply_to_without_support(
-    sent: list[tuple[str, dict[str, Any]]],
+def test_decision_email_skips_without_support_mailbox(
+    fake_ses: _FakeSes,
     monkeypatch: pytest.MonkeyPatch,
     ticket_type: TicketType,
     support: str | None,
@@ -94,89 +101,26 @@ def test_decision_email_omits_reply_to_without_support(
         _ticket(ticket_type), "approve", ""
     )
 
-    assert len(sent) == 1
-    assert sent[0][1]["reply_to"] is None
+    assert fake_ses.calls == []
 
 
-@pytest.mark.parametrize(
-    ("ticket_type", "template_env"),
-    list(zip(TICKET_TYPES, TEMPLATE_ENVS, strict=True)),
-)
-def test_templated_decision_email_sets_reply_to(
-    sent: list[tuple[str, dict[str, Any]]],
-    monkeypatch: pytest.MonkeyPatch,
-    ticket_type: TicketType,
-    template_env: str,
-) -> None:
-    monkeypatch.setenv("SUPPORT_EMAIL", SUPPORT)
-    monkeypatch.setenv(template_env, "DecisionTemplate")
+def test_ses_source_is_the_bare_from_address(fake_ses: _FakeSes) -> None:
+    from app.templates.request_decision import request_decision_mail
 
-    admin_ticket_notifications._send_ticket_decision_email(
-        _ticket(ticket_type), "approve", ""
-    )
-
-    assert len(sent) == 1
-    name, kwargs = sent[0]
-    assert name == "send_templated_email"
-    assert kwargs["reply_to"] == SUPPORT
-
-
-class _FakeSes:
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, dict[str, Any]]] = []
-
-    def send_email(self, **kwargs: Any) -> None:
-        self.calls.append(("send_email", kwargs))
-
-    def send_templated_email(self, **kwargs: Any) -> None:
-        self.calls.append(("send_templated_email", kwargs))
-
-
-@pytest.fixture
-def fake_ses(monkeypatch: pytest.MonkeyPatch) -> _FakeSes:
-    client = _FakeSes()
-    monkeypatch.setattr(email_service, "get_ses_client", lambda: client)
-    return client
-
-
-def test_send_email_passes_reply_to_addresses(fake_ses: _FakeSes) -> None:
-    email_service.send_email(
-        source=SENDER,
-        to_addresses=[CUSTOMER],
-        subject="Hello",
-        body_text="Body",
+    message, delivery = request_decision_mail(
+        ticket_id="T00001",
+        organization_name="Example Org",
+        reviewed_at="2026-12-11T00:00:00+00:00",
+        action="approve",
+        from_address=SENDER,
+        to_address=CUSTOMER,
         reply_to=SUPPORT,
     )
+    result = email_service.submit(message, delivery, client=fake_ses)
 
-    assert fake_ses.calls[0][1]["ReplyToAddresses"] == [SUPPORT]
-
-
-def test_send_email_without_reply_to_keeps_request(fake_ses: _FakeSes) -> None:
-    email_service.send_email(
-        source=SENDER,
-        to_addresses=[CUSTOMER],
-        subject="Hello",
-        body_text="Body",
-        body_html="<p>Body</p>",
-    )
-
-    assert set(fake_ses.calls[0][1]) == {"Source", "Destination", "Message"}
-
-
-def test_send_templated_email_reply_to(fake_ses: _FakeSes) -> None:
-    email_service.send_templated_email(
-        source=SENDER,
-        to_addresses=[CUSTOMER],
-        template_name="DecisionTemplate",
-        template_data={"ticket_id": "T00001"},
-        reply_to=SUPPORT,
-    )
-    email_service.send_templated_email(
-        source=SENDER,
-        to_addresses=[CUSTOMER],
-        template_name="DecisionTemplate",
-        template_data={"ticket_id": "T00001"},
-    )
-
-    assert fake_ses.calls[0][1]["ReplyToAddresses"] == [SUPPORT]
-    assert "ReplyToAddresses" not in fake_ses.calls[1][1]
+    assert result.ok
+    assert fake_ses.calls[0]["FromEmailAddress"] == SENDER
+    assert "<" not in fake_ses.calls[0]["FromEmailAddress"]
+    mime = _mime(fake_ses.calls[0])
+    assert mime["From"].startswith("Siu Tin Dei")
+    assert SENDER in mime["From"]
