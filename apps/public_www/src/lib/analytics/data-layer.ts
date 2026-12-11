@@ -23,7 +23,8 @@ import type { Locale } from '@/content/locales';
 export type LeadType =
   | 'whatsapp_activity'
   | 'whatsapp_footer'
-  | 'whatsapp_partner';
+  | 'whatsapp_partner'
+  | 'share_activity';
 
 export interface AnalyticsItemFields {
   readonly item_id: string;
