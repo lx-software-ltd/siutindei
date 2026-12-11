@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 from email import message_from_bytes
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -248,25 +250,35 @@ def test_submit_does_not_raise_when_the_ses_client_cannot_be_built(
 
 
 def test_app_package_does_not_insert_mail_kit_on_the_path() -> None:
-    from pathlib import Path
-
     source = (
         Path(__file__).resolve().parents[1] / "backend" / "src" / "app" / "__init__.py"
     ).read_text()
     assert "sys.path" not in source
 
 
+def _processor_handler():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "backend"
+        / "lambda"
+        / "manager_request_processor"
+        / "handler.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "manager_request_processor_handler", path
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_new_ticket_fallback_logs_the_catalogue_id(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import sys
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[1]
-    processor = root / "backend" / "lambda" / "manager_request_processor"
-    sys.path.insert(0, str(processor))
-    from handler import _send_notification_email
+    processor = _processor_handler()
+    _send_notification_email = processor._send_notification_email
 
     ticket = type(
         "Ticket",
@@ -289,7 +301,7 @@ def test_new_ticket_fallback_logs_the_catalogue_id(
     def explode(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("mailbox someone@example.com")
 
-    monkeypatch.setattr("handler.submit", explode)
+    monkeypatch.setattr(processor, "submit", explode)
     _send_notification_email(ticket)
 
     logged = capsys.readouterr().out
