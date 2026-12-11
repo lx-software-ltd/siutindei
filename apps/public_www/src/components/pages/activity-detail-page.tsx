@@ -15,9 +15,8 @@ import {
   ActivityDetailSkeleton,
 } from '@/components/sections/activity-detail/activity-detail-states';
 import {
-  ActivityActionBar,
+  ActivityPrimaryCta,
   ActivitySummaryCard,
-  EnquiryLink,
   type EnquiryProps,
 } from '@/components/sections/activity-detail/activity-enquiry';
 import { ActivityGallery } from '@/components/sections/activity-detail/activity-gallery';
@@ -333,6 +332,9 @@ export function ActivityDetailPage({
         )}
         copy={copy}
       />
+      <div className="mt-3 lg:hidden">
+        <ActivityPrimaryCta enquiry={enquiry} title={title} copy={copy} />
+      </div>
       <div className="mt-2 grid gap-x-8 gap-y-6 short:grid-cols-2 short:items-start short:gap-x-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 short:col-start-1 short:row-start-1 lg:col-span-2">
           <ActivityGallery
@@ -363,9 +365,6 @@ export function ActivityDetailPage({
                     {price}
                   </p>
                 ) : null}
-                <span className="hidden short:contents">
-                  <EnquiryLink enquiry={enquiry} />
-                </span>
                 <ShareButton title={title} label={copy.shareLabel} copiedLabel={copy.linkCopiedLabel} />
                 <WhatsAppShareLink title={title} pageUrl={pageUrl} label={copy.whatsappShareLabel} />
               </div>
@@ -460,7 +459,6 @@ export function ActivityDetailPage({
           nextLabel={copy.nextPhotoLabel}
         />
       </div>
-      <ActivityActionBar price={price} enquiry={enquiry} />
     </article>
   );
 }
