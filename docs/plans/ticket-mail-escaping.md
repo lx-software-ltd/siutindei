@@ -1,6 +1,6 @@
 # Plan: Escape ticket mail and add Reply-To to decision mail
 
-**Status**: In progress
+**Status**: Done
 **Zone**: yellow
 
 ## Goal
@@ -38,6 +38,7 @@
 - `backend/src/app/api/admin_ticket_notifications.py`
 - `tests/test_ticket_email_escaping.py`
 - `tests/test_ticket_decision_reply_to.py`
+- `docs/architecture/lambdas.md`
 
 `backend/lambda/manager_request_processor/handler.py` builds no HTML of
 its own. It renders through the templates, so it needs no edit.
@@ -56,7 +57,7 @@ its own. It renders through the templates, so it needs no edit.
 ## Done when
 
 - `PYTHONPATH=backend/src:backend pytest tests/test_ticket_email_escaping.py tests/test_ticket_decision_reply_to.py` passes
-- `PYTHONPATH=backend/src:backend pytest tests backend` passes
+- `PYTHONPATH=backend/src:backend python3 -m pytest tests backend` passes
 - `pre-commit run ruff --all-files`, `pre-commit run ruff-format --all-files`,
   `pre-commit run mypy --all-files`, `pre-commit run check-pii --all-files`,
   `pre-commit run check-file-length --all-files`, and
