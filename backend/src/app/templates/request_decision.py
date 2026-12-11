@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.templates.escaping import escape_html, single_line
 from app.templates.types import EmailContent
 
 DECISION_APPROVED_SUBJECT = (
@@ -104,7 +105,7 @@ def render_request_decision_email(
     is_approved = action == "approve"
 
     if is_approved:
-        subject = DECISION_APPROVED_SUBJECT.format(ticket_id=ticket_id)
+        subject = DECISION_APPROVED_SUBJECT.format(ticket_id=single_line(ticket_id))
         status_text = "APPROVED"
         status_color = "#28a745"
         message_bg_color = "#d4edda"
@@ -113,7 +114,7 @@ def render_request_decision_email(
             "You can now log in to the admin system and manage your organization."
         )
     else:
-        subject = DECISION_REJECTED_SUBJECT.format(ticket_id=ticket_id)
+        subject = DECISION_REJECTED_SUBJECT.format(ticket_id=single_line(ticket_id))
         status_text = "DECLINED"
         status_color = "#dc3545"
         message_bg_color = "#f8d7da"
@@ -128,7 +129,9 @@ def render_request_decision_email(
         admin_message_section_text = ""
 
     if admin_message:
-        admin_message_row = ADMIN_MESSAGE_ROW_HTML.format(admin_message=admin_message)
+        admin_message_row = ADMIN_MESSAGE_ROW_HTML.format(
+            admin_message=escape_html(admin_message)
+        )
     else:
         admin_message_row = ""
 
@@ -142,12 +145,12 @@ def render_request_decision_email(
     )
 
     body_html = DECISION_HTML.format(
-        ticket_id=ticket_id,
+        ticket_id=escape_html(ticket_id),
         status_text=status_text,
         status_color=status_color,
         message_bg_color=message_bg_color,
-        organization_name=organization_name,
-        reviewed_at=reviewed_at,
+        organization_name=escape_html(organization_name),
+        reviewed_at=escape_html(reviewed_at),
         admin_message_row=admin_message_row,
         status_message=status_message,
     )
@@ -187,7 +190,9 @@ def build_request_decision_template_data(
 
     if admin_message:
         admin_message_section_text = f"\nAdmin Message: {admin_message}"
-        admin_message_row = ADMIN_MESSAGE_ROW_HTML.format(admin_message=admin_message)
+        admin_message_row = ADMIN_MESSAGE_ROW_HTML.format(
+            admin_message=escape_html(admin_message)
+        )
     else:
         admin_message_section_text = ""
         admin_message_row = ""

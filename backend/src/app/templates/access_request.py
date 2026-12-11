@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.templates.escaping import escape_html, single_line
 from app.templates.types import EmailContent
 
 NEW_REQUEST_SUBJECT = (
@@ -109,8 +110,8 @@ def render_new_request_email(
     message = request_message or "No message provided"
 
     subject = NEW_REQUEST_SUBJECT.format(
-        ticket_id=ticket_id,
-        organization_name=organization_name,
+        ticket_id=single_line(ticket_id),
+        organization_name=single_line(organization_name),
     )
 
     body_text = NEW_REQUEST_TEXT.format(
@@ -122,11 +123,11 @@ def render_new_request_email(
     )
 
     body_html = NEW_REQUEST_HTML.format(
-        ticket_id=ticket_id,
-        requester_email=requester_email,
-        organization_name=organization_name,
-        request_message=message,
-        submitted_at=submitted_at,
+        ticket_id=escape_html(ticket_id),
+        requester_email=escape_html(requester_email),
+        organization_name=escape_html(organization_name),
+        request_message=escape_html(message),
+        submitted_at=escape_html(submitted_at),
     )
 
     return EmailContent(
@@ -147,7 +148,7 @@ def build_new_request_template_data(
     return {
         "ticket_id": ticket_id,
         "requester_email": requester_email,
-        "organization_name": organization_name,
+        "organization_name": single_line(organization_name),
         "request_message": request_message or "No message provided",
         "submitted_at": submitted_at,
     }
