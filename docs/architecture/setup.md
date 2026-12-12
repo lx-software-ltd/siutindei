@@ -102,6 +102,7 @@ For the OIDC provider itself, add the same tags:
 - `CDK_PARAM_PUBLIC_WWW_ATTESTATION_TOKEN_PREVIOUS` (optional, rotation)
 - `CDK_PARAM_PUBLIC_WWW_ORIGIN_VERIFY_PREVIOUS` (optional, rotation)
 - `CDK_PARAM_ADMIN_BOOTSTRAP_TEMP_PASSWORD` (optional)
+- `CDK_PARAM_MAIL_PREVIEW_TO` (test inbox for the customer mail preview; repository secret, not an environment secret)
 - `AMPLIFY_API_KEY`
 - `ANDROID_KEYSTORE_BASE64`
 - `ANDROID_KEYSTORE_PASSWORD`
@@ -113,6 +114,21 @@ For the OIDC provider itself, add the same tags:
 - `MATCH_PASSWORD`
 - `FASTLANE_USER`
 - `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`
+
+### Environment `mail-preview`
+
+Repository environment. Deployment branch: `main` only. No required reviewers.
+
+| Name | Kind | Purpose |
+|------|------|---------|
+| `CDK_PARAM_MAIL_PREVIEW_TO` | Repository secret | Test inbox. `MailPreviewTo`. Deploy Backend and the preview workflow both read it. |
+| `MAIL_PREVIEW_ROLE_NAME` | Repository variable | `SiutindeiMailPreviewRole`, set after that role deploys. Empty skips the send job. |
+
+The role trusts only `repo:lx-software-ltd@321652495/siutindei@1139707866:environment:mail-preview`. This organisation issues that ID-form subject. The repository is public, so the `main`-only branch rule is the control that keeps the send job on `main`. The role can still email only the test inbox.
+
+To change the inbox, update the secret and run Deploy Backend. Deleting the secret leaves the deployed address in place. Unset `MAIL_PREVIEW_ROLE_NAME` to stop sends. `noEcho` hides the value in CloudFormation events. Anyone in the account who can read IAM can still read the address in the role policy.
+
+The policy allows From `SesSenderEmail` and `AuthEmailFromAddress`. The workflow a person adds must list those same addresses as `senders`. If the two lists diverge, SES denies the send.
 
 ### Existing infrastructure reuse (auto-detected)
 

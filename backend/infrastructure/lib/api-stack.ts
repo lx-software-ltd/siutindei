@@ -18,6 +18,7 @@ import { Construct, IConstruct } from "constructs";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import { defineMailPreviewRole } from "./mail-preview-role";
 import {
   addOpsAlarmRules,
   ApiRateLimitConstruct,
@@ -598,6 +599,13 @@ export class ApiStack extends cdk.Stack {
       description:
         "SES-verified sender email address for access request notifications. " +
         "Can be the same as SupportEmail.",
+    });
+    const mailPreviewTo = new cdk.CfnParameter(this, "MailPreviewTo", {
+      type: "String",
+      noEcho: true,
+      default: "",
+      description:
+        "Test inbox for the customer mail preview. The preview role may send only to this address. Empty matches no recipient. Repository secret CDK_PARAM_MAIL_PREVIEW_TO.",
     });
 
     // ---------------------------------------------------------------------
@@ -1923,6 +1931,11 @@ export class ApiStack extends cdk.Stack {
         resources: [authEmailIdentityArn, authEmailDomainIdentityArn],
       })
     );
+    defineMailPreviewRole(this, {
+      mailPreviewTo,
+      sesSenderEmail,
+      authEmailFromAddress,
+    });
 
     const verifyAuthChallengeFunction = createPythonFunction(
       "AuthVerifyChallengeFunction",
