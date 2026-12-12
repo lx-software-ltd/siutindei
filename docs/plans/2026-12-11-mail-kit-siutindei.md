@@ -18,13 +18,15 @@ the kit renderer (every value HTML-escaped in one place).
 | `std.ticket.access-request.decided` | `[Siu Tin Dei] [{ticket}] Your Access Request Has Been Approved` or Declined | `Your access request was approved ({ticket})` or `was declined ({ticket})` | Transactional | Siu Tin Dei | `SUPPORT_EMAIL` |
 | `std.ticket.suggestion.decided` | `Your place suggestion {ticket} has been approved!` or `Update on your place suggestion {ticket}` | `Your place suggestion was approved ({ticket})` or `An update on your place suggestion ({ticket})` | Transactional | Siu Tin Dei | `SUPPORT_EMAIL` |
 | `std.ticket.feedback.decided` | `Your feedback has been approved! [{ticket}]` or `Update on your feedback [{ticket}]` | `Your feedback was approved ({ticket})` or `An update on your feedback ({ticket})` | Transactional | Siu Tin Dei | `SUPPORT_EMAIL` |
+| `std.auth.sign-in` | `Your Siu Tin Dei sign-in link` | `Your sign-in code` | Account | Siu Tin Dei | the sender address |
+
+`std.auth.sign-in` is sent by `docs/plans/2026-12-12-mail-preview-sign-in.md`. The owner approved that send, including the subject change, on 12 Dec 2026.
 
 Customer staging uses `MAIL_STAGING_TO` when `MAIL_ENVIRONMENT=staging`. This
 stack is production unless that env is set. No CDK change.
 
 ## Non-goals
 
-- Sign-in mail (`std.auth.sign-in`, `backend/src/app/auth/**`)
 - Evolve Sprouts messages
 - CDK, IAM, deploy workflows, hooks, the PII denylist
 - Gallery, samples, snapshots, or `ci_fixture` from the kit

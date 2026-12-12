@@ -1,73 +1,152 @@
-"""The sign-in builder does not send, and the preview uses fictional values."""
+"""Sign-in mail is a kit customer message and a refused send fails the trigger."""
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import pytest
-from app.auth.passwordless import (
-    build_sign_in_email,
-    preview_sign_in_email,
-    send_sign_in_email,
-)
+from app.auth.passwordless import send_sign_in_email
+from app.templates.sign_in import preview_sign_in_mail, sign_in_mail
+from mail_kit.build import build_mail, mime_bytes
+from mail_kit.model import Action
+from mail_kit.send import SendResult
 
 
-def test_build_does_not_call_ses(monkeypatch: pytest.MonkeyPatch) -> None:
-    def explode() -> None:
-        raise AssertionError("ses")
+def _built(message, delivery):
+    return build_mail(message, delivery)
 
-    monkeypatch.setattr("app.auth.passwordless.get_ses_client", explode)
-    message = build_sign_in_email(
+
+def test_sign_in_mail_does_not_call_ses_and_passes_subject_rules(monkeypatch):
+    def explode():
+        raise AssertionError("SES client")
+
+    monkeypatch.setattr("app.services.aws_clients.get_ses_client", explode)
+    message, delivery = sign_in_mail(
         to_address="parent@example.com",
         code="000000",
         from_address="hello@example.com",
         login_link="https://example.com/sign-in",
     )
-    assert message.text.splitlines()[2] == "000000"
-    assert "https://example.com/sign-in" in message.text
+    built = _built(message, delivery)
+    assert message.catalogue_id == "std.auth.sign-in"
+    assert message.subject == "Your sign-in code"
+    assert "Siu Tin Dei" not in message.subject
+    assert built.subject == "Your sign-in code"
+    assert delivery.from_name == "Siu Tin Dei"
+    raw = mime_bytes(built)
+    assert b"Siu Tin Dei <hello@example.com>" in raw
 
 
-def test_preview_is_fictional_and_does_not_send(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("SES_FROM_ADDRESS", "real-sender@example.com")
-    monkeypatch.setenv("LOGIN_LINK_BASE_URL", "https://example.com/live")
-
-    def explode() -> None:
-        raise AssertionError("ses")
-
-    monkeypatch.setattr("app.auth.passwordless.get_ses_client", explode)
-    message = preview_sign_in_email()
-    assert message.from_address == "hello@example.com"
-    assert message.to_address == "parent@example.com"
-    assert "000000" in message.text
-    assert "parent%40example.com" in message.text
-    assert "https://example.com/sign-in" in message.text
-    assert "real-sender@example.com" not in message.text
-    assert "https://example.com/live" not in message.text
+def test_code_and_link_are_in_text_and_html():
+    message, delivery = sign_in_mail(
+        to_address="parent@example.com",
+        code="000000",
+        from_address="hello@example.com",
+        login_link="https://example.com/sign-in",
+    )
+    built = _built(message, delivery)
+    assert built.html is not None
+    for part in (built.text, built.html):
+        assert "000000" in part
+        assert "https://example.com/sign-in" in part
+    assert any(isinstance(block, Action) for block in message.blocks)
 
 
-def test_send_uses_the_builder(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: dict = {}
+def test_empty_link_omits_the_action():
+    message, delivery = sign_in_mail(
+        to_address="parent@example.com",
+        code="000000",
+        from_address="hello@example.com",
+        login_link="",
+    )
+    built = _built(message, delivery)
+    assert not any(isinstance(block, Action) for block in message.blocks)
+    assert "000000" in built.text
+    assert built.html is not None
+    assert "000000" in built.html
+    assert "https://" not in built.text
+    assert 'href="http' not in built.html
 
-    class Client:
-        def send_email(self, **kwargs: object) -> None:
-            sent.update(kwargs)
 
+def test_skips_send_when_from_address_is_empty(monkeypatch):
+    monkeypatch.delenv("SES_FROM_ADDRESS", raising=False)
+    calls: list[object] = []
+    monkeypatch.setattr(
+        "app.auth.passwordless.submit",
+        lambda *args, **kwargs: calls.append(args),
+    )
+    send_sign_in_email("parent@example.com", "000000")
+    assert calls == []
+
+
+def test_refused_send_raises_without_the_address(monkeypatch):
     monkeypatch.setenv("SES_FROM_ADDRESS", "hello@example.com")
     monkeypatch.setenv("LOGIN_LINK_BASE_URL", "https://example.com/sign-in")
-    monkeypatch.setattr("app.auth.passwordless.get_ses_client", lambda: Client())
-    send_sign_in_email("parent@example.com", "000000")
-    body = sent["Message"]["Body"]["Text"]["Data"]
-    assert sent["Source"] == "hello@example.com"
-    assert sent["Destination"] == {"ToAddresses": ["parent@example.com"]}
-    assert "000000" in body
-    assert "https://example.com/sign-in" in body
+    monkeypatch.setattr(
+        "app.auth.passwordless.submit",
+        lambda *_args, **_kwargs: SendResult(
+            ok=False,
+            skipped="",
+            ses_message_id="",
+            catalogue_id="std.auth.sign-in",
+            recipients=1,
+        ),
+    )
+    with pytest.raises(RuntimeError, match="refused") as caught:
+        send_sign_in_email("parent@example.com", "000000")
+    message = str(caught.value)
+    assert "parent@example.com" not in message
+    assert "000000" not in message
 
 
-def test_send_skips_when_from_is_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("SES_FROM_ADDRESS", raising=False)
+def _load_handler():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "backend/lambda/auth/create_auth_challenge/handler.py"
+    )
+    spec = importlib.util.spec_from_file_location("create_auth_challenge_handler", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    def explode() -> None:
-        raise AssertionError("ses")
 
-    monkeypatch.setattr("app.auth.passwordless.get_ses_client", explode)
-    send_sign_in_email("parent@example.com", "000000")
+def test_create_auth_challenge_raises_when_the_send_is_refused(monkeypatch):
+    monkeypatch.setenv("SES_FROM_ADDRESS", "hello@example.com")
+    monkeypatch.setenv("LOGIN_LINK_BASE_URL", "https://example.com/sign-in")
+    monkeypatch.setattr(
+        "app.auth.passwordless.submit",
+        lambda *_args, **_kwargs: SendResult(
+            ok=False,
+            skipped="",
+            ses_message_id="",
+            catalogue_id="std.auth.sign-in",
+            recipients=1,
+        ),
+    )
+    handler = _load_handler()
+    event = {
+        "request": {
+            "challengeName": "CUSTOM_CHALLENGE",
+            "userAttributes": {"email": "parent@example.com"},
+        },
+        "response": {},
+    }
+    with pytest.raises(RuntimeError, match="refused"):
+        handler.lambda_handler(event, None)
+
+
+def test_preview_uses_example_com_and_the_caller_sender():
+    sender = "notices@example.com"
+    message, delivery = preview_sign_in_mail(from_address=sender)
+    built = _built(message, delivery)
+    assert delivery.from_address == sender
+    assert delivery.to == ("parent@example.com",)
+    assert "000000" in built.text
+    assert "https://example.com/sign-in" in built.text
+    rendered = built.text + (built.html or "")
+    assert "siutindei.com" not in rendered
+    raw = mime_bytes(built)
+    assert sender.encode() in raw
+    assert b"siutindei.com" not in raw
