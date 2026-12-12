@@ -9,7 +9,7 @@ import pytest
 from app.auth.passwordless import send_sign_in_email
 from app.templates.sign_in import preview_sign_in_mail, sign_in_mail
 from mail_kit.build import build_mail, mime_bytes
-from mail_kit.model import Action
+from mail_kit.model import Action, Paragraph
 from mail_kit.send import SendResult
 
 
@@ -50,6 +50,13 @@ def test_code_and_link_are_in_text_and_html():
     for part in (built.text, built.html):
         assert "000000" in part
         assert "https://example.com/sign-in" in part
+    paragraphs = [block for block in message.blocks if isinstance(block, Paragraph)]
+    assert len(paragraphs) == 1
+    assert paragraphs[0].text == (
+        "Use the code below to finish signing in. "
+        "If you did not request this, you can ignore this email."
+    )
+    assert built.text.index(paragraphs[0].text) < built.text.index("000000")
     assert any(isinstance(block, Action) for block in message.blocks)
 
 
@@ -143,10 +150,11 @@ def test_preview_uses_example_com_and_the_caller_sender():
     built = _built(message, delivery)
     assert delivery.from_address == sender
     assert delivery.to == ("parent@example.com",)
-    assert "000000" in built.text
-    assert "https://example.com/sign-in" in built.text
-    rendered = built.text + (built.html or "")
-    assert "siutindei.com" not in rendered
+    link = "https://example.com/sign-in?email=parent%40example.com&code=000000"
+    assert link in built.text
+    assert built.html is not None
+    assert link.replace("&", "&amp;") in built.html
+    assert "hello@siutindei.com" in built.text
     raw = mime_bytes(built)
     assert sender.encode() in raw
-    assert b"siutindei.com" not in raw
+    assert b"hello@siutindei.com" in raw
