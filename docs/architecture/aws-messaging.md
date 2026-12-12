@@ -164,9 +164,6 @@ backfills one day.
 | `DATABASE_PROXY_ENDPOINT` | RDS Proxy endpoint |
 | `SUPPORT_EMAIL` | Email to receive notifications |
 | `SES_SENDER_EMAIL` | Verified SES sender address |
-| `SES_TEMPLATE_NEW_ACCESS_REQUEST` | Optional SES template for access requests |
-| `SES_TEMPLATE_NEW_SUGGESTION` | Optional SES template for suggestions |
-| `SES_TEMPLATE_NEW_FEEDBACK` | Optional SES template for feedback submissions |
 
 ## Stack Outputs
 
