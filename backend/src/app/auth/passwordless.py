@@ -7,7 +7,8 @@ import secrets
 import string
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
-from app.services.aws_clients import get_ses_client
+from app.services.email import submit
+from app.templates.sign_in import sign_in_mail
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -29,39 +30,25 @@ def _generate_code(length: int = 6) -> str:
 
 
 def send_sign_in_email(email: str, code: str) -> None:
+    """Send the passwordless sign-in mail through the mail kit.
+
+    Skipped when SES_FROM_ADDRESS is empty. submit never raises; a refused
+    send does, so the Cognito trigger fails. The error carries no address.
+    """
     from_address = os.getenv("SES_FROM_ADDRESS", "")
     if not from_address:
         logger.warning("SES_FROM_ADDRESS not set; skipping email send.")
         return
 
-    base_url = os.getenv("LOGIN_LINK_BASE_URL", "")
-    login_link = _build_login_link(base_url, email, code)
-
-    subject = "Your Siu Tin Dei sign-in link"
-    lines = [
-        "Use the code below to finish signing in:",
-        "",
-        code,
-    ]
-    if login_link:
-        lines.extend(
-            [
-                "",
-                "Or tap this link to continue:",
-                login_link,
-            ]
-        )
-    lines.append("")
-    lines.append("If you did not request this, you can ignore this email.")
-
-    get_ses_client().send_email(
-        Source=from_address,
-        Destination={"ToAddresses": [email]},
-        Message={
-            "Subject": {"Data": subject, "Charset": "UTF-8"},
-            "Body": {"Text": {"Data": "\n".join(lines), "Charset": "UTF-8"}},
-        },
+    message, delivery = sign_in_mail(
+        to_address=email,
+        code=code,
+        from_address=from_address,
+        login_link=_build_login_link(os.getenv("LOGIN_LINK_BASE_URL", ""), email, code),
     )
+    result = submit(message, delivery)
+    if not result.ok:
+        raise RuntimeError("The sign-in mail was refused")
 
 
 def build_challenge(code_length: int = 6) -> dict:
