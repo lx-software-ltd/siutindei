@@ -425,6 +425,17 @@ function assertOpsAlarmRules(stack: cdk.Stack): void {
       `API stack resource count changed to ${resourceCount}; update docs/architecture/aws-assets-map.md`,
     );
   }
+  const sesEndpoints = Object.entries(parentResources)
+    .filter(
+      ([id, resource]) =>
+        resource.Type === "AWS::EC2::VPCEndpoint" && id.includes("SesEndpoint"),
+    )
+    .map(([, resource]) => JSON.stringify(resource.Properties?.ServiceName));
+  if (sesEndpoints.length !== 1 || !/\.email"$/.test(sesEndpoints[0])) {
+    throw new Error(
+      `the Lambda VPC needs the SES API endpoint; found ${sesEndpoints.join(", ") || "none"}`,
+    );
+  }
   const disableExecute = JSON.stringify(
     synthesized.Conditions?.DisableExecuteApiEndpoint ?? null,
   );
