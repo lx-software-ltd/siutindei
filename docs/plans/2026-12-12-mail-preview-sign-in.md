@@ -56,6 +56,6 @@ Revert the commit. The plain-text send comes back. No infrastructure is affected
 
 ## After this
 
-1. Siu Tin Dei phase 3: copy `preview.py` into the kit, add the registry (the three `std.ticket.*.decided` mails plus `std.auth.sign-in`), the export script and `customer-ids.txt`. A person adds `mail-preview.yml`, with `hello@siutindei.com` in `allowed-addresses`.
+1. Siu Tin Dei phase 3: copy `preview.py` into the kit, add the registry (the three `std.ticket.*.decided` mails plus `std.auth.sign-in`), the export script and `customer-ids.txt`. The registry change also adds `mail-preview.yml`. It installs `backend/requirements.txt`. `allowed-addresses` includes `hello@siutindei.com` and `support@siutindei.com`.
 2. Phase 4 (red): send-only role with a `Null` condition on `ses:Recipients`. Then the `mail-preview` environment, the `CDK_PARAM_MAIL_PREVIEW_TO` secret, and the `MAIL_PREVIEW_ROLE_NAME` variable.
 3. Phase 5: first send with one id, then with all ids.

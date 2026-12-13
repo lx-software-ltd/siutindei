@@ -70,3 +70,9 @@ When the custom domain exists, `ApiCustomDomainUrl` is the endpoint
 | Parameter | Purpose |
 |-----------|---------|
 | `OrgReviewGateEnabled` | `true` hides organizations that are not `approved` from public and partner search. The CDK default is `false`. Production sets `true`. |
+
+## Mail preview (`ApiStack`)
+
+| Parameter | Purpose |
+|-----------|---------|
+| `MailPreviewTo` | Test inbox. Production uses `<FROM_GITHUB_SECRET: CDK_PARAM_MAIL_PREVIEW_TO>`. Empty matches no recipient. `noEcho` hides it in CloudFormation events. The address remains in the deployed IAM policy. Changing the inbox needs a secret update and a backend deploy. Deleting the secret does not revoke: an empty value is dropped and an omitted parameter keeps its previous value. Unset `MAIL_PREVIEW_ROLE_NAME` to stop sends. |
