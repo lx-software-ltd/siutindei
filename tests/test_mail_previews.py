@@ -61,7 +61,9 @@ def test_each_decision_has_both_outcomes():
         if catalogue_id == "std.auth.sign-in":
             assert by_id[catalogue_id] == {"en"}
         else:
-            assert by_id[catalogue_id] == {"approved", "declined"}
+            assert {"approved", "declined"} <= by_id[catalogue_id]
+    assert "note" in by_id["std.ticket.access-request.decided"]
+    assert "long" in by_id["std.ticket.suggestion.decided"]
 
 
 def test_sign_in_preview_uses_the_production_sender_and_a_fictional_link():
@@ -107,3 +109,54 @@ def test_export_does_not_log_a_send(tmp_path):
 
 def test_internal_notices_are_not_customer_ids():
     assert _INTERNAL.isdisjoint(set(_customer_ids()))
+
+
+def test_reviewed_at_matches_the_production_isoformat():
+    from app.mail_previews import previews
+    from mail_kit.build import build_mail
+
+    row = next(item for item in previews() if item.variant == "approved")
+    built = build_mail(row.message, row.delivery)
+    assert "2026-12-01T08:15:30.123456+00:00" in built.text
+    assert "1 Dec 2026" not in built.text
+
+
+def test_a_declined_preview_includes_the_admin_note():
+    from app.mail_previews import previews
+    from mail_kit.build import build_mail
+
+    row = next(item for item in previews() if item.variant == "note")
+    built = build_mail(row.message, row.delivery)
+    assert row.message.catalogue_id == "std.ticket.access-request.decided"
+    assert "Note from admin: The name does not match a place we list." in built.text
+    assert "Please send the public name parents would recognise." in built.text
+
+
+def test_one_preview_uses_a_long_organisation_name():
+    from app.mail_previews import previews
+    from mail_kit.build import build_mail
+
+    row = next(item for item in previews() if item.variant == "long")
+    built = build_mail(row.message, row.delivery)
+    name = (
+        "Example Harbour Saturday Clay Studio and the Northwind Tutors "
+        "of the Outer Islands"
+    )
+    assert name in built.text
+    assert row.message.catalogue_id == "std.ticket.suggestion.decided"
+
+
+def test_senders_match_production_json():
+    parameters = json.loads(
+        (_repo() / "backend/infrastructure/params/production.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    from app.mail_previews import previews
+
+    for row in previews():
+        if row.message.catalogue_id == "std.auth.sign-in":
+            assert row.delivery.from_address == parameters["AuthEmailFromAddress"]
+            continue
+        assert row.delivery.from_address == parameters["SesSenderEmail"]
+        assert row.delivery.reply_to == parameters["SupportEmail"]
