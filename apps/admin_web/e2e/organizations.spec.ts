@@ -923,6 +923,16 @@ test.describe('Organizations Panel', () => {
     adminPage,
   }) => {
     await adminPage.route('https://cdn.example/class.png', (route) => route.abort());
+    await adminPage.route('https://i0.wp.com/cdn.example/class.png', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          'base64'
+        ),
+      })
+    );
     await adminPage.goto('/admin/dashboard?section=organizations&org=org-1');
     await adminPage.getByTestId('enrich-from-website').click();
     const media = adminPage
