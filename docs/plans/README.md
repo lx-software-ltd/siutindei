@@ -42,4 +42,5 @@ the plan turns out to be wrong.
 | [`search-cards-by-organisation.md`](search-cards-by-organisation.md) | Search cards: one activity opens its page, map cards open upward |
 | [`2026-12-11-mail-kit-siutindei.md`](2026-12-11-mail-kit-siutindei.md) | Move Siu Tin Dei ticket mail onto the mail kit |
 | [`2026-12-12-mail-preview-sign-in.md`](2026-12-12-mail-preview-sign-in.md) | Send the passwordless sign-in mail through the kit |
+| [`2026-12-12-mail-preview-role.md`](2026-12-12-mail-preview-role.md) | Send-only role for the customer mail preview |
 | [`2026-12-11-mail-kit-siutindei-review.md`](2026-12-11-mail-kit-siutindei-review.md) | Review fixes for ticket mail on the kit |
