@@ -2,6 +2,9 @@
 # Build a mobile release. The Amplify defines file is optional.
 set -euo pipefail
 kind="${1:?ipa or appbundle}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../ci/retry-maven-429.sh
+source "$root/scripts/ci/retry-maven-429.sh"
 cd "${APP_DIRECTORY:?}"
 defines=()
 if [ -f build/amplify-defines.json ]; then
@@ -23,7 +26,10 @@ case "$kind" in
       --dart-define="FIREBASE_IOS_BUNDLE_ID=${FIREBASE_IOS_BUNDLE_ID:-}"
     ;;
   appbundle)
-    flutter build appbundle --release \
+    # Maven Central 429s survive Gradle's in-build retries. Flutter then
+    # starts another build after 100ms. Wait before that next build.
+    export RETRY_MAVEN_LABEL="Android release bundle build"
+    retry_maven_429 flutter build appbundle --release \
       "${defines[@]}" "${common[@]}" \
       --dart-define="FIREBASE_ANDROID_APP_ID=${FIREBASE_ANDROID_APP_ID:-}"
     ;;
