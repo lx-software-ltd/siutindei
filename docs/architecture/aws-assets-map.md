@@ -707,7 +707,11 @@ CloudFormation allows 500 resources per stack, and a nested stack counts
 as one. The main stack synthesizes to 498 resources, including the admin
 `live` alias and its published version, the conditional API custom
 domain and base path mapping, and the mail preview role with its send
-policy. The domain construct ids are historical
+policy. On 13 Dec 2026 the owner accepted 498. Two resources remain.
+The next feature that adds three resources needs a nested stack before
+it can deploy. This role stays in the parent stack because it
+references the parent stack's parameters. The domain construct ids are
+historical
 (`ApiSecondaryCustomDomain`, `ApiSecondaryCertificate`,
 `ApiSecondaryBasePathMapping`) and must not change. The API Gateway alone
 accounts for 241 of them: 154 methods and 70 path resources. The 19 ops

@@ -24,8 +24,8 @@ const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
  * false makes that key required, so a request with no recipient fails.
  *
  * The From addresses are the ticket sender and the sign-in sender.
- * The workflow a person adds must list those same addresses. If the
- * two lists diverge, SES denies the send.
+ * The preview workflow lists those same addresses. If the two lists
+ * diverge, SES denies the send.
  */
 export function defineMailPreviewRole(
   scope: cdk.Stack,

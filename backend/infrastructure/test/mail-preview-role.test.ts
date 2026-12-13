@@ -7,6 +7,7 @@ import { ApiStack } from "../lib/api-stack";
 
 const SUBJECT =
   "repo:lx-software-ltd@321652495/siutindei@1139707866:environment:mail-preview";
+const OIDC_HOST = "token.actions.githubusercontent.com";
 
 function ensureBundleStubs(): void {
   for (const name of ["base", "admin", "search"]) {
@@ -68,18 +69,53 @@ function main(): void {
     throw new Error(`preview Null is ${JSON.stringify(condition.Null)}`);
   }
   const roles = template.findResources("AWS::IAM::Role");
-  const role = Object.values(roles).find(
-    (resource) =>
+  const roleEntry = Object.entries(roles).find(
+    ([, resource]) =>
       (resource.Properties as { RoleName?: string }).RoleName === "SiutindeiMailPreviewRole",
   );
-  if (!role) {
+  if (!roleEntry) {
     throw new Error("preview role is missing");
   }
-  const trust = JSON.stringify(
-    (role.Properties as { AssumeRolePolicyDocument: unknown }).AssumeRolePolicyDocument,
-  );
-  if (!trust.includes(SUBJECT) || trust.includes("StringLike")) {
-    throw new Error(`preview trust is ${trust}`);
+  const [roleId, role] = roleEntry;
+  const roleProperties = role.Properties as {
+    ManagedPolicyArns?: unknown;
+    Policies?: unknown;
+    AssumeRolePolicyDocument: {
+      Statement: Array<{
+        Condition?: {
+          StringEquals?: Record<string, unknown>;
+          StringLike?: unknown;
+        };
+      }>;
+    };
+  };
+  if (roleProperties.ManagedPolicyArns !== undefined || roleProperties.Policies !== undefined) {
+    throw new Error("preview role has a policy besides the send policy");
+  }
+  const trustStatements = roleProperties.AssumeRolePolicyDocument.Statement;
+  if (trustStatements.length !== 1) {
+    throw new Error(`preview trust has ${trustStatements.length} statements`);
+  }
+  const trustCondition = trustStatements[0].Condition;
+  const trustEquals = trustCondition?.StringEquals;
+  if (
+    !trustEquals ||
+    trustCondition.StringLike !== undefined ||
+    Object.keys(trustEquals).length !== 2 ||
+    trustEquals[`${OIDC_HOST}:aud`] !== "sts.amazonaws.com" ||
+    trustEquals[`${OIDC_HOST}:sub`] !== SUBJECT
+  ) {
+    throw new Error(`preview trust is ${JSON.stringify(trustCondition)}`);
+  }
+  const attached = Object.values(policies).filter((resource) => {
+    const attachedRoles = (resource.Properties as { Roles?: unknown }).Roles;
+    return JSON.stringify(attachedRoles).includes(`"${roleId}"`);
+  });
+  if (attached.length !== 1 || attached[0] !== preview[0]) {
+    throw new Error(`preview role has ${attached.length} attached policies`);
+  }
+  if (statements.length !== 1) {
+    throw new Error(`preview policy has ${statements.length} statements`);
   }
   const parameters = template.toJSON().Parameters as Record<
     string,

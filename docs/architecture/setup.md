@@ -117,18 +117,22 @@ For the OIDC provider itself, add the same tags:
 
 ### Environment `mail-preview`
 
-Repository environment. Deployment branch: `main` only. No required reviewers.
+Create this environment before setting `MAIL_PREVIEW_ROLE_NAME`:
+
+https://github.com/lx-software-ltd/siutindei/settings/environments
+
+Deployment branch: `main` only. No required reviewers. If the environment does not exist, the first workflow job that names it creates one with no branch rule.
 
 | Name | Kind | Purpose |
 |------|------|---------|
 | `CDK_PARAM_MAIL_PREVIEW_TO` | Repository secret | Test inbox. `MailPreviewTo`. Deploy Backend and the preview workflow both read it. |
-| `MAIL_PREVIEW_ROLE_NAME` | Repository variable | `SiutindeiMailPreviewRole`, set after that role deploys. Empty skips the send job. |
+| `MAIL_PREVIEW_ROLE_NAME` | Repository variable | `SiutindeiMailPreviewRole`, set after that role deploys and after the environment exists. Empty skips the send job. |
 
-The role trusts only `repo:lx-software-ltd@321652495/siutindei@1139707866:environment:mail-preview`. This organisation issues that ID-form subject. The repository is public, so the `main`-only branch rule is the control that keeps the send job on `main`. The role can still email only the test inbox.
+The role trusts only `repo:lx-software-ltd@321652495/siutindei@1139707866:environment:mail-preview`. This organisation issues that ID-form subject. A pull-request token does not carry that subject, so it cannot assume the role. The `main`-only branch rule is what keeps every other branch from using the environment. The role can still email only the test inbox.
 
 To change the inbox, update the secret and run Deploy Backend. Deleting the secret leaves the deployed address in place. Unset `MAIL_PREVIEW_ROLE_NAME` to stop sends. `noEcho` hides the value in CloudFormation events. Anyone in the account who can read IAM can still read the address in the role policy.
 
-The policy allows From `SesSenderEmail` and `AuthEmailFromAddress`. The workflow a person adds must list those same addresses as `senders`. If the two lists diverge, SES denies the send.
+The policy allows From `SesSenderEmail` and `AuthEmailFromAddress`. The preview workflow lists `no-reply@siutindei.com` and `hello@siutindei.com` as `senders`. If the two lists diverge, SES denies the send.
 
 ### Existing infrastructure reuse (auto-detected)
 

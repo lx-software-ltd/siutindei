@@ -412,7 +412,9 @@ function assertOpsAlarmRules(stack: cdk.Stack): void {
   // CloudFormation allows 500 resources. 498 includes the admin live
   // alias and its published version, the conditional API custom domain
   // and mapping, the public route parent, the missing-token gateway
-  // response, and the mail preview role and its send policy. Fail if a
+  // response, and the mail preview role and its send policy. The owner
+  // accepted 498 on 13 Dec 2026. Two resources remain, so the next
+  // feature that adds three needs a nested stack first. Fail if a
   // later edit crosses the cap or drifts from the documented count.
   const resourceCount = Object.keys(parentResources).length;
   if (resourceCount > 500) {
