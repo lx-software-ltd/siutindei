@@ -309,13 +309,10 @@ Format errors for user display:
 
 ```dart
 String _formatError(Exception e) {
-  if (e is NetworkException) {
-    return 'Network error. Check your connection.';
+  if (e is AppException) {
+    return e.displayMessage;
   }
-  if (e is ArgumentError) {
-    return e.message?.toString() ?? 'Invalid input';
-  }
-  return 'An unexpected error occurred.';
+  return 'An error occurred. Please try again.';
 }
 ```
 

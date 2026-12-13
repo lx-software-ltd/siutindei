@@ -39,7 +39,7 @@ See **[Architecture Recommendations Compliance](docs/architecture-recommendation
 ├─────────────────────────────────────────────────────────────┤
 │                       Core Layer                             │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐         │
-│  │   Result    │  │   Command   │  │Base Widgets │         │
+│  │   Result    │  │ Exceptions  │  │Base Widgets │         │
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 └─────────────────────────────────────────────────────────────┘
 ```

@@ -1,6 +1,6 @@
 # Plan: Move Siu Tin Dei ticket mail onto the mail kit
 
-**Status**: Ready
+**Status**: Done. A later cleanup removed `email_templates.py`. Ticket mail lives in the template modules and `kit_mail.py`.
 **Zone**: yellow
 
 ## Goal

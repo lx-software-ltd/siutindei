@@ -489,7 +489,7 @@ when their env vars are set.
 
 ### P3-1. Unused `HomeWizardSection` component and `homeWizard` content
 
-**Status: RESOLVED.** `sections/home-wizard/` and the `homeWizard` content are gone.
+**Status: RESOLVED.** `sections/home-wizard/` and the `homeWizard` content are gone. The page grid that registered the section was removed later.
 
 `HomeWizardSection` is registered in the page grid and has copy in
 `content/en.json`, but no content page uses `"component": "homeWizard"`. Decide:
@@ -499,7 +499,7 @@ wire it into a page, or remove the component, grid registration, and copy.
 
 ### P3-2. OpenAPI search spec lacks error responses
 
-**Status: RESOLVED.** `docs/api/search.yaml` documents the 400 and 500 responses.
+**Status: RESOLVED.** The public search spec is `docs/api/public.yaml`, which documents the 400 and 500 responses.
 
 `docs/api/search.yaml` documents only `200`; the handler returns `400`/`500`.
 Add `400`/`500` response schemas to match the implementation.

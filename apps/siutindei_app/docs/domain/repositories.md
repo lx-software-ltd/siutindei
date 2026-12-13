@@ -53,7 +53,9 @@ class SearchActivitiesUseCase {
   Future<Result<SearchResultsEntity>> execute(SearchFilters filters) async {
     // Validate filters
     if (filters.age != null && filters.age! < 0) {
-      return Result.error(ArgumentError('Age cannot be negative'));
+      return Result.error(
+        ValidationException.outOfRange('Age', min: 0, max: 100),
+      );
     }
 
     // Delegate to repository
