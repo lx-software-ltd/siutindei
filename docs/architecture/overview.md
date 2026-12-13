@@ -41,7 +41,7 @@ Public Website (Next.js static export)        Flutter Mobile / Next.js Admin
   shared layout primitives.
 
 ### Public website (Next.js static export)
-- Marketing/landing site for Siu Tin Dei (`apps/public_www`).
+- Public directory of children's activities (`apps/public_www`).
 - Deployed as a static export to S3 and served via CloudFront with
   WAF, HSTS, CSP, and the standard security headers.
 - Two parallel CloudFront distributions (production + staging) live in the
@@ -87,7 +87,7 @@ Key entities:
 - `activities`
 - `activity_locations`
 - `activity_pricing` (per-class, per-month, per-sessions)
-- `activity_schedule` (weekly only; languages per schedule)
+- `activity_schedule` (weekly entries, with optional start and end dates for a camp session; languages per schedule)
 - `activity_schedule_entries` (per-day timeslots for schedules)
 - `tickets` (access requests, place suggestions, and feedback, keyed by
   `ticket_type`)
@@ -142,7 +142,7 @@ pull requests for dependency updates:
 |-----------|-----------|-------|
 | GitHub Actions | `/` | CI workflow action versions |
 | npm | `/backend/infrastructure` | CDK and TypeScript dependencies |
-| npm | `/apps/public_www` | Public marketing site |
+| npm | `/apps/public_www` | Public website |
 | npm | `/apps/admin_web` | Admin console |
 | pip | `/backend` | Python Lambda dependencies |
 | pub | `/apps/siutindei_app` | Flutter/Dart dependencies |

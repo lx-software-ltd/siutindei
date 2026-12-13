@@ -1,6 +1,6 @@
 # Plan: Siu Tin Dei mail preview send-only role
 
-**Status**: In progress
+**Status**: Done. Creating the `mail-preview` GitHub environment stays an owner step.
 **Zone**: red
 
 The owner said "do it" on 12 Dec 2026. That approves this red phase from `docs/plans/2026-12-12-mail-preview-sign-in.md`: a send-only role with a `Null` condition on `ses:Recipients`, then the `mail-preview` environment, the `CDK_PARAM_MAIL_PREVIEW_TO` secret, and the `MAIL_PREVIEW_ROLE_NAME` variable.

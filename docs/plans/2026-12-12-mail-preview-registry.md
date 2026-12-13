@@ -1,6 +1,6 @@
 # Plan: Siu Tin Dei customer mail previews
 
-**Status**: In progress
+**Status**: Done
 **Zone**: yellow
 
 ## Goal

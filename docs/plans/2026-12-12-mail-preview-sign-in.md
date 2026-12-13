@@ -1,6 +1,6 @@
 # Plan: sign-in mail on the mail kit
 
-**Status**: In progress
+**Status**: Done
 **Zone**: red
 
 The owner approved this on 12 Dec 2026, including the subject change from "Your Siu Tin Dei sign-in link" to "Your sign-in code". The kit forbids the brand in a customer subject. This reworks the plain-text builder on pull request 1094. It edits `backend/src/app/auth/passwordless.py`.

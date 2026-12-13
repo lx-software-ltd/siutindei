@@ -1,6 +1,6 @@
 # Siu Tin Dei
 
-An app for searching and booking activities for children across Hong Kong and beyond.
+A free directory of classes, camps, and places to play for children, one neighbourhood at a time.
 
 This repository is the whole product: the mobile app families use to find
 activities by age, district, price, time, and language; the admin console
