@@ -81,11 +81,14 @@ describe('catalogue snapshot', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     clearCatalogueCacheForTests();
   });
 
   it('orders a camps page by the next session', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
     const later = buildListing({
       activity: { id: 'later', kind: 'camp', name: 'Later camp' },
       schedule: buildSchedule({ scheduleType: 'dated', startsOn: '2026-12-20', endsOn: '2026-12-22' }),
