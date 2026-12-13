@@ -89,9 +89,6 @@ Optional `NEXT_PUBLIC_*` variables documented in `.env.example` are read by
   on-this-page links, sections). Home, search, and activity use their own
   page components. Mobile nav uses a drawer; WhatsApp FAB shows on small
   screens, footer link on `sm+`.
-- **12-column body grid:** A page that opts in defines `pages.<key>.body.rows[]`
-  with cells (`component`, `colStart`, `colSpan`, optional `props`). Register
-  new body components in `page-body-grid.tsx`.
 - **SEO / analytics:** `buildLocalizedMetadata` (canonical + hreflang),
   optional `NEXT_PUBLIC_GTM_ID` and `NEXT_PUBLIC_META_PIXEL_ID` with host
   allow-lists (same pattern as

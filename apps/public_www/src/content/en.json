@@ -525,11 +525,6 @@
     "buttonLabel": "Message me on WhatsApp"
   },
   "pages": {
-    "home": {
-      "body": {
-        "rows": []
-      }
-    },
     "about": {
       "onThisPageLabel": "On this page",
       "title": "Built for Hong Kong families",

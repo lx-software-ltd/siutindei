@@ -127,31 +127,6 @@ class LoadMoreActivitiesUseCase {
 }
 ```
 
-## GetActivityUseCase
-
-Retrieves detailed information about a specific activity.
-
-```dart
-class GetActivityUseCase {
-  const GetActivityUseCase(this._repository);
-
-  final ActivityRepository _repository;
-
-  /// Executes the use case to get activity details.
-  ///
-  /// [activityId] - The ID of the activity to retrieve.
-  ///
-  /// Returns [ActivitySearchResultEntity] on success.
-  Future<Result<ActivitySearchResultEntity>> execute(String activityId) async {
-    if (activityId.isEmpty) {
-      return Result.error(ArgumentError('Activity ID cannot be empty'));
-    }
-
-    return _repository.getActivity(activityId);
-  }
-}
-```
-
 ## GetOrganizationUseCase
 
 Retrieves organization details.

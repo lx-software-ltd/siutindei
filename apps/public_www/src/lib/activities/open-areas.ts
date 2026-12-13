@@ -9,10 +9,6 @@ export const OPEN_NEIGHBOURHOOD_IDS = ['southern-stanley'] as const;
 
 export type OpenNeighbourhoodId = (typeof OPEN_NEIGHBOURHOOD_IDS)[number];
 
-export function neighbourhoodById(id: string): WizardNeighbourhoodOption | null {
-  return homeWizardChoices.neighbourhoods.find((item) => item.id === id) ?? null;
-}
-
 export function isOpenNeighbourhood(id: string): boolean {
   return (OPEN_NEIGHBOURHOOD_IDS as readonly string[]).includes(id);
 }

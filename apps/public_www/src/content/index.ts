@@ -21,8 +21,6 @@ export type {
   HeroContent,
   LegalContent,
   NavbarContent,
-  PageBodyConfig,
-  PageBodyGridConfig,
   PageKey,
   SiteContent,
 } from './types';

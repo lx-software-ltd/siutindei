@@ -12,10 +12,11 @@ their current behaviour.
 ## Non-goals
 
 - Red-zone paths: auth, the AWS proxy, the OpenRouter client, `backend/db/**`, workflows, hooks.
-- Unwired product surfaces: the public 12-column page body grid, and the Flutter `SearchScreen` (the only caller of the red-zone login screen).
-- Repository methods that tests still call.
-- Admin API client methods that mirror live OpenAPI operations.
-- Folding the four identical LIKE escapers into one helper.
+- The Flutter `SearchScreen` and its login screen. Login is red zone. The search screen stays.
+- Admin API client methods that mirror live OpenAPI operations (`getApiKey`, `getAuditLog`, `listCategoryScanRuns`, `getCategoryScanRun`).
+- LIKE escapers. There are about seven copies (named helpers and two inline copies). Folding them is a separate refactor.
+- `backend/lambda/migrations/secrets.py`. Board policy refuses any path with a directory named `migrations`. The unused `_get_secret` wrapper is restored.
+- Auth, the AWS proxy, the OpenRouter client, and `backend/db/**`.
 
 ## Files
 
@@ -50,8 +51,19 @@ their current behaviour.
 - `backend/src/app/utils/logging.py`
 - `backend/src/app/utils/responses.py`
 - `backend/lambda/api_key_rotation/handler.py`
-- `backend/lambda/migrations/secrets.py`
 - `tests/conftest.py`
+
+## Follow-up
+
+Same goal, after review.
+
+- Restore `backend/lambda/migrations/secrets.py`.
+- Remove `neighbourhoodById` after `knownNeighbourhood` left it with no callers.
+- Drop `categoryTypeIdForListing()` from `docs/plans/family-guide-kinds-and-topics.md`.
+- Remove unused `pytest` imports in `tests/test_admin_auth.py` and `tests/test_exceptions.py`.
+- Remove repository methods with zero references: `delete_by_id`, `count_by_table`, `proposal_json`, `resolve_country_and_district`, `get_ancestors` (only caller of the last is `resolve_country_and_district`), and exact-match `find_by_org_and_address`.
+- Remove unused Flutter scaffolding: `ServiceLocator`, `Command`, and `GetActivityUseCase` plus `getActivityUseCaseProvider`. Keep `GetOrganizationUseCase` in the same file.
+- Remove the unwired 12-column page grid, its tests, CSS, and the empty `pages.home.body` content. Keep `FeaturesSection`, which the home page mounts.
 
 ## Invariants this change preserves
 

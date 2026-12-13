@@ -770,8 +770,8 @@ card, the activity detail page, and `llms-txt`.
 2. **Topic lookup.** Compare the wizard topic with `categoryRootId`,
    falling back to `categoryId`, in `catalogueCategories()` and
    `landingTypeIdForListing()` (`catalogue-snapshot.ts`),
-   `categoryLabelForListing()` and `categoryTypeIdForListing()`
-   (`listing-facts.ts`), and `activityTypeIdForCategory()`
+   `categoryLabelForListing()` (`listing-facts.ts`), and
+   `activityTypeIdForCategory()`
    (`src/lib/home-wizard/choice-icons.ts`). Today they match only an
    activity assigned to the group itself, which is why staging has no
    type pages. For a `place`, the chip is the category name from the

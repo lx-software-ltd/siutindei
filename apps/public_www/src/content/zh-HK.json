@@ -525,11 +525,6 @@
     "buttonLabel": "WhatsApp 聯絡我"
   },
   "pages": {
-    "home": {
-      "body": {
-        "rows": []
-      }
-    },
     "about": {
       "onThisPageLabel": "本頁內容",
       "title": "為香港家庭而設",

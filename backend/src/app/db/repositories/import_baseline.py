@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -292,8 +291,3 @@ def parse_uuid(value: Any) -> UUID | None:
         return UUID(str(value))
     except ValueError:
         return None
-
-
-def proposal_json(value: Any) -> str:
-    """Stable JSON for tests that compare stored proposal values."""
-    return json.dumps(jsonable(value), sort_keys=True, default=str)

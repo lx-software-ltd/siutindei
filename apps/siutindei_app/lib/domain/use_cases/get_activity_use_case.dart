@@ -3,30 +3,6 @@ import '../../core/utils/result.dart';
 import '../entities/entities.dart';
 import '../repositories/repositories.dart';
 
-/// Use case for getting activity details.
-///
-/// Retrieves detailed information about a specific activity.
-class GetActivityUseCase {
-  const GetActivityUseCase(this._repository);
-
-  final ActivityRepository _repository;
-
-  /// Executes the use case to get activity details.
-  ///
-  /// [activityId] - The ID of the activity to retrieve.
-  ///
-  /// Returns [ActivitySearchResultEntity] on success.
-  Future<Result<ActivitySearchResultEntity>> execute(String activityId) async {
-    if (activityId.isEmpty) {
-      return Result.error(
-        ValidationException.field('Activity ID', 'cannot be empty'),
-      );
-    }
-
-    return _repository.getActivity(activityId);
-  }
-}
-
 /// Use case for getting organization details.
 class GetOrganizationUseCase {
   const GetOrganizationUseCase(this._repository);

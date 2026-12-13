@@ -121,21 +121,6 @@ class BaseRepository(Generic[T]):
         self._session.delete(entity)
         self._session.flush()
 
-    def delete_by_id(self, entity_id: UUID) -> bool:
-        """Delete an entity by its primary key.
-
-        Args:
-            entity_id: The UUID primary key.
-
-        Returns:
-            True if the entity was deleted, False if not found.
-        """
-        entity = self.get_by_id(entity_id)
-        if entity is None:
-            return False
-        self.delete(entity)
-        return True
-
     def count(self) -> int:
         """Count total entities.
 
