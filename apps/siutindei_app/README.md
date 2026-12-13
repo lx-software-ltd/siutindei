@@ -92,7 +92,7 @@ lib/
 │   │   └── activity_repository.dart
 │   └── use_cases/            # Business operations
 │       ├── search_activities_use_case.dart
-│       └── get_activity_use_case.dart
+│       └── organization_use_cases.dart
 │
 ├── data/                     # Data access
 │   ├── repositories/         # Repository implementations

@@ -16,7 +16,7 @@ Use cases:
 lib/domain/use_cases/
 ├── use_cases.dart                  # Barrel file
 ├── search_activities_use_case.dart # Search operations
-└── get_activity_use_case.dart      # Get operations
+└── organization_use_cases.dart     # Organization operations
 ```
 
 ## Design Principles

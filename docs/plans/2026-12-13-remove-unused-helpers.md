@@ -63,7 +63,9 @@ Same goal, after review.
 - Remove unused `pytest` imports in `tests/test_admin_auth.py` and `tests/test_exceptions.py`.
 - Remove repository methods with zero references: `delete_by_id`, `count_by_table`, `proposal_json`, `resolve_country_and_district`, `get_ancestors` (only caller of the last is `resolve_country_and_district`), and exact-match `find_by_org_and_address`.
 - Remove unused Flutter scaffolding: `ServiceLocator`, `Command`, and `GetActivityUseCase` plus `getActivityUseCaseProvider`. Keep `GetOrganizationUseCase` in the same file.
-- Remove the unwired 12-column page grid, its tests, CSS, and the empty `pages.home.body` content. Keep `FeaturesSection`, which the home page mounts.
+- Remove the unwired 12-column page grid, its tests, CSS, and the empty `pages.home.body` content. Keep `FeaturesSection`, which the home page mounts. `RichTextSection` goes with the grid: only `page-body-grid.tsx` imported it.
+- Remove the unused `hero` block from both locale files, the `HeroContent` type, and the `hero.subtitle` row in `honest-copy.test.ts`.
+- Rename `get_activity_use_case.dart` to `organization_use_cases.dart`. It now holds only the organization use cases.
 
 ## Invariants this change preserves
 

@@ -18,7 +18,6 @@ export type {
   AboutPageContent,
   FeaturesContent,
   FooterContent,
-  HeroContent,
   LegalContent,
   NavbarContent,
   PageKey,
