@@ -14,7 +14,6 @@ const FALSE_CLAIMS = [
 const MONEY_WORDS = ['paid placement', 'sponsor', '贊助', '付費'];
 
 const HONG_KONG_WIDE_KEYS = [
-  ['hero', 'subtitle'],
   ['smallWorld', 'subtitle'],
   ['seo', 'fallbackDescription'],
   ['seo', 'search', 'description'],

@@ -10,7 +10,7 @@ import {
   extractTranslations,
   type TranslationLanguageCode,
 } from '../../../lib/translations';
-import type { CognitoUser, Organization } from '../../../types/admin';
+import type { Organization } from '../../../types/admin';
 
 export interface OrganizationFormState {
   name: string;
@@ -212,10 +212,6 @@ export const SOCIAL_FIELDS: Array<{
   },
 ];
 
-export function hasValue(value?: string | null): boolean {
-  return Boolean(value && value.trim().length > 0);
-}
-
 export function isValidEmail(value: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
 }
@@ -280,17 +276,6 @@ export function isValidPhoneNumber(
   } catch {
     return false;
   }
-}
-
-export function getManagerDisplayName(
-  managerId: string,
-  users: CognitoUser[]
-): string {
-  const user = users.find((u) => u.sub === managerId);
-  if (!user) {
-    return managerId.slice(0, 8) + '...';
-  }
-  return user.email || user.username || user.sub.slice(0, 8) + '...';
 }
 
 export function isValidSocialValue(value: string): boolean {

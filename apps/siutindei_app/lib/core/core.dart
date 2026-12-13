@@ -6,7 +6,6 @@
 /// - Common utilities
 /// - Token-aware building blocks
 /// - Result type for error handling
-/// - Command pattern for async operations
 /// - Custom exception types
 /// - Caching for offline-first support
 ///
@@ -21,7 +20,7 @@
 /// ├── core/                    # Shared across all features
 /// │   ├── cache/               # Caching utilities
 /// │   ├── exceptions/          # Custom exception types
-/// │   ├── utils/               # Result, Command patterns
+/// │   ├── utils/               # Result type
 /// │   └── widgets/             # Base/shared widgets
 /// ├── data/                    # Data layer
 /// │   ├── repositories/        # Repository implementations
@@ -40,7 +39,7 @@
 /// ```
 library;
 
-// Core utilities - Result and Command patterns
+// Core utilities - Result type
 export 'utils/utils.dart';
 
 // Caching for offline-first support
@@ -48,9 +47,6 @@ export 'cache/cache.dart';
 
 // Custom exception types
 export 'exceptions/exceptions.dart';
-
-// Dependency injection
-export 'di/di.dart';
 
 // Base widgets
 export 'widgets/base_avatar.dart';

@@ -195,6 +195,5 @@ test('returns Error on API failure', () async {
 
 ## Related
 
-- [Command Pattern](command.md) - Uses Result for async operation state
 - [Use Cases](../domain/use_cases.md) - Primary consumers of Result
 - [ViewModels](../viewmodels/README.md) - Handle Result in UI state

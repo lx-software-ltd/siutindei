@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -242,11 +242,3 @@ def _category_index(session: Session) -> dict[str, set[UUID]]:
     if _batch is not None:
         _batch.index = index
     return index
-
-
-def alias_target_clause():
-    """SQL fragment used by tests that inspect alias eligibility."""
-    return or_(
-        CategorySuggestion.created_category_id.is_not(None),
-        CategorySuggestion.merged_into_category_id.is_not(None),
-    )

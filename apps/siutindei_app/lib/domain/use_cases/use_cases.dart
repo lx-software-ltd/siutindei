@@ -5,5 +5,5 @@
 /// and direct those entities to use their business rules.
 library;
 
-export 'get_activity_use_case.dart';
+export 'organization_use_cases.dart';
 export 'search_activities_use_case.dart';

@@ -75,13 +75,10 @@ lib/
 ├── core/                     # Shared utilities
 │   ├── cache/
 │   │   └── cache_manager.dart # Caching with policies
-│   ├── di/
-│   │   └── service_locator.dart # Dependency injection
 │   ├── exceptions/
 │   │   └── app_exceptions.dart # Typed exceptions
 │   ├── utils/
-│   │   ├── result.dart       # Result<T> type
-│   │   └── command.dart      # Command pattern
+│   │   └── result.dart       # Result<T> type
 │   └── widgets/
 │       ├── base_card.dart
 │       ├── base_avatar.dart
@@ -95,7 +92,7 @@ lib/
 │   │   └── activity_repository.dart
 │   └── use_cases/            # Business operations
 │       ├── search_activities_use_case.dart
-│       └── get_activity_use_case.dart
+│       └── organization_use_cases.dart
 │
 ├── data/                     # Data access
 │   ├── repositories/         # Repository implementations
@@ -177,11 +174,9 @@ See `lib/config/` for all configuration options. CI generates
 The core layer provides foundational utilities used across all other layers.
 
 - **[Result Type](docs/core/result.md)**: Type-safe error handling
-- **[Command Pattern](docs/core/command.md)**: Async operation management
 - **[Base Widgets](docs/core/widgets.md)**: Token-aware UI components
 - **[Cache Manager](docs/core/cache.md)**: Offline-first caching
 - **[Exceptions](docs/core/exceptions.md)**: Typed exception hierarchy
-- **[Service Locator](docs/core/di.md)**: Dependency injection
 
 ### Domain Layer
 

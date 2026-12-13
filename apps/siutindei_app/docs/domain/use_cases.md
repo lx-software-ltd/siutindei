@@ -16,7 +16,7 @@ Use cases:
 lib/domain/use_cases/
 ├── use_cases.dart                  # Barrel file
 ├── search_activities_use_case.dart # Search operations
-└── get_activity_use_case.dart      # Get operations
+└── organization_use_cases.dart     # Organization operations
 ```
 
 ## Design Principles
@@ -123,31 +123,6 @@ class LoadMoreActivitiesUseCase {
           items: [...existingResults.items, ...newResults.items],
           nextCursor: newResults.nextCursor,
         ));
-  }
-}
-```
-
-## GetActivityUseCase
-
-Retrieves detailed information about a specific activity.
-
-```dart
-class GetActivityUseCase {
-  const GetActivityUseCase(this._repository);
-
-  final ActivityRepository _repository;
-
-  /// Executes the use case to get activity details.
-  ///
-  /// [activityId] - The ID of the activity to retrieve.
-  ///
-  /// Returns [ActivitySearchResultEntity] on success.
-  Future<Result<ActivitySearchResultEntity>> execute(String activityId) async {
-    if (activityId.isEmpty) {
-      return Result.error(ArgumentError('Activity ID cannot be empty'));
-    }
-
-    return _repository.getActivity(activityId);
   }
 }
 ```

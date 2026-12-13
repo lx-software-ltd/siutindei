@@ -55,36 +55,6 @@ def _generate_api_key() -> str:
     return "".join(secrets.choice(API_KEY_CHARSET) for _ in range(API_KEY_LENGTH))
 
 
-def _get_current_api_key_id(
-    apigw_client: Any,
-    rest_api_id: str,
-    usage_plan_id: str,
-    key_prefix: str,
-) -> str | None:
-    """Find the current API key ID associated with the usage plan.
-
-    Args:
-        apigw_client: API Gateway client
-        rest_api_id: REST API ID
-        usage_plan_id: Usage plan ID
-        key_prefix: API key name prefix to match
-
-    Returns:
-        The API key ID if found, None otherwise.
-    """
-    try:
-        # List API keys in the usage plan
-        paginator = apigw_client.get_paginator("get_usage_plan_keys")
-        for page in paginator.paginate(usagePlanId=usage_plan_id):
-            for key in page.get("items", []):
-                if key.get("name", "").startswith(key_prefix):
-                    return key.get("id")
-    except ClientError as exc:
-        logger.warning(f"Error listing usage plan keys: {exc}")
-
-    return None
-
-
 def _create_api_key(
     apigw_client: Any,
     key_name: str,

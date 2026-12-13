@@ -107,10 +107,7 @@ Source: [`apps/public_www`](../../apps/public_www).
     `public/images/contact/`, and sets the two link columns side by side.
 - **Body:** About uses the article layout shared with privacy and terms
   (`ArticlePage`: title, intro, on-this-page links, anchored sections) from
-  `pages.about` in the locale JSON. A 12-column CSS grid remains in
-  `src/components/sections/grid/page-body-grid.tsx` for a page that defines
-  `pages.<pageKey>.body` (`rows` → `cells` with `component`, `colStart`,
-  `colSpan`, optional `props`).
+  `pages.about` in the locale JSON.
   The home route renders `DiscoveryHomePage` (Airbnb-style discovery: the
   immersive "Small World" hero, a 3-step search navigator in the hero, and
   horizontal listing carousels fed by `/api/v1/public/activities/search`).

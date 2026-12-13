@@ -345,7 +345,7 @@ first. It needs nothing else.
    `smallWorld.subtitle` and `seo.activities.descriptionTemplate` in
    `apps/public_www/src/content/en.json` and `zh-HK.json`. Search both
    files for other copies.
-2. **Stop implying Hong Kong-wide coverage.** `hero.subtitle`,
+2. **Stop implying Hong Kong-wide coverage.**
    `seo.fallbackDescription`, `seo.search.description`, and
    `discovery.pageTitle` name Hong Kong with no area. Name the open
    area, or say "starting in Stanley".
@@ -372,7 +372,6 @@ Proposed copy. Edit freely. Keep both languages in step.
 
 | Key | English | Chinese (zh-HK) |
 | --- | --- | --- |
-| `hero.subtitle` | Children's activities near home, starting in Stanley. | 住家附近的兒童活動，由赤柱開始。 |
 | `smallWorld.subtitle` | Siu Tin Dei lists every class, camp, and place to play we can find near you, the free and the tiny included. A local parent checks them one by one, and the checked ones carry a badge. | 小天地整理你家附近找得到的每一個課程、營會及遊樂好去處，免費的、小型的都不遺漏。本地家長逐一查證，查證過的會有標記。 |
 | `seo.activities.descriptionTemplate` | Classes, camps, and places to play for children in {placeFull}, with ages, times, prices, and organiser contacts. Listings a local parent has checked carry a badge. | 小天地 Siu Tin Dei 整理{placeFull}的兒童課程、營會及遊樂好去處，列出適合年齡、時間、收費及主辦機構聯絡方法。經本地家長查證的活動會有標記。 |
 | new `activityDetail.parentVerifiedExplainer` | A Siu Tin Dei parent visited or spoke to this organiser and confirmed the details. | 小天地的家長曾到訪或聯絡這間機構，並確認了資料。 |
@@ -770,8 +769,8 @@ card, the activity detail page, and `llms-txt`.
 2. **Topic lookup.** Compare the wizard topic with `categoryRootId`,
    falling back to `categoryId`, in `catalogueCategories()` and
    `landingTypeIdForListing()` (`catalogue-snapshot.ts`),
-   `categoryLabelForListing()` and `categoryTypeIdForListing()`
-   (`listing-facts.ts`), and `activityTypeIdForCategory()`
+   `categoryLabelForListing()` (`listing-facts.ts`), and
+   `activityTypeIdForCategory()`
    (`src/lib/home-wizard/choice-icons.ts`). Today they match only an
    activity assigned to the group itself, which is why staging has no
    type pages. For a `place`, the chip is the category name from the

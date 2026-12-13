@@ -201,10 +201,6 @@ export interface AdminDataTableOperationsHeadCellProps {
   scope?: 'col' | 'row';
 }
 
-/** Icon-only Operations control: outline button shared by listing tables. */
-export const ADMIN_OPS_ICON_LINK_CLASS =
-  'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-ink-900/15 bg-white px-3 text-sm font-semibold text-ink-900 transition hover:bg-brand-50';
-
 /** Standard right-aligned operations column header for admin listing tables. */
 export function AdminDataTableOperationsHeadCell({
   children = 'Operations',

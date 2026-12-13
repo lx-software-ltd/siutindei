@@ -14,7 +14,6 @@ from app.api.admin_location_fixes import _decide_body
 from app.api.admin_request import _query_param, parse_limit, parse_object_body
 from app.api.partner_auth import PartnerContext, partner_actor, require_full_access
 from app.db.engine import get_engine
-from app.db.models import ActivityLocation
 from app.db.models.location_fix import LocationFixProposal
 from app.exceptions import ValidationError
 from app.services.location_fix_query import (
@@ -95,24 +94,6 @@ def pending_location_fixes_by_org(
     ).all()
     for row in rows:
         grouped[str(row.org_id)].append(_partner_row(row))
-    return grouped
-
-
-def location_ids_by_activity(
-    session: Session, activity_ids: list[UUID]
-) -> dict[str, list[str]]:
-    grouped: dict[str, list[str]] = {
-        str(activity_id): [] for activity_id in activity_ids
-    }
-    if not activity_ids:
-        return grouped
-    rows = session.execute(
-        select(ActivityLocation.activity_id, ActivityLocation.location_id).where(
-            ActivityLocation.activity_id.in_(activity_ids)
-        )
-    ).all()
-    for activity_id, location_id in rows:
-        grouped[str(activity_id)].append(str(location_id))
     return grouped
 
 

@@ -148,16 +148,6 @@ export function getTimeOptions(value: string) {
   );
 }
 
-export function formatTimeRange(
-  dayOfWeek: number,
-  startMinutes: number,
-  endMinutes: number
-): string {
-  const day = dayOfWeekOptions.find((option) => Number(option.value) === dayOfWeek);
-  const dayLabel = day?.label ?? `Day ${dayOfWeek}`;
-  return `${dayLabel} ${formatTimeLabel(startMinutes)}-${formatTimeLabel(endMinutes)}`;
-}
-
 function getLocalWeekdayBase(dayOfWeek: number): Date {
   const today = new Date();
   const todayDay = today.getDay();
@@ -340,11 +330,6 @@ export function formatSessionDates(
   const first = sessionDateFormat.format(new Date(start * msPerDay));
   if (start === end) return first;
   return `${first} – ${sessionDateFormat.format(new Date(end * msPerDay))}`;
-}
-
-export function getDayLabel(dayOfWeek: number): string {
-  const option = dayOfWeekOptions.find((item) => Number(item.value) === dayOfWeek);
-  return option?.label ?? `${dayOfWeek}`;
 }
 
 export function formatTimeLabelForMinutes(minutes: number): string {

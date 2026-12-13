@@ -196,7 +196,6 @@ return ResultsList(items: state.items);
 **Implementation**:
 - Riverpod providers for all dependencies
 - Provider injection in ViewModels (`build()` watches use-case providers) and constructor injection in Use Cases
-- ServiceLocator for centralized dependency management
 
 ```dart
 final activitiesViewModelProvider =
@@ -206,9 +205,7 @@ final activitiesViewModelProvider =
 
 // Testing with overrides
 final container = ProviderContainer(
-  overrides: ServiceLocator.testOverrides(
-    activityRepository: MockActivityRepository(),
-  ),
+  overrides: [designTokensProvider.overrideWithValue(pinned)],
 );
 ```
 
@@ -322,10 +319,10 @@ test('returns cached data when available', () async {
 testWidgets('shows loading state', (tester) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: ServiceLocator.testOverrides(
-        searchUseCase: MockSearchUseCase(),
-      ),
-      child: MaterialApp(home: SearchScreen()),
+      overrides: [
+        geographicAreaTreeProvider.overrideWith((ref) async => sampleTree),
+      ],
+      child: const MaterialApp(home: Placeholder()),
     ),
   );
 });

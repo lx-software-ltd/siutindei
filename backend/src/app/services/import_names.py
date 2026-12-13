@@ -7,18 +7,12 @@ from typing import Any
 from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.orm import Session
 
-from app.api.admin_imports_catalog import (
-    MAX_VETTING_NOTE_LENGTH,
-    coerce_uuid,
-    find_import_organization,
-)
+from app.api.admin_imports_catalog import coerce_uuid, find_import_organization
 from app.db.models import Organization
 from app.db.repositories import ActivityRepository, OrganizationRepository
 from app.exceptions import ValidationError
 from app.services.name_fixes import load_name_fix_config
 from app.services.name_sanitizer import sanitize_name
-
-_IMPORTED_NAME = "Imported name: "
 
 
 def prepare_imported_organization(
@@ -211,23 +205,6 @@ def _name_change(name, result, translations, status) -> dict:
         "translations": translations if isinstance(translations, dict) else {},
         "status": status,
     }
-
-
-def append_imported_name(note: str | None, original: str) -> str:
-    """Keep the imported spelling in the vetting note."""
-    marker = f"{_IMPORTED_NAME}{original.strip()}"
-    current = (note or "").strip()
-    if marker in current:
-        return current[:MAX_VETTING_NOTE_LENGTH]
-    if not current:
-        return marker[:MAX_VETTING_NOTE_LENGTH]
-    combined = f"{current}\n{marker}"
-    if len(combined) <= MAX_VETTING_NOTE_LENGTH:
-        return combined
-    room = MAX_VETTING_NOTE_LENGTH - len(marker) - 1
-    if room <= 0:
-        return marker[:MAX_VETTING_NOTE_LENGTH]
-    return f"{current[:room].rstrip()}\n{marker}"
 
 
 def _merge_translations(body: dict[str, Any], patch: dict[str, str]) -> None:

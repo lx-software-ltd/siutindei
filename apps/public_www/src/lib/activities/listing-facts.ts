@@ -103,10 +103,6 @@ export function categoryLabelForListing(
   return own ?? (topic ? labelForLocale(topic.labels, locale) : null);
 }
 
-export function categoryTypeIdForListing(listing: ActivityListing): string | null {
-  return topicForListing(listing)?.id ?? null;
-}
-
 /** Fact keys a parent can check, per kind, in the order the page lists them. */
 const FACT_KEYS: Readonly<Record<SearchActivity['kind'], readonly string[]>> = {
   place: [

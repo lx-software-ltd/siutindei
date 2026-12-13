@@ -421,33 +421,6 @@ class AuditLogRepository:
                 query = query.where(AuditLog.timestamp < cursor_entry.timestamp)
         return self._session.execute(query).scalars().all()
 
-    def count_by_table(
-        self,
-        table_name: str,
-        since: datetime | None = None,
-    ) -> dict[str, int]:
-        """Count audit entries by action for a table.
-
-        Args:
-            table_name: Name of the table.
-            since: Only count entries after this timestamp.
-
-        Returns:
-            Dictionary mapping action to count.
-        """
-        from sqlalchemy import func
-
-        query = (
-            select(AuditLog.action, func.count(AuditLog.id))
-            .where(AuditLog.table_name == table_name)
-            .group_by(AuditLog.action)
-        )
-        if since:
-            query = query.where(AuditLog.timestamp >= since)
-
-        results = self._session.execute(query).all()
-        return {str(action): int(count) for action, count in results}
-
 
 def serialize_for_audit(
     entity: Any, exclude_fields: set[str] | None = None
