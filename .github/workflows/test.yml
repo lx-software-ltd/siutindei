@@ -294,6 +294,7 @@ jobs:
       - name: Build debug APK
         # template:set
         working-directory: apps/siutindei_app
+        shell: bash ../../scripts/ci/build-android-apk.sh {0}
         # template:end
         run: flutter build apk --debug
 
