@@ -210,9 +210,11 @@ export class ApiStack extends cdk.Stack {
       // (ListUsers, AdminAddUserToGroup, etc.) are handled by a dedicated
       // Lambda that runs outside the VPC instead.
 
-      // SES endpoint for sending emails (manager requests, passwordless auth)
+      // SES API endpoint for sending emails (manager requests, ticket
+      // decisions, passwordless auth). boto3 calls `email`; the SES and
+      // EMAIL_SMTP services are the SMTP interface, which it never uses.
       vpc.addInterfaceEndpoint("SesEndpoint", {
-        service: ec2.InterfaceVpcEndpointAwsService.SES,
+        service: ec2.InterfaceVpcEndpointAwsService.EMAIL,
         securityGroups: [endpointSecurityGroup],
       });
 

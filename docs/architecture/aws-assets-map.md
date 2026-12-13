@@ -99,7 +99,7 @@ Created once per account/region when `cdk bootstrap` runs. Not part of the main 
 | Interface Endpoint | `SecretsManagerEndpoint` | Secrets Manager | For DB secret access |
 | Interface Endpoint | `StsEndpoint` | STS | For IAM auth token generation |
 | Interface Endpoint | `CloudWatchLogsEndpoint` | CloudWatch Logs | For Lambda logging |
-| Interface Endpoint | `SesEndpoint` | SES | For email sending |
+| Interface Endpoint | `SesEndpoint` | SES API (`email`) | For email sending through boto3 |
 | Interface Endpoint | `SnsEndpoint` | SNS | For notifications |
 | Interface Endpoint | `RdsEndpoint` | RDS | For IAM authentication tokens |
 | Interface Endpoint | `ApiGatewayEndpoint` | API Gateway | For API key rotation |
