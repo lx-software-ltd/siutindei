@@ -21,7 +21,6 @@ ORG_STATUSES = (
     "closed_permanently",
     "hidden",
 )
-PUBLIC_LISTING_STATUSES = ("operational", "closed_temporarily")
 STATUS_SOURCES = ("owner", "provider", "places", "importer")
 DESCRIPTION_SOURCES = ("template", "official", "places", "enrich")
 ORG_SOURCES = (

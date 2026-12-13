@@ -1,6 +1,6 @@
 import type { Locale } from '@/content/locales';
 
-import { listingVariants, listingVenues } from './group-listings';
+import { listingVariants } from './group-listings';
 import { listingTitle } from './listing-utils';
 import type {
   ActivityListing,
@@ -72,10 +72,6 @@ export function venuePricings(
     }
   }
   return prices;
-}
-
-export function venueCount(listing: ActivityListing): number {
-  return listingVenues(listing).length;
 }
 
 /** A WhatsApp link that names the activity, or null when none is configured. */

@@ -23,13 +23,7 @@ from app.api.admin_imports_utils import (
     parse_time_minutes,
     to_utc_weekly,
 )
-from app.db.models import (
-    ActivityCategory,
-    ActivitySchedule,
-    GeographicArea,
-    Location,
-    Organization,
-)
+from app.db.models import GeographicArea, Location, Organization
 from app.db.repositories import LocationRepository
 from app.exceptions import ValidationError
 from app.services.area_assignment import is_leaf, resolve_leaf
@@ -182,70 +176,11 @@ def _optional_float(value: Any) -> float | None:
         return None
 
 
-def lookup_category_id(session: Session, category_name: Any) -> str:
-    if not isinstance(category_name, str) or not category_name:
-        raise ValidationError("unknown category_name", field="category_name")
-    query = (
-        select(ActivityCategory.id)
-        .where(ActivityCategory.name == category_name)
-        .limit(2)
-    )
-    matches = session.execute(query).scalars().all()
-    if len(matches) != 1:
-        raise ValidationError("unknown category_name", field="category_name")
-    return str(matches[0])
-
-
 def filter_fields(
     payload: dict[str, Any],
     allowed: set[str],
 ) -> dict[str, Any]:
     return {key: value for key, value in payload.items() if key in allowed}
-
-
-def merge_schedule_entries(
-    schedule: ActivitySchedule,
-    new_entries: list[dict[str, int]],
-) -> list[dict[str, int]]:
-    seen: set[tuple[int, int, int]] = set()
-    merged: list[dict[str, int]] = []
-
-    for existing_entry in schedule.entries or []:
-        key = (
-            existing_entry.day_of_week_utc,
-            existing_entry.start_minutes_utc,
-            existing_entry.end_minutes_utc,
-        )
-        if key in seen:
-            continue
-        seen.add(key)
-        merged.append(
-            {
-                "day_of_week_utc": existing_entry.day_of_week_utc,
-                "start_minutes_utc": existing_entry.start_minutes_utc,
-                "end_minutes_utc": existing_entry.end_minutes_utc,
-            }
-        )
-
-    for new_entry in new_entries:
-        key = (
-            new_entry["day_of_week_utc"],
-            new_entry["start_minutes_utc"],
-            new_entry["end_minutes_utc"],
-        )
-        if key in seen:
-            continue
-        seen.add(key)
-        merged.append(new_entry)
-
-    merged.sort(
-        key=lambda item: (
-            item["day_of_week_utc"],
-            item["start_minutes_utc"],
-            item["end_minutes_utc"],
-        )
-    )
-    return merged
 
 
 def parse_weekly_entries_local(

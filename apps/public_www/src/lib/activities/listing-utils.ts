@@ -258,16 +258,3 @@ export function spreadListingsByOrganization(
   }
   return chosen;
 }
-
-export function groupListingsByRegion(
-  listings: readonly ActivityListing[],
-): Map<string, readonly ActivityListing[]> {
-  const groups = new Map<string, ActivityListing[]>();
-  for (const listing of listings) {
-    const key = listing.location.regionAreaId ?? listing.location.areaId;
-    const bucket = groups.get(key) ?? [];
-    bucket.push(listing);
-    groups.set(key, bucket);
-  }
-  return groups;
-}

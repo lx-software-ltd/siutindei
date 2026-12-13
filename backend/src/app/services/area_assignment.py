@@ -7,30 +7,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
-from app.data.hk_neighbourhoods import (
-    CONFIDENT_RADIUS_KM,
-    NEIGHBOURHOODS,
-    assign_among,
-    distance_km,
-)
+from app.data.hk_neighbourhoods import NEIGHBOURHOODS, assign_among, distance_km
 from app.db.models import GeographicArea
-
-
-def neighbourhood_children(
-    session: Session, area: GeographicArea
-) -> list[GeographicArea]:
-    """Active neighbourhood rows directly under this area."""
-    return list(
-        session.scalars(
-            select(GeographicArea)
-            .where(
-                GeographicArea.parent_id == area.id,
-                GeographicArea.level == "neighbourhood",
-                GeographicArea.active.is_(True),
-            )
-            .order_by(GeographicArea.display_order, GeographicArea.name)
-        ).all()
-    )
 
 
 def is_leaf(session: Session, area_id: str | UUID) -> bool:
@@ -69,26 +47,6 @@ def resolve_leaf(
     if not leaves:
         return area
     return _closest_leaf(area, leaves, lat, lng)
-
-
-def assignment_is_confident(
-    area: GeographicArea,
-    leaves: list[GeographicArea],
-    lat: float | None,
-    lng: float | None,
-) -> bool:
-    """False when the pin is missing or farther than the review radius."""
-    if lat is None or lng is None:
-        return False
-    choices = _catalog_choices(area, leaves)
-    if choices:
-        assigned = assign_among(choices, lat, lng)
-        return assigned is not None and assigned.confident
-    pinned = [row for row in leaves if _centroid(row) is not None]
-    if not pinned:
-        return False
-    nearest = min(pinned, key=lambda row: _distance_to_pin(row, lat, lng))
-    return _distance_to_pin(nearest, lat, lng) <= CONFIDENT_RADIUS_KM
 
 
 def _leaves_under(session: Session, area: GeographicArea) -> list[GeographicArea]:

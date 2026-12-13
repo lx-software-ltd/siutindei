@@ -301,39 +301,3 @@ def admin_api_event(api_gateway_event) -> dict:
         },
     }
     return event
-
-
-# --- Mock Fixtures ---
-
-
-@pytest.fixture
-def mock_boto3_client(mocker):
-    """Mock boto3 client for AWS service calls."""
-    mock = mocker.patch("boto3.client")
-    return mock
-
-
-# --- Utility Functions ---
-
-
-def make_search_filters(**kwargs) -> dict:
-    """Create search filter kwargs with defaults."""
-    defaults = {
-        "age": None,
-        "area_id": None,
-        "pricing_type": None,
-        "price_min": None,
-        "price_max": None,
-        "schedule_type": None,
-        "day_of_week_utc": None,
-        "day_of_month": None,
-        "start_minutes_utc": None,
-        "end_minutes_utc": None,
-        "start_at_utc": None,
-        "end_at_utc": None,
-        "languages": (),
-        "cursor": None,
-        "limit": 50,
-    }
-    defaults.update(kwargs)
-    return defaults

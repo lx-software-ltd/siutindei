@@ -65,9 +65,3 @@ export function getServerStaticActivityPaths(): ReadonlyMap<string, string> {
 export function loadStaticActivityPaths(): Promise<ReadonlyMap<string, string>> {
   return load();
 }
-
-export function resetStaticActivityPathsForTests(): void {
-  paths = EMPTY;
-  request = null;
-  listeners.clear();
-}

@@ -44,15 +44,3 @@ export function neighbourhoodFilterOptions(
   walk(tree, '');
   return options;
 }
-
-export function neighbourhoodOptionGroups(
-  tree: readonly GeographicAreaNode[]
-): [string, NeighbourhoodFilterOption[]][] {
-  const groups = new Map<string, NeighbourhoodFilterOption[]>();
-  for (const option of neighbourhoodFilterOptions(tree)) {
-    const current = groups.get(option.group) ?? [];
-    current.push(option);
-    groups.set(option.group, current);
-  }
-  return Array.from(groups.entries());
-}

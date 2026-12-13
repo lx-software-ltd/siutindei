@@ -40,13 +40,6 @@ _SORTED_PUBLISHED_ITEMS: list[dict[str, Any]] | None = None
 _LFS_POINTER_PREFIX = "version https://git-lfs.github.com/spec/v1"
 
 
-def staging_search_data_enabled() -> bool:
-    """Return True when staging fixture search is enabled."""
-
-    raw = os.environ.get("STAGING_SEARCH_DATA_ENABLED", "").strip().lower()
-    return raw in {"1", "true", "yes"}
-
-
 def fetch_staging_search_response(
     filters: ActivitySearchFilters,
 ) -> ActivitySearchResponseSchema:

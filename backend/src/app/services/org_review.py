@@ -492,8 +492,3 @@ def _text(value: Any) -> str:
 
 def _age_bounds(activity: Activity) -> tuple[int | None, int | None]:
     return inclusive_age_bounds(activity.age_range)
-
-
-def parse_org_uuid(value: str) -> UUID:
-    """Parse an organization id or raise ValueError."""
-    return UUID(str(value))

@@ -18,7 +18,6 @@ from app.db.search_conditions import hong_kong_day
 from app.exceptions import ValidationError
 
 HONG_KONG = ZoneInfo("Asia/Hong_Kong")
-SCHEDULE_DATE_FIELDS = ("starts_on", "ends_on")
 
 
 def hong_kong_today() -> date:
