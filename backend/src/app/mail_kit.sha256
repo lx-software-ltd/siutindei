@@ -1,5 +1,7 @@
-# SHA256 of the nine mail_kit files copied from
-# lx-software backend/lambda/admin/mail_kit at 14e1e132dd9bd0c2ab745b17fcadb5e2f5bd6bba
+# SHA256 of the mail_kit files copied from lx-software
+# backend/lambda/admin/mail_kit. The first nine are from
+# 14e1e132dd9bd0c2ab745b17fcadb5e2f5bd6bba. preview.py is from
+# 46f3f2356ee6a6c14c35f5aad52f32f03d73eb37.
 deb57a8257603ed261bf27bc9ceaa4ab29da021836b938d216946a315cf1b7e4  __init__.py
 43ea32296c1338bfb672f874563e0b517d8972560c1c336f3ed3d436fdc9b472  model.py
 bdcefb0078a97ad21d3dceb899de8a7a7904c8f6c0d6b4278852bc2c0281e670  brands.py
@@ -9,3 +11,4 @@ c78f718a21e68aabe5d0833bd84da0c767138d5c85297f192d0545f76ab4642e  layout.py
 f3a5191188be77c169ca7fb63b7885aeace74c6eb21daae6561e22e58c970eef  render.py
 a11f6af70d22286e91e1d121c7bf5816c26e30c188df53c270c81d852ff8bacc  build.py
 75eb66cdd8b20aba1265a58e7371c10e67b688fe998049935e565332f34d5463  send.py
+ebdc59d8fa5190b302cce4cd468f7dbf4c7f8c85538c36852da2af75a68bb54e  preview.py
