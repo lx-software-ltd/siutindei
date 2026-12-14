@@ -20,14 +20,6 @@ function formatMonthDay(date: Date): string {
   });
 }
 
-export function formatDate(dateString: string | null | undefined): string {
-  const date = toDate(dateString);
-  if (!date) {
-    return '—';
-  }
-  return formatMonthDay(date);
-}
-
 export function formatDateTime(dateString: string | null | undefined): string {
   const date = toDate(dateString);
   if (!date) {

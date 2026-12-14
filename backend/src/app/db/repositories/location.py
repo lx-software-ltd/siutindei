@@ -71,19 +71,6 @@ class LocationRepository(BaseRepository[Location]):
         query = select(Location).where(Location.place_id == place_id)
         return self._session.execute(query).scalar_one_or_none()
 
-    def find_by_org_and_address(
-        self,
-        org_id: UUID,
-        address: str,
-    ) -> Location | None:
-        """Find a location by organization and address."""
-        query = (
-            select(Location)
-            .where(Location.org_id == org_id)
-            .where(Location.address == address)
-        )
-        return self._session.execute(query).scalar_one_or_none()
-
     def find_by_org_and_address_case_insensitive(
         self,
         org_id: UUID,

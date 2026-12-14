@@ -409,20 +409,33 @@ function assertOpsAlarmRules(stack: cdk.Stack): void {
     >;
   };
   const parentResources = synthesized.Resources;
-  // CloudFormation allows 500 resources. 496 includes the admin live
+  // CloudFormation allows 500 resources. 498 includes the admin live
   // alias and its published version, the conditional API custom domain
-  // and mapping, the public route parent, and the missing-token gateway
-  // response. Fail if a later edit crosses the cap or drifts from the
-  // documented count.
+  // and mapping, the public route parent, the missing-token gateway
+  // response, and the mail preview role and its send policy. The owner
+  // accepted 498 on 13 Dec 2026. Two resources remain, so the next
+  // feature that adds three needs a nested stack first. Fail if a
+  // later edit crosses the cap or drifts from the documented count.
   const resourceCount = Object.keys(parentResources).length;
   if (resourceCount > 500) {
     throw new Error(
       `API stack has ${resourceCount} resources; CloudFormation allows 500`,
     );
   }
-  if (resourceCount !== 496) {
+  if (resourceCount !== 498) {
     throw new Error(
       `API stack resource count changed to ${resourceCount}; update docs/architecture/aws-assets-map.md`,
+    );
+  }
+  const sesEndpoints = Object.entries(parentResources)
+    .filter(
+      ([id, resource]) =>
+        resource.Type === "AWS::EC2::VPCEndpoint" && id.includes("SesEndpoint"),
+    )
+    .map(([, resource]) => JSON.stringify(resource.Properties?.ServiceName));
+  if (sesEndpoints.length !== 1 || !/\.email"$/.test(sesEndpoints[0])) {
+    throw new Error(
+      `the Lambda VPC needs the SES API endpoint; found ${sesEndpoints.join(", ") || "none"}`,
     );
   }
   const disableExecute = JSON.stringify(

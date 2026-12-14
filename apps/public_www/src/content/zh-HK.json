@@ -525,11 +525,6 @@
     "buttonLabel": "WhatsApp 聯絡我"
   },
   "pages": {
-    "home": {
-      "body": {
-        "rows": []
-      }
-    },
     "about": {
       "onThisPageLabel": "本頁內容",
       "title": "為香港家庭而設",
@@ -620,10 +615,6 @@
         }
       ]
     }
-  },
-  "hero": {
-    "title": "Siu Tin Dei",
-    "subtitle": "住家附近的兒童活動，由赤柱開始。"
   },
   "features": {
     "title": "為何選擇 Siu Tin Dei"

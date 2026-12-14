@@ -18,6 +18,7 @@ import { Construct, IConstruct } from "constructs";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import { defineMailPreviewRole } from "./mail-preview-role";
 import {
   addOpsAlarmRules,
   ApiRateLimitConstruct,
@@ -210,9 +211,11 @@ export class ApiStack extends cdk.Stack {
       // (ListUsers, AdminAddUserToGroup, etc.) are handled by a dedicated
       // Lambda that runs outside the VPC instead.
 
-      // SES endpoint for sending emails (manager requests, passwordless auth)
+      // SES API endpoint for sending emails (manager requests, ticket
+      // decisions, passwordless auth). boto3 calls `email`; the SES and
+      // EMAIL_SMTP services are the SMTP interface, which it never uses.
       vpc.addInterfaceEndpoint("SesEndpoint", {
-        service: ec2.InterfaceVpcEndpointAwsService.SES,
+        service: ec2.InterfaceVpcEndpointAwsService.EMAIL,
         securityGroups: [endpointSecurityGroup],
       });
 
@@ -598,6 +601,13 @@ export class ApiStack extends cdk.Stack {
       description:
         "SES-verified sender email address for access request notifications. " +
         "Can be the same as SupportEmail.",
+    });
+    const mailPreviewTo = new cdk.CfnParameter(this, "MailPreviewTo", {
+      type: "String",
+      noEcho: true,
+      default: "",
+      description:
+        "Test inbox for the customer mail preview. The preview role may send only to this address. Empty matches no recipient. Repository secret CDK_PARAM_MAIL_PREVIEW_TO.",
     });
 
     // ---------------------------------------------------------------------
@@ -1923,6 +1933,11 @@ export class ApiStack extends cdk.Stack {
         resources: [authEmailIdentityArn, authEmailDomainIdentityArn],
       })
     );
+    defineMailPreviewRole(this, {
+      mailPreviewTo,
+      sesSenderEmail,
+      authEmailFromAddress,
+    });
 
     const verifyAuthChallengeFunction = createPythonFunction(
       "AuthVerifyChallengeFunction",

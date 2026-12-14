@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { InfiniteData } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useExhaustPages } from '@/hooks/use-exhaust-pages';
 import { usePaginatedList, type PaginatedResponse } from '@/hooks/use-paginated-list';
 import { getAdminQueryClient } from '@/lib/admin-query-client';
 
@@ -132,26 +131,5 @@ describe('usePaginatedList', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe('useExhaustPages', () => {
-  it('requests the next page while a search is active', async () => {
-    const loadMore = vi.fn(async () => undefined);
-    const { rerender } = renderHook(
-      ({ active, hasMore }: { active: boolean; hasMore: boolean }) =>
-        useExhaustPages(active, {
-          hasMore,
-          isLoading: false,
-          isLoadingMore: false,
-          error: '',
-          loadMore,
-        }),
-      { initialProps: { active: true, hasMore: true } }
-    );
-
-    await waitFor(() => expect(loadMore).toHaveBeenCalledTimes(1));
-    rerender({ active: false, hasMore: true });
-    expect(loadMore).toHaveBeenCalledTimes(1);
   });
 });

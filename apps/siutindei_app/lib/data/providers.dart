@@ -35,12 +35,6 @@ final loadMoreActivitiesUseCaseProvider = Provider<LoadMoreActivitiesUseCase>((
   return LoadMoreActivitiesUseCase(repository);
 });
 
-/// Provider for [GetActivityUseCase].
-final getActivityUseCaseProvider = Provider<GetActivityUseCase>((ref) {
-  final repository = ref.watch(activityRepositoryProvider);
-  return GetActivityUseCase(repository);
-});
-
 /// Provider for [GetOrganizationUseCase].
 final getOrganizationUseCaseProvider = Provider<GetOrganizationUseCase>((ref) {
   final repository = ref.watch(organizationRepositoryProvider);

@@ -14,22 +14,6 @@ from app.api.admin_imports_catalog import (
 from app.db.age_bounds import MAX_LISTING_AGE
 from app.exceptions import ValidationError
 
-FLAT_ORG_PASSTHROUGH_FIELDS = {
-    "area_name",
-    "category_name",
-    "address",
-    "lat",
-    "lng",
-    "website",
-    "phone",
-    "source_url",
-    "vetting_note",
-    "name_zh",
-    "description_zh",
-    "place_id",
-    "status",
-}
-
 FLAT_ACTIVITY_DEFAULT_AGE_MIN = 0
 FLAT_ACTIVITY_DEFAULT_AGE_MAX = MAX_LISTING_AGE
 

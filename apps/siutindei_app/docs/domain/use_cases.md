@@ -16,7 +16,7 @@ Use cases:
 lib/domain/use_cases/
 ├── use_cases.dart                  # Barrel file
 ├── search_activities_use_case.dart # Search operations
-└── get_activity_use_case.dart      # Get operations
+└── organization_use_cases.dart     # Organization operations
 ```
 
 ## Design Principles
@@ -55,37 +55,50 @@ class SearchActivitiesUseCase {
   Exception? _validateFilters(SearchFilters filters) {
     // Age validation
     if (filters.age != null && (filters.age! < 0 || filters.age! > 100)) {
-      return ArgumentError('Age must be between 0 and 100');
+      return ValidationException.outOfRange('Age', min: 0, max: 100);
     }
 
     // Price validation
     if (filters.priceMin != null && filters.priceMin! < 0) {
-      return ArgumentError('Minimum price cannot be negative');
+      return ValidationException.field('Minimum price', 'cannot be negative');
     }
     if (filters.priceMax != null && filters.priceMax! < 0) {
-      return ArgumentError('Maximum price cannot be negative');
+      return ValidationException.field('Maximum price', 'cannot be negative');
     }
     if (filters.priceMin != null &&
         filters.priceMax != null &&
         filters.priceMin! > filters.priceMax!) {
-      return ArgumentError('Minimum price cannot exceed maximum price');
+      return ValidationException.field(
+        'Price range',
+        'minimum cannot exceed maximum',
+      );
     }
 
     // Time validation
     if (filters.startMinutesUtc != null &&
         (filters.startMinutesUtc! < 0 || filters.startMinutesUtc! > 1440)) {
-      return ArgumentError('Start time must be between 0 and 1440 minutes');
+      return ValidationException.outOfRange('Start time', min: 0, max: 1440);
+    }
+    if (filters.endMinutesUtc != null &&
+        (filters.endMinutesUtc! < 0 || filters.endMinutesUtc! > 1440)) {
+      return ValidationException.outOfRange('End time', min: 0, max: 1440);
     }
 
     // Day of week validation
     if (filters.dayOfWeekUtc != null &&
         (filters.dayOfWeekUtc! < 0 || filters.dayOfWeekUtc! > 6)) {
-      return ArgumentError('Day of week must be between 0 and 6');
+      return ValidationException.outOfRange('Day of week', min: 0, max: 6);
+    }
+
+    // Day of month validation
+    if (filters.dayOfMonth != null &&
+        (filters.dayOfMonth! < 1 || filters.dayOfMonth! > 31)) {
+      return ValidationException.outOfRange('Day of month', min: 1, max: 31);
     }
 
     // Limit validation
     if (filters.limit < 1 || filters.limit > 100) {
-      return ArgumentError('Limit must be between 1 and 100');
+      return ValidationException.outOfRange('Limit', min: 1, max: 100);
     }
 
     return null;
@@ -114,40 +127,12 @@ class LoadMoreActivitiesUseCase {
     SearchResultsEntity existingResults,
   ) async {
     if (currentFilters.cursor == null) {
-      return Result.error(StateError('No more results to load'));
+      return Result.error(InvalidStateException.noMoreItems());
     }
 
     final result = await _repository.searchActivities(currentFilters);
 
-    return result.map((newResults) => SearchResultsEntity(
-          items: [...existingResults.items, ...newResults.items],
-          nextCursor: newResults.nextCursor,
-        ));
-  }
-}
-```
-
-## GetActivityUseCase
-
-Retrieves detailed information about a specific activity.
-
-```dart
-class GetActivityUseCase {
-  const GetActivityUseCase(this._repository);
-
-  final ActivityRepository _repository;
-
-  /// Executes the use case to get activity details.
-  ///
-  /// [activityId] - The ID of the activity to retrieve.
-  ///
-  /// Returns [ActivitySearchResultEntity] on success.
-  Future<Result<ActivitySearchResultEntity>> execute(String activityId) async {
-    if (activityId.isEmpty) {
-      return Result.error(ArgumentError('Activity ID cannot be empty'));
-    }
-
-    return _repository.getActivity(activityId);
+    return result.map(existingResults.mergedWith);
   }
 }
 ```
@@ -164,10 +149,37 @@ class GetOrganizationUseCase {
 
   Future<Result<OrganizationEntity>> execute(String organizationId) async {
     if (organizationId.isEmpty) {
-      return Result.error(ArgumentError('Organization ID cannot be empty'));
+      return Result.error(
+        ValidationException.field('Organization ID', 'cannot be empty'),
+      );
     }
 
     return _repository.getOrganization(organizationId);
+  }
+}
+```
+
+## GetOrganizationActivitiesUseCase
+
+Retrieves the activities of one organization. An empty id is
+`ValidationException`, the same check as `GetOrganizationUseCase`.
+
+```dart
+class GetOrganizationActivitiesUseCase {
+  const GetOrganizationActivitiesUseCase(this._repository);
+
+  final OrganizationRepository _repository;
+
+  Future<Result<List<ActivitySearchResultEntity>>> execute(
+    String organizationId,
+  ) async {
+    if (organizationId.isEmpty) {
+      return Result.error(
+        ValidationException.field('Organization ID', 'cannot be empty'),
+      );
+    }
+
+    return _repository.getOrganizationActivities(organizationId);
   }
 }
 ```
@@ -245,6 +257,17 @@ final loadMoreActivitiesUseCaseProvider = Provider<LoadMoreActivitiesUseCase>((r
   return LoadMoreActivitiesUseCase(repository);
 });
 
+final getOrganizationUseCaseProvider = Provider<GetOrganizationUseCase>((ref) {
+  final repository = ref.watch(organizationRepositoryProvider);
+  return GetOrganizationUseCase(repository);
+});
+
+final getOrganizationActivitiesUseCaseProvider =
+    Provider<GetOrganizationActivitiesUseCase>((ref) {
+      final repository = ref.watch(organizationRepositoryProvider);
+      return GetOrganizationActivitiesUseCase(repository);
+    });
+
 // ViewModel provider
 final activitiesViewModelProvider =
     NotifierProvider<ActivitiesViewModel, ActivitiesState>(
@@ -278,7 +301,9 @@ class MyOperationUseCase {
   ) async {
     // 1. Validate inputs
     if (param1.isEmpty) {
-      return Result.error(ArgumentError('param1 cannot be empty'));
+      return Result.error(
+        ValidationException.field('param1', 'cannot be empty'),
+      );
     }
 
     // 2. Apply business rules
@@ -314,7 +339,7 @@ void main() {
       final result = await useCase.execute(SearchFilters(age: -5));
 
       expect(result.isError, isTrue);
-      expect(result.errorOrNull, isA<ArgumentError>());
+      expect(result.errorOrNull, isA<ValidationException>());
       verifyNever(mockRepository.searchActivities(any));
     });
 
@@ -324,10 +349,7 @@ void main() {
       );
 
       expect(result.isError, isTrue);
-      expect(
-        result.errorOrNull.toString(),
-        contains('Minimum price cannot exceed maximum price'),
-      );
+      expect(result.errorOrNull, isA<ValidationException>());
     });
 
     test('delegates to repository for valid filters', () async {
@@ -358,7 +380,7 @@ void main() {
       );
 
       expect(result.isError, isTrue);
-      expect(result.errorOrNull, isA<StateError>());
+      expect(result.errorOrNull, isA<InvalidStateException>());
     });
 
     test('combines existing and new results', () async {

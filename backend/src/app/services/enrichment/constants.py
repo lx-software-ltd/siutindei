@@ -45,21 +45,6 @@ MAX_JSONLD_BLOCKS = 20
 # Three 180s queue receives, plus time waiting to start.
 STALE_RUN_MINUTES = 20
 
-ORG_FIELDS = (
-    "description",
-    "email",
-    "phone_country_code",
-    "phone_number",
-    "whatsapp",
-    "facebook",
-    "instagram",
-    "tiktok",
-    "twitter",
-    "xiaohongshu",
-    "wechat",
-    "website",
-)
-
 SOCIAL_HOSTS = {
     "facebook.com": "facebook",
     "instagram.com": "instagram",

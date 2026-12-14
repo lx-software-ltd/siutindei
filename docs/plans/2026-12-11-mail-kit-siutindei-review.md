@@ -1,6 +1,6 @@
 # Plan: Siu Tin Dei mail kit review fixes
 
-**Status**: Ready
+**Status**: Done
 **Zone**: yellow
 
 ## Goal

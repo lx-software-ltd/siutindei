@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.exceptions import ValidationError, problem_body
+from app.exceptions import ValidationError
 
 
 def validate_content_type(
@@ -184,20 +184,6 @@ def json_response(
     }
 
 
-def text_response(
-    status_code: int,
-    body: str,
-    *,
-    content_type: str,
-    event: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """API Gateway response whose body is already text."""
-    headers = {"Content-Type": content_type}
-    headers.update(get_security_headers())
-    headers.update(get_cors_headers(event))
-    return {"statusCode": status_code, "headers": headers, "body": body}
-
-
 def _serialize_body(body: Any) -> Any:
     """Serialize response body to JSON-compatible format.
 
@@ -216,31 +202,3 @@ def _serialize_body(body: Any) -> Any:
         return asdict(body)
 
     return body
-
-
-def error_response(
-    status_code: int,
-    message: str,
-    detail: str | None = None,
-    event: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Create an error response.
-
-    Args:
-        status_code: HTTP status code.
-        message: Error message.
-        detail: Optional additional detail.
-        event: Optional Lambda event for CORS origin detection.
-
-    Returns:
-        API Gateway response dictionary.
-    """
-    request_id = ""
-    if event:
-        context = event.get("requestContext") or {}
-        found = context.get("requestId") if isinstance(context, Mapping) else None
-        if isinstance(found, str):
-            request_id = found
-    body = problem_body(status_code, message, detail, request_id)
-
-    return json_response(status_code, body, event=event)

@@ -134,7 +134,7 @@ lib/
 │   ├── constants.dart
 │   └── tokens/            # Design tokens
 ├── core/                  # Shared utilities
-│   ├── utils/             # Result, Command
+│   ├── utils/             # Result
 │   └── widgets/           # Base widgets
 ├── domain/                # Business logic
 │   ├── entities/
@@ -145,6 +145,7 @@ lib/
 │   └── mappers/
 ├── features/              # UI features
 │   ├── search/
+│   ├── home_wizard/
 │   ├── activity_detail/
 │   ├── organization/
 │   └── auth/

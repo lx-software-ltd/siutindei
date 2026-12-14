@@ -15,6 +15,7 @@
   "AppleKeyId": "F7Y8TMYHFC",
   "ApplePrivateKey": "<FROM_GITHUB_SECRET: CDK_PARAM_APPLE_PRIVATE_KEY>",
   "AuthEmailFromAddress": "hello@siutindei.com",
+  "MailPreviewTo": "<FROM_GITHUB_SECRET: CDK_PARAM_MAIL_PREVIEW_TO>",
   "LoginLinkBaseUrl": "",
   "MaxChallengeAttempts": "3",
   "PublicApiKeyValue": "<FROM_GITHUB_SECRET: CDK_PARAM_PUBLIC_API_KEY_VALUE>",

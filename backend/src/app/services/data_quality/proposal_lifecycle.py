@@ -97,13 +97,6 @@ class ProposalKind(Enum):
     LOCATIONS = "locations"
 
 
-PROPOSAL_KIND_ORDER: tuple[ProposalKind, ...] = (
-    ProposalKind.TRANSLATIONS,
-    ProposalKind.NAMES,
-    ProposalKind.LOCATIONS,
-)
-
-
 class ScanBusy(Exception):
     """A sweep of this kind is already queued or running."""
 

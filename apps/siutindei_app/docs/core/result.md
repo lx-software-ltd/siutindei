@@ -137,7 +137,9 @@ class SearchActivitiesUseCase {
   Future<Result<SearchResultsEntity>> execute(SearchFilters filters) async {
     // Validate input
     if (filters.age != null && filters.age! < 0) {
-      return Result.error(ArgumentError('Age cannot be negative'));
+      return Result.error(
+        ValidationException.outOfRange('Age', min: 0, max: 100),
+      );
     }
     
     // Delegate to repository
@@ -195,6 +197,5 @@ test('returns Error on API failure', () async {
 
 ## Related
 
-- [Command Pattern](command.md) - Uses Result for async operation state
 - [Use Cases](../domain/use_cases.md) - Primary consumers of Result
 - [ViewModels](../viewmodels/README.md) - Handle Result in UI state

@@ -18,11 +18,8 @@ export type {
   AboutPageContent,
   FeaturesContent,
   FooterContent,
-  HeroContent,
   LegalContent,
   NavbarContent,
-  PageBodyConfig,
-  PageBodyGridConfig,
   PageKey,
   SiteContent,
 } from './types';

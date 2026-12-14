@@ -3,7 +3,7 @@ import { KIND_PAGES } from '@/lib/activities/kind-pages';
 import { TOPIC_KINDS, topicForListing } from '@/lib/activities/listing-facts';
 
 import { areaSlugForAreaId } from './activity-paths';
-import { isOpenNeighbourhood, neighbourhoodById } from './open-areas';
+import { isOpenNeighbourhood } from './open-areas';
 import type { ActivityListing } from './types';
 
 /**
@@ -92,31 +92,11 @@ export function areaPagesFrom(listings: readonly ActivityListing[]): readonly Ar
   return pages;
 }
 
-export function areaPageFrom(
-  listings: readonly ActivityListing[],
-  neighbourhoodId: string,
-): AreaPageModel | null {
-  return areaPagesFrom(listings).find((page) => page.neighbourhoodId === neighbourhoodId) ?? null;
-}
-
 export function areaPageBySlug(
   listings: readonly ActivityListing[],
   slug: string,
 ): AreaPageModel | null {
   return areaPagesFrom(listings).find((page) => page.slug === slug) ?? null;
-}
-
-export function areaCategoryFrom(
-  listings: readonly ActivityListing[],
-  neighbourhoodId: string,
-  slug: string,
-): { readonly area: AreaPageModel; readonly category: AreaCategoryPage } | null {
-  const area = areaPageFrom(listings, neighbourhoodId);
-  const category = area?.categories.find((item) => item.slug === slug) ?? null;
-  if (!area || !category) {
-    return null;
-  }
-  return { area, category };
 }
 
 function openListings(listings: readonly ActivityListing[]): readonly ActivityListing[] {
@@ -186,19 +166,4 @@ export function collectionPageFrom(
   slug: string,
 ): CollectionPageModel | null {
   return collectionPagesFrom(listings).find((page) => page.slug === slug) ?? null;
-}
-
-/** Neighbourhood label for a listing, when the area id is one we know. */
-export function neighbourhoodLabelForArea(areaId: string, locale: 'en' | 'zh-HK'): string | null {
-  const match = homeWizardChoices.neighbourhoods.find((item) => item.areaId === areaId);
-  if (!match) {
-    return null;
-  }
-  return locale === 'zh-HK' && match.labels['zh-HK'].trim() !== ''
-    ? match.labels['zh-HK']
-    : match.labels.en;
-}
-
-export function knownNeighbourhood(id: string): boolean {
-  return neighbourhoodById(id) !== null;
 }

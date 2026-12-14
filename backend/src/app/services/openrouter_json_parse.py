@@ -16,7 +16,6 @@ from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-JSON_SNIPPET_RADIUS = 80
 DEFAULT_JSON_REPAIR_TIMEOUT_SECONDS = 60
 _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
