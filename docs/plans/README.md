@@ -52,5 +52,6 @@ the plan turns out to be wrong.
 | [`2026-12-12-mail-preview-role.md`](2026-12-12-mail-preview-role.md) | Send-only role for the customer mail preview |
 | [`2026-12-11-mail-kit-siutindei-review.md`](2026-12-11-mail-kit-siutindei-review.md) | Review fixes for ticket mail on the kit |
 | [`2026-12-13-android-maven-429.md`](2026-12-13-android-maven-429.md) | Retry Android builds after a Maven Central 429 |
+| [`2026-12-15-ci-registry-flakes.md`](2026-12-15-ci-registry-flakes.md) | Route Android Gradle through Google's Maven Central mirror |
 | [`2026-12-13-docs-current.md`](2026-12-13-docs-current.md) | Bring living docs in line with the tree |
 | [`2026-12-13-remove-unused-helpers.md`](2026-12-13-remove-unused-helpers.md) | Remove unused helpers |
