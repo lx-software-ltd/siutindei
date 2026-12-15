@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Retry a command when its log shows Maven Central HTTP 429.
-# Gradle already retries inside one build. This wait is for the next build.
+# The mirror init script is installed first. This wait is for a 429 that
+# still reaches Maven Central. Gradle already retries inside one build.
 retry_maven_429() {
   local max_attempts="${ANDROID_APK_ATTEMPTS:-3}"
   local log="${ANDROID_APK_LOG:-/tmp/android-apk-build.log}"
