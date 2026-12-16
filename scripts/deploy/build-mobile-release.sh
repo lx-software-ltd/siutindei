@@ -26,8 +26,10 @@ case "$kind" in
       --dart-define="FIREBASE_IOS_BUNDLE_ID=${FIREBASE_IOS_BUNDLE_ID:-}"
     ;;
   appbundle)
-    # Maven Central 429s survive Gradle's in-build retries. Flutter then
-    # starts another build after 100ms. Wait before that next build.
+    # Maven Central 429s survive Gradle's in-build retries. The mirror is
+    # installed first. Flutter then starts another build after 100ms, so
+    # wait before that next build when a 429 still appears.
+    bash "$root/scripts/ci/install-maven-mirror.sh"
     export RETRY_MAVEN_LABEL="Android release bundle build"
     retry_maven_429 flutter build appbundle --release \
       "${defines[@]}" "${common[@]}" \

@@ -5,8 +5,10 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 script="$root/scripts/ci/build-android-apk.sh"
 release="$root/scripts/deploy/build-mobile-release.sh"
+mirror="$root/scripts/ci/maven-central-mirror.init.gradle"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+export GRADLE_USER_HOME="$tmp/gradle"
 
 cat >"$tmp/flutter" <<'EOF'
 #!/usr/bin/env bash
@@ -39,6 +41,11 @@ export FLUTTER_STUB_COUNT="$tmp/count"
 export FLUTTER_STUB_MODE=fail-then-ok
 "$script"
 test "$(cat "$tmp/count")" = "2"
+installed="$GRADLE_USER_HOME/init.d/maven-central-mirror.init.gradle"
+cmp "$mirror" "$installed"
+grep -q 'maven-central.storage-download.googleapis.com/maven2/' "$installed"
+grep -q 'allowInsecureContinueWhenDisabled' "$installed"
+grep -q 'gradlePluginPortal()' "$installed"
 
 export FLUTTER_STUB_MODE=compile-error
 rm -f "$tmp/count"
@@ -72,8 +79,10 @@ mkdir -p "$tmp/app"
 export APP_DIRECTORY="$tmp/app"
 export FLUTTER_STUB_MODE=fail-then-ok
 rm -f "$tmp/count"
+rm -rf "$GRADLE_USER_HOME"
 "$release" appbundle
 test "$(cat "$tmp/count")" = "2"
+cmp "$mirror" "$GRADLE_USER_HOME/init.d/maven-central-mirror.init.gradle"
 
 export FLUTTER_STUB_MODE=compile-error
 rm -f "$tmp/count"
