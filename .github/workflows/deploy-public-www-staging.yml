@@ -40,7 +40,7 @@ jobs:
         run: bash scripts/deploy/resolve-public-www-build-env.sh
 
       - name: Set up Node.js
-        uses: lx-software-ltd/actions/setup-node@e5ac0c807f86022b535493b46a15503554f9716c # main 2026-12-15
+        uses: lx-software-ltd/actions/setup-node@14a0c827c4db2e944911d8a369646997c8544e2f # main 2026-12-15
         with:
           cache: npm
           working-directory: apps/public_www
@@ -80,7 +80,7 @@ jobs:
 # template:end
 
       - name: Configure AWS credentials
-        uses: lx-software-ltd/actions/aws-oidc@e5ac0c807f86022b535493b46a15503554f9716c # main 2026-12-15
+        uses: lx-software-ltd/actions/aws-oidc@14a0c827c4db2e944911d8a369646997c8544e2f # main 2026-12-15
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ vars.AWS_REGION }}
@@ -143,7 +143,7 @@ jobs:
           PUBLIC_WWW_PHASE: optimize
 
       - name: Deploy public website
-        uses: lx-software-ltd/actions/s3-cloudfront-deploy@e5ac0c807f86022b535493b46a15503554f9716c # main 2026-12-15
+        uses: lx-software-ltd/actions/s3-cloudfront-deploy@14a0c827c4db2e944911d8a369646997c8544e2f # main 2026-12-15
         with:
           source: apps/public_www/out
 # template:set
