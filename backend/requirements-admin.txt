@@ -4,5 +4,5 @@ alembic==1.20.1
 pyjwt[crypto]==2.15.1
 phonenumberslite==9.0.45
 pycountry==26.2.16
-pypdf==7.3.0
+pypdf==7.3.1
 pillow==13.0.0
