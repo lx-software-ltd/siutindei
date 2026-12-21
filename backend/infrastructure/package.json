@@ -20,10 +20,10 @@
   "dependencies": {
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.13"
   },
   "devDependencies": {
-    "@types/node": "^25.9.12",
+    "@types/node": "^25.9.13",
     "aws-cdk": "^2.1149.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
