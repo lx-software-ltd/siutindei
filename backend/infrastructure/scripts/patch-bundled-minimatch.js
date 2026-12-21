@@ -1,20 +1,22 @@
 /**
- * Replaces the bundled minimatch inside aws-cdk-lib with the top-level
- * minimatch dependency (11.0.1+) that includes the GHSA-g3hv-75wg-m249
- * fix. aws-cdk-lib 2.277.0 still ships minimatch 10.2.6 in its tarball,
- * so npm overrides cannot replace it. Copy the patched tree after every
- * install, and record that version on the inBundle lockfile entry.
- * Dependabot and npm audit read the lockfile, not the copied tree.
- * Ignoring the package instead makes the security job fail with
- * all_versions_ignored (update 1692171577). Drop this script when
- * aws-cdk-lib bundles minimatch 11 (aws/aws-cdk#39595).
+ * Replaces aws-cdk-lib's bundled minimatch when that copy is still below
+ * 11.0.1 (GHSA-g3hv-75wg-m249). aws-cdk-lib shipped the vulnerable 10.2.6
+ * file inside its tarball, where npm overrides do not reach.
+ *
+ * Do not rewrite package-lock.json from this script. Dependabot commits
+ * the lockfile with scripts ignored, then CI runs `npm ci`, which runs
+ * this hook. A lockfile write shows up as a dirty tree and fails
+ * node-lockfiles. Copy the direct dependency over the bundled tree only
+ * when that direct dependency is newer. A CDK release that already
+ * bundles a newer patched minimatch is left as npm installed it. Drop
+ * the hook when every supported aws-cdk-lib
+ * tarball bundles minimatch 11 (aws/aws-cdk#39595).
  */
 
 const fs = require('fs');
 const path = require('path');
 
 const MIN_PATCHED_VERSION = '11.0.1';
-const BUNDLED_LOCK_KEY = '"node_modules/aws-cdk-lib/node_modules/minimatch"';
 
 const source = path.join(__dirname, '..', 'node_modules', 'minimatch');
 const target = path.join(
@@ -26,6 +28,7 @@ const target = path.join(
   'minimatch',
 );
 const lockfilePath = path.join(__dirname, '..', 'package-lock.json');
+const BUNDLED_LOCK_KEY = '"node_modules/aws-cdk-lib/node_modules/minimatch"';
 
 function versionAtLeast(version, min) {
   const a = String(version)
@@ -48,6 +51,11 @@ function versionAtLeast(version, min) {
   return true;
 }
 
+function readPackageVersion(directory) {
+  const pkgPath = path.join(directory, 'package.json');
+  return JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version;
+}
+
 function bundledLockBlock(lockText) {
   const start = lockText.indexOf(BUNDLED_LOCK_KEY);
   if (start < 0) {
@@ -63,20 +71,6 @@ function bundledLockBlock(lockText) {
   return { start, end, block: lockText.slice(start, end) };
 }
 
-function replaceBundledMinimatchVersion(lockText, version) {
-  const { start, end, block } = bundledLockBlock(lockText);
-  if (!/"version":\s*"[^"]+"/.test(block)) {
-    throw new Error(
-      '[patch-bundled-minimatch] bundled minimatch lock entry has no version',
-    );
-  }
-  const updated = block.replace(
-    /"version":\s*"[^"]+"/,
-    `"version": "${version}"`,
-  );
-  return lockText.slice(0, start) + updated + lockText.slice(end);
-}
-
 function bundledLockfileVersion(lockText) {
   const { block } = bundledLockBlock(lockText);
   const match = block.match(/"version":\s*"([^"]+)"/);
@@ -88,37 +82,47 @@ function bundledLockfileVersion(lockText) {
   return match[1];
 }
 
-function syncLockfileVersion(version) {
-  const lockText = fs.readFileSync(lockfilePath, 'utf8');
-  const updated = replaceBundledMinimatchVersion(lockText, version);
-  if (updated === lockText) {
-    return false;
-  }
-  fs.writeFileSync(lockfilePath, updated);
-  return true;
-}
-
 function patchBundledMinimatch() {
-  if (!fs.existsSync(source)) {
-    throw new Error(`[patch-bundled-minimatch] source not found at ${source}`);
-  }
   if (!fs.existsSync(target)) {
     throw new Error(`[patch-bundled-minimatch] target not found at ${target}`);
   }
 
-  fs.cpSync(source, target, { recursive: true });
+  const installedVersion = readPackageVersion(target);
+  if (!fs.existsSync(source)) {
+    if (versionAtLeast(installedVersion, MIN_PATCHED_VERSION)) {
+      console.log(
+        `[patch-bundled-minimatch] bundled minimatch ${installedVersion} is already patched`,
+      );
+      return installedVersion;
+    }
+    throw new Error(`[patch-bundled-minimatch] source not found at ${source}`);
+  }
 
-  const patchedVersion = require(path.join(target, 'package.json')).version;
+  const sourceVersion = readPackageVersion(source);
+  if (!versionAtLeast(sourceVersion, MIN_PATCHED_VERSION)) {
+    throw new Error(
+      `[patch-bundled-minimatch] direct minimatch ${sourceVersion} is below ${MIN_PATCHED_VERSION} (GHSA-g3hv-75wg-m249)`,
+    );
+  }
+  // A newer bundled copy (a CDK bump) stays. Copying the older direct pin
+  // over it and recording that pin is what dirtied package-lock.json.
+  if (versionAtLeast(installedVersion, sourceVersion)) {
+    console.log(
+      `[patch-bundled-minimatch] bundled minimatch ${installedVersion} is at least ${sourceVersion}`,
+    );
+    return installedVersion;
+  }
+
+  fs.cpSync(source, target, { recursive: true });
+  const patchedVersion = readPackageVersion(target);
   if (!versionAtLeast(patchedVersion, MIN_PATCHED_VERSION)) {
     throw new Error(
       `[patch-bundled-minimatch] patched minimatch ${patchedVersion} is below ${MIN_PATCHED_VERSION} (GHSA-g3hv-75wg-m249)`,
     );
   }
 
-  const rewroteLockfile = syncLockfileVersion(patchedVersion);
   console.log(
-    `[patch-bundled-minimatch] replaced bundled minimatch with ${patchedVersion}` +
-      (rewroteLockfile ? ' and recorded it in package-lock.json' : ''),
+    `[patch-bundled-minimatch] replaced bundled minimatch ${installedVersion} with ${patchedVersion}`,
   );
   return patchedVersion;
 }
@@ -130,9 +134,7 @@ module.exports = {
   target,
   lockfilePath,
   versionAtLeast,
-  replaceBundledMinimatchVersion,
   bundledLockfileVersion,
-  syncLockfileVersion,
   patchBundledMinimatch,
 };
 

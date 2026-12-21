@@ -1,8 +1,8 @@
 /**
- * CI check that postinstall replaced aws-cdk-lib's bundled minimatch
- * with a GHSA-g3hv-75wg-m249-patched copy (11.0.1+), and that
- * package-lock.json records that version. Dependabot security updates
- * read the lockfile entry.
+ * CI check that the minimatch copy inside aws-cdk-lib is
+ * GHSA-g3hv-75wg-m249-patched (11.0.1+), and that package-lock.json
+ * records a patched version. The versions may differ: postinstall does
+ * not rewrite the lockfile, because that write fails node-lockfiles.
  */
 
 const fs = require('fs');

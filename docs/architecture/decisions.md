@@ -320,9 +320,11 @@ Lambdas or NAT Gateway.
   and GHSA-g3hv-75wg-m249 is fixed only in 11.0.1+. A dependency-name
   ignore expands to `>= 0`, applies to security updates, and fails the
   job with `all_versions_ignored` (update 1692171577) before Dependabot
-  can see a patched install. `postinstall` copies 11.x over the bundled
-  tree and writes that version into the lockfile entry Dependabot and
-  `npm audit` read. Revisit when `aws-cdk-lib` bundles minimatch 11
+  can see a patched install. `postinstall` copies 11.x over an older
+  bundled tree and does not rewrite `package-lock.json`. A lockfile
+  write during `npm ci` fails the `node-lockfiles` job. The committed
+  `inBundle` entry stays on a patched version, which is what Dependabot
+  and `npm audit` read. Revisit when `aws-cdk-lib` bundles minimatch 11
   (aws/aws-cdk#39595).
 - `extract-zip` is ignored in `/apps/public_www` Dependabot config
   (dev-only LHCI transitive). GHSA-jmr9-qjv8-65gv is mitigated via
@@ -334,9 +336,11 @@ Lambdas or NAT Gateway.
 
 Routine Dependabot updates land as one batch pull request.
 `.github/workflows/dependabot-batch.yml` opens it. The owner merges it
-with a merge commit. A workflow change, a major update, and the
-`actions-pin` group stay single pull requests. This repository does not
-ask Dependabot to merge.
+with a merge commit. A workflow change and a major update stay single
+pull requests. `lx-software-ltd/actions` is not updated by Dependabot:
+workflow conformance requires that SHA to match the `rev` in
+`.pre-commit-config.yaml`, and Dependabot only edits workflow files.
+Bump both in one commit. This repository does not ask Dependabot to merge.
 
 **Dependabot commands:**
 - `@dependabot ignore this major version` - Stop updates for this major version.

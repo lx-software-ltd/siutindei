@@ -12,22 +12,22 @@ updates:
       day: "monday"
     cooldown:
       default-days: 7
-      exclude:
-        - "lx-software-ltd/actions/*"
     commit-message:
       prefix: "ci"
     labels:
       - "dependencies"
       - "infrastructure"
+    # lx-software-ltd/actions is pinned to one SHA in every workflow and in
+    # .pre-commit-config.yaml. Workflow conformance rejects a bump that
+    # updates only the workflows. Dependabot cannot edit the pre-commit
+    # rev, so it must not open that pull request. Bump both files in one
+    # commit. tests/test_dependabot_batch_workflow.py checks they match.
+    ignore:
+      - dependency-name: "lx-software-ltd/actions/*"
     groups:
       github-actions:
         patterns:
           - "*"
-        exclude-patterns:
-          - "lx-software-ltd/actions/*"
-      actions-pin:
-        patterns:
-          - "lx-software-ltd/actions/*"
 
   # NPM - CDK infrastructure
   - package-ecosystem: "npm"
@@ -62,11 +62,13 @@ updates:
       # Ignore major version updates - review manually
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Do not ignore minimatch here. aws-cdk-lib still bundles 10.2.6,
-      # but postinstall records the patched 11.x version in the lockfile.
-      # A dependency-name ignore expands to >= 0 and applies to security
-      # updates, which then fail the job with all_versions_ignored
-      # (update 1692171577) before Dependabot notices the patched version.
+      # Do not ignore minimatch here. aws-cdk-lib can still bundle 10.2.6
+      # in its tarball. A dependency-name ignore expands to >= 0 and
+      # applies to security updates, which then fail the job with
+      # all_versions_ignored (update 1692171577). postinstall copies 11.x
+      # over that tree when the extracted copy is older. It does not
+      # rewrite package-lock.json: npm ci would then dirty the tree and
+      # fail node-lockfiles. The committed inBundle entry stays >= 11.0.1.
 
   # NPM - public marketing site
   - package-ecosystem: "npm"

@@ -439,12 +439,14 @@ regression. See [`aws-assets-map.md`](./aws-assets-map.md) and
   keys are off unless `YAML11_SCHEMA` is selected. That line is
   pinned to 5.5.0, which includes the 5.4.1 empty-merge budget.
 - Bundled `aws-cdk-lib` copies of `minimatch` are replaced at
-  `postinstall` with 11.0.1+ (GHSA-g3hv-75wg-m249 /
-  CVE-2026-118764). The same script writes that version onto the
-  `inBundle` lockfile entry, which is what Dependabot and `npm audit`
-  read. Do not ignore `minimatch` in Dependabot: an ignore of every
-  version fails the security job with `all_versions_ignored`. Keep
-  `aws-cdk-lib` at 2.265.0+ so the bundled `brace-expansion` is 5.0.9
+  `postinstall` with 11.0.1+ when the extracted copy is older
+  (GHSA-g3hv-75wg-m249 / CVE-2026-118764). The script does not rewrite
+  `package-lock.json`; the committed `inBundle` entry is already a
+  patched version, which is what Dependabot and `npm audit` read. A
+  lockfile write during `npm ci` fails `node-lockfiles`. Do not ignore
+  `minimatch` in Dependabot: an ignore of every version fails the
+  security job with `all_versions_ignored`. Keep `aws-cdk-lib` at
+  2.265.0+ so the bundled `brace-expansion` is 5.0.9
   (GHSA-rgw5-rvv9-x895). `npm overrides` cannot replace `inBundle`
   packages. Drop the patch when `aws-cdk-lib` ships minimatch 11
   (aws/aws-cdk#39595).
