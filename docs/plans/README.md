@@ -9,6 +9,7 @@ the plan turns out to be wrong.
 
 | File | What it covers |
 | --- | --- |
+| [`2026-12-22-amplify-lockfile.md`](2026-12-22-amplify-lockfile.md) | Record the Dart 3.14 lockfile bound after the Amplify 2.17.0 bump |
 | [`activity-tile-logo-overlay.md`](activity-tile-logo-overlay.md) | Activity tile photo with a logo overlay, and a pin from existing media |
 | [`admin-media-choose-files.md`](admin-media-choose-files.md) | One-line Choose files button and the transparent-logo hint |
 | [`admin-media-fit-tile.md`](admin-media-fit-tile.md) | Fit each admin media picture inside its tile |
