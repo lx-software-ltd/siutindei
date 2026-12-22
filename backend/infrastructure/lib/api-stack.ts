@@ -19,6 +19,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { defineMailPreviewRole } from "./mail-preview-role";
+import { NoEchoSecretReferenceParameters } from "./no-echo-secret-parameters";
 import {
   addOpsAlarmRules,
   ApiRateLimitConstruct,
@@ -3479,6 +3480,7 @@ export class ApiStack extends cdk.Stack {
 
     // Apply Checkov suppressions to CDK-internal Lambda functions
     cdk.Aspects.of(this).add(new CdkInternalLambdaCheckovSuppression());
+    cdk.Aspects.of(this).add(new NoEchoSecretReferenceParameters());
   }
 }
 

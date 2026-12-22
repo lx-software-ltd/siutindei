@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "14a0c827c4db2e944911d8a369646997c8544e2f"
+
+
+def actions_rev() -> str:
+    text = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    match = re.search(
+        r"repo: https://github.com/lx-software-ltd/actions\n\s+rev: ([0-9a-f]{40})",
+        text,
+    )
+    if match is None:
+        raise AssertionError(".pre-commit-config.yaml is missing the actions rev")
+    return match.group(1)
 
 
 class DependabotBatchWorkflowTest(unittest.TestCase):
@@ -25,14 +36,34 @@ class DependabotBatchWorkflowTest(unittest.TestCase):
         self.assertIn("checks: read\n", text)
         self.assertIn("contents: write\n", text)
         self.assertIn("pull-requests: write\n", text)
-        self.assertIn(
-            f"uses: lx-software-ltd/actions/dependabot-batch@{PIN} # main 2026-12-15\n",
+        self.assertRegex(
             text,
+            rf"uses: lx-software-ltd/actions/dependabot-batch@{actions_rev()}(?: # [^\n]+)?\n",
         )
         self.assertIn("mode: open\n", text)
         self.assertIn("start-gates: dispatch\n", text)
         self.assertNotIn("actions/checkout@", text)
         self.assertNotIn("mode: land", text)
+
+    def test_org_action_pins_match_pre_commit(self) -> None:
+        rev = actions_rev()
+        mismatches: list[str] = []
+        for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "lx-software-ltd/actions/" not in line or "@" not in line:
+                    continue
+                if f"@{rev}" not in line:
+                    mismatches.append(f"{path.name}: {line.strip()}")
+        self.assertEqual(mismatches, [])
+
+    def test_dependabot_groups_org_actions_with_pre_commit(self) -> None:
+        text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        self.assertIn("actions-pin:", text)
+        self.assertIn('multi-ecosystem-group: "actions-pin"', text)
+        self.assertIn('package-ecosystem: "pre-commit"', text)
+        self.assertIn('- "https://github.com/lx-software-ltd/actions"', text)
+        self.assertIn('- "lx-software-ltd/actions/*"', text)
+        self.assertIn('dependency-name: "lx-software-ltd/actions/*"', text)
 
     def test_decisions_do_not_merge_with_dependabot(self) -> None:
         text = (ROOT / "docs" / "architecture" / "decisions.md").read_text(

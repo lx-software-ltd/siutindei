@@ -424,9 +424,11 @@ regression. See [`aws-assets-map.md`](./aws-assets-map.md) and
 
 ### Dependency vulnerability handling
 
-- Dependabot version updates cover GitHub Actions, pip (`/backend`),
-  pub (`/apps/siutindei_app`), and npm
+- Dependabot version updates cover GitHub Actions, pre-commit, pip
+  (`/backend`), pub (`/apps/siutindei_app`), and npm
   (`/backend/infrastructure`, `/apps/public_www`, `/apps/admin_web`).
+  The `actions-pin` group updates `lx-software-ltd/actions` workflow
+  SHAs and the `.pre-commit-config.yaml` rev together.
 - Public-www production Highs are gated by `npm run audit:deps:prod`
   (`npm audit --omit=dev --audit-level=high`).
 - `extract-zip` (GHSA-jmr9-qjv8-65gv) stays overridden in
@@ -438,16 +440,17 @@ regression. See [`aws-assets-map.md`](./aws-assets-map.md) and
   (CVE-2026-84375). `@lhci/cli` 0.16 nests js-yaml 5, where merge
   keys are off unless `YAML11_SCHEMA` is selected. That line is
   pinned to 5.5.0, which includes the 5.4.1 empty-merge budget.
-- Bundled `aws-cdk-lib` copies of `minimatch` are replaced at
-  `postinstall` with 11.0.1+ (GHSA-g3hv-75wg-m249 /
-  CVE-2026-118764). The same script writes that version onto the
-  `inBundle` lockfile entry, which is what Dependabot and `npm audit`
-  read. Do not ignore `minimatch` in Dependabot: an ignore of every
-  version fails the security job with `all_versions_ignored`. Keep
-  `aws-cdk-lib` at 2.265.0+ so the bundled `brace-expansion` is 5.0.9
-  (GHSA-rgw5-rvv9-x895). `npm overrides` cannot replace `inBundle`
-  packages. Drop the patch when `aws-cdk-lib` ships minimatch 11
-  (aws/aws-cdk#39595).
+- `aws-cdk-lib` 2.278.0 bundles `minimatch` 11.0.9. That release is past
+  GHSA-g3hv-75wg-m249 and still inside GHSA-3924-r96c-gp9w
+  (`<=11.0.9`). `postinstall` copies the direct `minimatch` dependency
+  over the bundle only when that copy is below 11.0.10, and it does not
+  rewrite `package-lock.json`. The committed lockfile entry stays at
+  least 11.0.10, and `test:infra` fails if either the installed copy or
+  that entry falls below 11.0.10. Do not ignore
+  `minimatch` in Dependabot: an ignore of every version fails the
+  security job with `all_versions_ignored`. Keep `aws-cdk-lib` at
+  2.265.0+ so the bundled `brace-expansion` is 5.0.9
+  (GHSA-rgw5-rvv9-x895).
 
 ### Semgrep OSS
 
