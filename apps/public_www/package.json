@@ -28,30 +28,30 @@
     "test:ci": "npm test"
   },
   "dependencies": {
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@lhci/cli": "^0.16.1",
-    "@playwright/test": "^1.65.2",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^25.9.12",
+    "@types/node": "^25.9.13",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.5.0",
+    "eslint-config-next": "^16.5.1",
     "jsdom": "^29.1.1",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.2.0",
     "typescript": "^5.9.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.3",
     "vitest": "^4.0.18"
   },
   "overrides": {
