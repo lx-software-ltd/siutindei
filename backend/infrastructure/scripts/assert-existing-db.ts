@@ -752,6 +752,12 @@ function assertSecretParametersUseNoEcho(outdir: string): void {
   if (secretParameters.length === 0) {
     throw new Error("API stack templates declare no secret parameters to check");
   }
+  const generated = secretParameters.filter((label) => label.includes(" referenceto"));
+  if (generated.length === 0) {
+    throw new Error(
+      "API stack templates declare no generated secret reference parameters",
+    );
+  }
   if (missingNoEcho.length > 0) {
     throw new Error(
       `Secret parameters must set NoEcho (W2509): ${missingNoEcho.join(", ")}`,

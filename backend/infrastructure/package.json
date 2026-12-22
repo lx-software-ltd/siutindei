@@ -11,7 +11,7 @@
     "cdk": "cdk",
     "synth": "cdk synth",
     "deploy": "cdk deploy",
-    "test:infra": "node scripts/assert-patched-minimatch.js && JSII_DEPRECATED=fail ts-node scripts/assert-existing-db.ts && JSII_DEPRECATED=fail ts-node test/public-www-response-headers.test.ts && JSII_DEPRECATED=fail ts-node --prefer-ts-exts test/partner-key-notify.test.ts && JSII_DEPRECATED=fail ts-node --prefer-ts-exts test/mail-preview-role.test.ts && node --test test/*.test.mjs ../../scripts/cloudflare/workers/*.test.mjs",
+    "test:infra": "node scripts/assert-bundled-minimatch.js && JSII_DEPRECATED=fail ts-node scripts/assert-existing-db.ts && JSII_DEPRECATED=fail ts-node test/public-www-response-headers.test.ts && JSII_DEPRECATED=fail ts-node --prefer-ts-exts test/partner-key-notify.test.ts && JSII_DEPRECATED=fail ts-node --prefer-ts-exts test/mail-preview-role.test.ts && node --test test/*.test.mjs ../../scripts/cloudflare/workers/*.test.mjs",
     "synth:ci": "CDK_DISABLE_CONTEXT_LOOKUPS=1 cdk synth --quiet --output cdk.out"
   },
   "keywords": [],
@@ -20,7 +20,7 @@
   "dependencies": {
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.21"
   },
   "devDependencies": {
     "@types/node": "^25.9.12",

@@ -9,8 +9,13 @@ const WRAPPED = Symbol.for("siutindei.noEchoSecretReferenceParameters");
  * aspects have walked the tree. W2509 flags a String parameter whose
  * logical id contains secret, password, or passphrase when NoEcho is
  * unset. Those ids are generated (`referenceto…Secret…`) and are not the
- * parameters this stack declares. Wrap setParameter so NoEcho is set when
- * CDK creates the parameter.
+ * parameters this stack declares.
+ *
+ * NestedStack.setParameter is the public method CDK calls after it adds
+ * each generated parameter. The aspect wraps that method and sets
+ * CfnParameter.noEcho. assert-existing-db fails if a generated secret
+ * reference is missing NoEcho, so a CDK change that stops calling
+ * setParameter fails the infrastructure test.
  */
 export class NoEchoSecretReferenceParameters implements cdk.IAspect {
   public visit(node: IConstruct): void {

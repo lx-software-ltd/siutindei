@@ -3,6 +3,22 @@
 
 version: 2
 
+# Workflow conformance requires every lx-software-ltd/actions SHA to match
+# the rev in .pre-commit-config.yaml. Dependabot can update both files.
+# This group puts those two updates in one pull request. The SHA-pinned
+# pre-commit rev has no "# frozen:" comment, so Dependabot moves it to the
+# default-branch commit, the same commit the workflow pins track.
+multi-ecosystem-groups:
+  actions-pin:
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "ci"
+    labels:
+      - "dependencies"
+      - "infrastructure"
+
 updates:
   # GitHub Actions - keep CI secure and up to date
   - package-ecosystem: "github-actions"
@@ -17,17 +33,25 @@ updates:
     labels:
       - "dependencies"
       - "infrastructure"
-    # lx-software-ltd/actions is pinned to one SHA in every workflow and in
-    # .pre-commit-config.yaml. Workflow conformance rejects a bump that
-    # updates only the workflows. Dependabot cannot edit the pre-commit
-    # rev, so it must not open that pull request. Bump both files in one
-    # commit. tests/test_dependabot_batch_workflow.py checks they match.
     ignore:
       - dependency-name: "lx-software-ltd/actions/*"
     groups:
       github-actions:
         patterns:
           - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    patterns:
+      - "lx-software-ltd/actions/*"
+    multi-ecosystem-group: "actions-pin"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    patterns:
+      # Dependabot names a pre-commit hook by the full repo URL.
+      - "https://github.com/lx-software-ltd/actions"
+    multi-ecosystem-group: "actions-pin"
 
   # NPM - CDK infrastructure
   - package-ecosystem: "npm"
@@ -62,13 +86,15 @@ updates:
       # Ignore major version updates - review manually
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Do not ignore minimatch here. aws-cdk-lib can still bundle 10.2.6
-      # in its tarball. A dependency-name ignore expands to >= 0 and
-      # applies to security updates, which then fail the job with
-      # all_versions_ignored (update 1692171577). postinstall copies 11.x
-      # over that tree when the extracted copy is older. It does not
-      # rewrite package-lock.json: npm ci would then dirty the tree and
-      # fail node-lockfiles. The committed inBundle entry stays >= 11.0.1.
+      # Do not ignore minimatch. aws-cdk-lib 2.278.0 bundles minimatch
+      # 11.0.9, which is inside GHSA-3924-r96c-gp9w (<=11.0.9). npm
+      # overrides do not replace that inBundle copy. postinstall copies
+      # the direct minimatch dependency over the bundle only when the
+      # bundled copy is below 11.0.10, and it does not rewrite
+      # package-lock.json. The committed inBundle version is the version
+      # audit reads. A dependency-name ignore expands to >= 0 and applies
+      # to security updates, which then fail the job with
+      # all_versions_ignored (update 1692171577).
 
   # NPM - public marketing site
   - package-ecosystem: "npm"

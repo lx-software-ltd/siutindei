@@ -305,27 +305,27 @@ Lambdas or NAT Gateway.
 - Low maintenance overhead once configured.
 
 **Configuration (`.github/dependabot.yml`):**
-- GitHub Actions, npm, pip, and pub ecosystems covered.
+- GitHub Actions, pre-commit, npm, pip, and pub ecosystems covered.
 - npm directories: `/backend/infrastructure`, `/apps/public_www`,
   `/apps/admin_web`.
 - Weekly schedule (Mondays) to reduce PR noise.
 - Dependencies grouped by category (AWS CDK, Firebase, database, etc.).
 - Major version updates ignored to require manual review.
 - `aws-cdk-lib` 2.265.0+ bundles patched `brace-expansion` 5.0.9
-  (GHSA-rgw5-rvv9-x895). The infrastructure `postinstall` script still
-  replaces the older bundled `minimatch` copy; it does not patch
-  `brace-expansion`.
-- `minimatch` is not ignored in `/backend/infrastructure`.
-  `aws-cdk-lib` 2.275.0 still bundles `minimatch` 10.2.6 (`inBundle`),
-  and GHSA-g3hv-75wg-m249 is fixed only in 11.0.1+. A dependency-name
-  ignore expands to `>= 0`, applies to security updates, and fails the
-  job with `all_versions_ignored` (update 1692171577) before Dependabot
-  can see a patched install. `postinstall` copies 11.x over an older
-  bundled tree and does not rewrite `package-lock.json`. A lockfile
-  write during `npm ci` fails the `node-lockfiles` job. The committed
-  `inBundle` entry stays on a patched version, which is what Dependabot
-  and `npm audit` read. Revisit when `aws-cdk-lib` bundles minimatch 11
-  (aws/aws-cdk#39595).
+  (GHSA-rgw5-rvv9-x895).
+- `aws-cdk-lib` 2.278.0 bundles `minimatch` 11.0.9 (`inBundle`).
+  GHSA-g3hv-75wg-m249 is fixed in 11.0.1+, and GHSA-3924-r96c-gp9w
+  still covers `>=11.0.6 <=11.0.9`. npm overrides do not replace the
+  inBundle copy. `postinstall` copies the direct `minimatch` dependency
+  over the bundle only when the bundled copy is below 11.0.10, and it
+  does not rewrite `package-lock.json`. A lockfile write during `npm ci`
+  fails `node-lockfiles`. The committed `inBundle` version stays at least
+  11.0.10, which is what `npm audit` reads. The infrastructure test
+  requires both the installed copy and that lockfile entry to stay at
+  least 11.0.10.
+  `minimatch` is not ignored: a dependency-name ignore expands to
+  `>= 0`, applies to security updates, and fails the job with
+  `all_versions_ignored` (update 1692171577).
 - `extract-zip` is ignored in `/apps/public_www` Dependabot config
   (dev-only LHCI transitive). GHSA-jmr9-qjv8-65gv is mitigated via
   `npm overrides` to `@electron-internal/extract-zip` 1.0.5 until
@@ -337,10 +337,11 @@ Lambdas or NAT Gateway.
 Routine Dependabot updates land as one batch pull request.
 `.github/workflows/dependabot-batch.yml` opens it. The owner merges it
 with a merge commit. A workflow change and a major update stay single
-pull requests. `lx-software-ltd/actions` is not updated by Dependabot:
-workflow conformance requires that SHA to match the `rev` in
-`.pre-commit-config.yaml`, and Dependabot only edits workflow files.
-Bump both in one commit. This repository does not ask Dependabot to merge.
+pull requests. The `actions-pin` multi-ecosystem group updates
+`lx-software-ltd/actions` in the workflows and the matching `rev` in
+`.pre-commit-config.yaml` in one pull request, because workflow
+conformance requires those SHAs to match. This repository does not ask
+Dependabot to merge.
 
 **Dependabot commands:**
 - `@dependabot ignore this major version` - Stop updates for this major version.

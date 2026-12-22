@@ -36,9 +36,9 @@ class DependabotBatchWorkflowTest(unittest.TestCase):
         self.assertIn("checks: read\n", text)
         self.assertIn("contents: write\n", text)
         self.assertIn("pull-requests: write\n", text)
-        self.assertIn(
-            f"uses: lx-software-ltd/actions/dependabot-batch@{actions_rev()} # main 2026-12-15\n",
+        self.assertRegex(
             text,
+            rf"uses: lx-software-ltd/actions/dependabot-batch@{actions_rev()}(?: # [^\n]+)?\n",
         )
         self.assertIn("mode: open\n", text)
         self.assertIn("start-gates: dispatch\n", text)
@@ -56,10 +56,14 @@ class DependabotBatchWorkflowTest(unittest.TestCase):
                     mismatches.append(f"{path.name}: {line.strip()}")
         self.assertEqual(mismatches, [])
 
-    def test_dependabot_does_not_bump_org_actions(self) -> None:
+    def test_dependabot_groups_org_actions_with_pre_commit(self) -> None:
         text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        self.assertIn("actions-pin:", text)
+        self.assertIn('multi-ecosystem-group: "actions-pin"', text)
+        self.assertIn('package-ecosystem: "pre-commit"', text)
+        self.assertIn('- "https://github.com/lx-software-ltd/actions"', text)
+        self.assertIn('- "lx-software-ltd/actions/*"', text)
         self.assertIn('dependency-name: "lx-software-ltd/actions/*"', text)
-        self.assertNotIn("actions-pin:", text)
 
     def test_decisions_do_not_merge_with_dependabot(self) -> None:
         text = (ROOT / "docs" / "architecture" / "decisions.md").read_text(
