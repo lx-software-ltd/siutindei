@@ -362,6 +362,7 @@ function assertOpsAlarmRulesInNestedStack(): void {
       env: { account: "111111111111", region: "us-east-1" },
     });
     assertOpsAlarmRules(stack);
+    assertSecretParametersUseNoEcho(outdir);
     assertDeployTemplateIsQuiet(outdir, stack.stackName);
   } finally {
     fs.rmSync(outdir, { recursive: true, force: true });
@@ -728,6 +729,53 @@ function assertLogGroupActionsUseLogGroupArn(): void {
       }
     }
   }
+}
+
+function assertSecretParametersUseNoEcho(outdir: string): void {
+  const secretParameters: string[] = [];
+  const missingNoEcho: string[] = [];
+  for (const file of templateFiles(outdir)) {
+    const template = JSON.parse(fs.readFileSync(file, "utf8")) as {
+      Parameters?: Record<string, { NoEcho?: boolean }>;
+    };
+    for (const [name, parameter] of Object.entries(template.Parameters ?? {})) {
+      if (!/secret|password|passphrase|apikey/i.test(name)) {
+        continue;
+      }
+      const label = `${path.basename(file)} ${name}`;
+      secretParameters.push(label);
+      if (parameter.NoEcho !== true) {
+        missingNoEcho.push(label);
+      }
+    }
+  }
+  if (secretParameters.length === 0) {
+    throw new Error("API stack templates declare no secret parameters to check");
+  }
+  const generated = secretParameters.filter((label) => label.includes(" referenceto"));
+  if (generated.length === 0) {
+    throw new Error(
+      "API stack templates declare no generated secret reference parameters",
+    );
+  }
+  if (missingNoEcho.length > 0) {
+    throw new Error(
+      `Secret parameters must set NoEcho (W2509): ${missingNoEcho.join(", ")}`,
+    );
+  }
+}
+
+function templateFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...templateFiles(full));
+    } else if (entry.name.endsWith(".template.json")) {
+      found.push(full);
+    }
+  }
+  return found;
 }
 
 function assertDeployTemplateIsQuiet(outdir: string, stackName: string): void {
