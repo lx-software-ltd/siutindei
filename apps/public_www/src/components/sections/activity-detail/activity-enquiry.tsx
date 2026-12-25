@@ -19,10 +19,36 @@ export interface EnquiryProps {
   readonly label: string;
 }
 
-const PRIMARY_CLASS_NAME =
+export const ACTIVITY_PRIMARY_CTA_CLASS_NAME =
   'link-unadorned inline-flex min-h-12 items-center justify-center rounded-lg border ' +
   'border-ink-900/20 bg-accent-500 px-5 text-sm font-semibold text-ink-900 transition ' +
   'hover:bg-accent-600';
+
+/** One accent CTA for phones: WhatsApp enquiry when configured, otherwise share. */
+export function ActivityPrimaryCta({
+  enquiry,
+  title,
+  copy,
+}: {
+  readonly enquiry: EnquiryProps;
+  readonly title: string;
+  readonly copy: ActivityDetailCopy;
+}) {
+  if (enquiry.href) {
+    return <EnquiryLink enquiry={enquiry} className="w-full" />;
+  }
+  return (
+    <ShareButton
+      title={title}
+      label={copy.shareLabel}
+      copiedLabel={copy.linkCopiedLabel}
+      className={`${ACTIVITY_PRIMARY_CTA_CLASS_NAME} w-full gap-2`}
+      item={enquiry.item}
+      locationId={enquiry.locationId}
+      activityId={enquiry.activityId}
+    />
+  );
+}
 
 export function EnquiryLink({
   enquiry,
@@ -45,7 +71,7 @@ export function EnquiryLink({
       activityId={enquiry.activityId}
       target="_blank"
       rel="noreferrer noopener"
-      className={`${PRIMARY_CLASS_NAME} ${className}`}
+      className={`${ACTIVITY_PRIMARY_CTA_CLASS_NAME} ${className}`}
     >
       {children ?? enquiry.label}
     </TrackedWhatsappLink>

@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from 'react';
 
+import {
+  trackGenerateLead,
+  type AnalyticsItemFields,
+} from '@/lib/analytics/data-layer';
+
 interface ShareButtonProps {
   readonly title: string;
   readonly label: string;
   readonly copiedLabel: string;
   readonly className?: string;
+  readonly item?: AnalyticsItemFields;
+  readonly locationId?: string;
+  readonly activityId?: string;
 }
 
 const COPIED_RESET_MS = 2500;
@@ -17,6 +25,9 @@ export function ShareButton({
   label,
   copiedLabel,
   className = '',
+  item,
+  locationId,
+  activityId,
 }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
@@ -29,6 +40,9 @@ export function ShareButton({
   }, [copied]);
 
   async function share() {
+    if (activityId) {
+      trackGenerateLead('share_activity', item, { locationId, activityId });
+    }
     const url = window.location.href;
     if (typeof navigator.share === 'function') {
       try {

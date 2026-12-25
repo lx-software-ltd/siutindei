@@ -13,6 +13,7 @@ import {
 import type { ActivityListing, OrganizationContact } from '@/lib/activities/types';
 import { ANALYTICS_CONSENT_STORAGE_KEY } from '@/lib/analytics/consent';
 import { formatTemplate } from '@/lib/format-template';
+import * as siteConfig from '@/lib/site-config';
 
 import { withChromeCopy } from '../helpers/chrome-copy';
 import { buildListing, buildLocation, buildSchedule } from '../helpers/listing-fixture';
@@ -72,6 +73,7 @@ describe('ActivityDetailPage', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.clear();
     window.sessionStorage.clear();
     delete window.dataLayer;
@@ -106,7 +108,8 @@ describe('ActivityDetailPage', () => {
     window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
     renderPage();
 
-    const [cta] = await screen.findAllByRole('link', { name: copy.whatsappCtaLabel });
+    await screen.findByRole('heading', { level: 1, name: 'Kowloon art' });
+    const [cta] = screen.getAllByRole('link', { name: copy.whatsappCtaLabel });
     fireEvent.click(cta);
 
     expect(window.dataLayer).toContainEqual(
@@ -118,6 +121,32 @@ describe('ActivityDetailPage', () => {
         item_brand: 'Studio',
         price: 180,
         currency: 'HKD',
+      }),
+    );
+  });
+
+  it('shows a tracked share primary CTA when WhatsApp enquiry is unavailable', async () => {
+    const config = siteConfig.getSiteConfig();
+    vi.spyOn(siteConfig, 'getSiteConfig').mockReturnValue({
+      ...config,
+      contact: { ...config.contact, whatsappUrl: '' },
+    });
+    window.localStorage.setItem(ANALYTICS_CONSENT_STORAGE_KEY, 'granted');
+    renderPage();
+
+    await screen.findByRole('heading', { level: 1, name: 'Kowloon art' });
+    const share = screen
+      .getAllByRole('button', { name: copy.shareLabel })
+      .find((button) => button.classList.contains('bg-accent-500'));
+    expect(share).toBeDefined();
+    fireEvent.click(share as HTMLButtonElement);
+
+    expect(window.dataLayer).toContainEqual(
+      expect.objectContaining({
+        event: 'generate_lead',
+        lead_type: 'share_activity',
+        item_id: 'act-1',
+        item_name: 'Kowloon art',
       }),
     );
   });
