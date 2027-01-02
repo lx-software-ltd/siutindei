@@ -428,7 +428,10 @@ regression. See [`aws-assets-map.md`](./aws-assets-map.md) and
   (`/backend`), pub (`/apps/siutindei_app`), and npm
   (`/backend/infrastructure`, `/apps/public_www`, `/apps/admin_web`).
   The `actions-pin` group updates `lx-software-ltd/actions` workflow
-  SHAs and the `.pre-commit-config.yaml` rev together.
+  SHAs and the `.pre-commit-config.yaml` rev together. Every entry sets
+  a 7-day cooldown. Only `lx-software-ltd/actions` is excluded, because
+  the two updaters apply the cooldown differently to its SHA (see
+  `decisions.md`).
 - Public-www production Highs are gated by `npm run audit:deps:prod`
   (`npm audit --omit=dev --audit-level=high`).
 - `extract-zip` (GHSA-jmr9-qjv8-65gv) stays overridden in

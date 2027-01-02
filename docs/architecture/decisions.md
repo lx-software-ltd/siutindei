@@ -343,6 +343,14 @@ pull requests. The `actions-pin` multi-ecosystem group updates
 conformance requires those SHAs to match. This repository does not ask
 Dependabot to merge.
 
+Every Dependabot entry sets `cooldown.default-days: 7`. The two
+`actions-pin` entries exclude `lx-software-ltd/actions`. For an untagged
+SHA, the `github-actions` updater holds the workflow pins while the
+newest release of that repository is inside the cooldown, including the
+3-day default that applies when `cooldown` is omitted. The `pre-commit`
+updater skips the cooldown for that SHA, so the exclude keeps both pins
+on the same commit.
+
 **Dependabot commands:**
 - `@dependabot ignore this major version` - Stop updates for this major version.
 - `@dependabot ignore this dependency` - Stop all updates for this dependency.
