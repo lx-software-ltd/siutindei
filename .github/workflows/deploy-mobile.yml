@@ -52,7 +52,7 @@ jobs:
           java-version: "21"
 
       - name: Set up Flutter
-        uses: lx-software-ltd/actions/setup-flutter@bc997a665586451d10d0249b7e6ae8a9032c1615 # main 2026-12-15
+        uses: lx-software-ltd/actions/setup-flutter@2f439c7174503770e46444c8b5be4d09451767d3 # main 2026-12-15
         with:
           channel: "stable"
           flutter-version: "3.50.1"
@@ -62,7 +62,7 @@ jobs:
         run: flutter config --jdk-dir "$JAVA_HOME"
 
       - name: Configure Android signing
-        uses: lx-software-ltd/actions/android-signing@bc997a665586451d10d0249b7e6ae8a9032c1615 # main 2026-12-15
+        uses: lx-software-ltd/actions/android-signing@2f439c7174503770e46444c8b5be4d09451767d3 # main 2026-12-15
         with:
 # template:set
           working-directory: apps/siutindei_app
@@ -80,7 +80,7 @@ jobs:
 
 # template:optional amplify
       - name: Configure AWS credentials
-        uses: lx-software-ltd/actions/aws-oidc@bc997a665586451d10d0249b7e6ae8a9032c1615 # main 2026-12-15
+        uses: lx-software-ltd/actions/aws-oidc@2f439c7174503770e46444c8b5be4d09451767d3 # main 2026-12-15
         with:
           account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           region: ${{ vars.AWS_REGION }}
@@ -111,7 +111,7 @@ jobs:
 
       - name: Check Play Store upload prerequisites
         id: playstore
-        uses: lx-software-ltd/actions/play-prerequisites@bc997a665586451d10d0249b7e6ae8a9032c1615 # main 2026-12-15
+        uses: lx-software-ltd/actions/play-prerequisites@2f439c7174503770e46444c8b5be4d09451767d3 # main 2026-12-15
         with:
           service-account: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           track: ${{ vars.ANDROID_RELEASE_TRACK }}
