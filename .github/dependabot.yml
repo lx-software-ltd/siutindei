@@ -40,11 +40,20 @@ updates:
         patterns:
           - "*"
 
+  # Both actions-pin entries exclude lx-software-ltd/actions from the
+  # cooldown. For an untagged SHA, the github-actions updater waits while
+  # the newest release of that repository is inside the cooldown (3 days
+  # by default), and the pre-commit updater does not wait. Without the
+  # exclude, a new release can let only the pre-commit rev move.
   - package-ecosystem: "github-actions"
     directory: "/"
     patterns:
       - "lx-software-ltd/actions/*"
     multi-ecosystem-group: "actions-pin"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "lx-software-ltd/actions/*"
 
   - package-ecosystem: "pre-commit"
     directory: "/"
@@ -52,6 +61,10 @@ updates:
       # Dependabot names a pre-commit hook by the full repo URL.
       - "https://github.com/lx-software-ltd/actions"
     multi-ecosystem-group: "actions-pin"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "https://github.com/lx-software-ltd/actions"
 
   # NPM - CDK infrastructure
   - package-ecosystem: "npm"

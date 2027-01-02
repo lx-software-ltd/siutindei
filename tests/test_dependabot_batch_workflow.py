@@ -20,6 +20,22 @@ def actions_rev() -> str:
     return match.group(1)
 
 
+def dependabot_updates() -> list[str]:
+    text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    updates = text.split("\nupdates:\n", 1)[1]
+    return re.split(r"(?m)^  - package-ecosystem: ", updates)[1:]
+
+
+def dependabot_list(block: str, key: str, indent: int) -> list[str]:
+    """Return the quoted items of one block list, skipping comments."""
+    match = re.search(
+        rf"(?m)^{' ' * indent}{key}:\n((?:{' ' * (indent + 2)}.*\n)*)", block
+    )
+    if match is None:
+        return []
+    return re.findall(r'(?m)^\s+- "([^"]+)"$', match.group(1))
+
+
 class DependabotBatchWorkflowTest(unittest.TestCase):
     def test_workflow_opens_one_batch(self) -> None:
         text = (ROOT / ".github" / "workflows" / "dependabot-batch.yml").read_text(
@@ -64,6 +80,33 @@ class DependabotBatchWorkflowTest(unittest.TestCase):
         self.assertIn('- "https://github.com/lx-software-ltd/actions"', text)
         self.assertIn('- "lx-software-ltd/actions/*"', text)
         self.assertIn('dependency-name: "lx-software-ltd/actions/*"', text)
+
+    def test_every_dependabot_update_has_a_cooldown(self) -> None:
+        updates = dependabot_updates()
+        self.assertTrue(updates)
+        for block in updates:
+            with self.subTest(update=block.splitlines()[0]):
+                match = re.search(
+                    r"(?m)^    cooldown:\n      default-days: (\d+)$", block
+                )
+                self.assertIsNotNone(match)
+                self.assertGreaterEqual(int(match.group(1)), 7)
+
+    def test_only_the_org_actions_pin_skips_the_cooldown(self) -> None:
+        excluded: list[str] = []
+        for block in dependabot_updates():
+            with self.subTest(update=block.splitlines()[0]):
+                skip = dependabot_list(block, "exclude", 6)
+                if 'multi-ecosystem-group: "actions-pin"' in block:
+                    self.assertTrue(skip)
+                    self.assertEqual(skip, dependabot_list(block, "patterns", 4))
+                    excluded.extend(skip)
+                else:
+                    self.assertEqual(skip, [])
+        self.assertCountEqual(
+            excluded,
+            ["lx-software-ltd/actions/*", "https://github.com/lx-software-ltd/actions"],
+        )
 
     def test_decisions_do_not_merge_with_dependabot(self) -> None:
         text = (ROOT / "docs" / "architecture" / "decisions.md").read_text(
